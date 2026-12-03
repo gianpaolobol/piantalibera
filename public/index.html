@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VK//Z0rAuYSZGkmE2quGISPAyvpvCLeJ/SLPhbC6vCM=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fUWaWRr9mVbXY5KTsIgslxAPD8YO4VSutqWV7ivw3SQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -415,6 +415,7 @@ body:not(.compact) .statusbar .sb-left#hud2d span{background:color-mix(in srgb, 
   <div id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="fPlan" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp" hidden>
   <input type="file" id="fA3" accept=".dxf,.dwg" multiple hidden>
+  <input type="file" id="fCat" accept=".pdf,.png,.jpg,.jpeg,.webp,.tif,.tiff" hidden>
   <input type="file" id="fF3" accept="image/*" hidden>
   <input type="file" id="fF3c" accept="image/*" capture="environment" hidden>
   <input type="file" id="fModel" accept=".dae,.zip,.glb,.gltf,.bin,.obj,.mtl,.fbx,.3ds,.stl,.png,.jpg,.jpeg,.tga,.bmp,.webp" multiple hidden>
@@ -3782,6 +3783,7 @@ function renderImport(){
   const el = $("#panel-import"); const pm = projMatKeys();
   el.innerHTML = `
   ${f3PanelHTML()}
+  ${catPanelHTML()}
   ${autoPanelHTML()}
   <div class="exp"><header><h4>Pianta da ricalcare</h4><span class="tag">DWG · DXF · PDF · PNG · JPG</span></header>
     <p class="note">La pianta diventa la base del piano corrente. Poi la calibri con una misura nota e ci disegni sopra muri e aperture.</p>
@@ -4081,7 +4083,9 @@ const A3 = (() => {
     }).filter(c => c.idx.length >= 4 && (c.bbox[2]-c.bbox[0]) > 1 && (c.bbox[3]-c.bbox[1]) > .8);
     const dist = (c, x, y) => Math.hypot(Math.max(c.bbox[0]-x, 0, x-c.bbox[2]), Math.max(c.bbox[1]-y, 0, y-c.bbox[3]));
     for (const a of dr.arcs || []){ const c = cl.find(c => dist(c, a.cx, a.cy) < .01); if (c) c.arcs.push(a); }
-    for (const t of dr.texts || []){ let best = null, bd = Infinity; for (const c of cl){ const d = dist(c, t.x, t.y); if (d < bd){ bd = d; best = c; } } if (best && bd < Math.max(4, (best.bbox[3]-best.bbox[1]) * .35)) best.texts.push({...t, inside: bd < .01}); }
+    // un testo va al disegno più vicino; se è dentro più disegni (es. la cornice del foglio), al più piccolo
+    const area = c => (c.bbox[2]-c.bbox[0]) * (c.bbox[3]-c.bbox[1]);
+    for (const t of dr.texts || []){ let best = null, bd = Infinity; for (const c of cl){ const d = dist(c, t.x, t.y); if (d < bd - 1e-9 || (d < 1e-9 && bd < 1e-9 && area(c) < area(best))){ bd = d; best = c; } } if (best && bd < Math.max(4, (best.bbox[3]-best.bbox[1]) * .35)) best.texts.push({...t, inside: bd < .01}); }
     for (const c of cl){
       const segs = c.idx.map(i => dr.segs[i]), w = c.bbox[2]-c.bbox[0], h = c.bbox[3]-c.bbox[1];
       const doorArcs = c.arcs.filter(a => a.r > .5 && a.r < 1.6).length;
@@ -4912,7 +4916,7 @@ function a3Cluster(){
   A3S.clusters = all;
 }
 /** Dal pannello «Importa pianta» (DWG/DXF): stesso file al riconoscimento, poi revisione. */
-async function a3FromImport(f){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map()});
+async function a3FromImport(f){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map(), catasto:null});
   await a3AddFiles([f]); if (A3S.files.length && A3S.clusters.some(c => c.role === "pianta")) a3Recognize(); else renderImport();
   $("#a3Box")?.scrollIntoView({block:"start"}); }
 async function a3AddFiles(files){
@@ -4951,6 +4955,7 @@ function a3Recognize(){
     if (!pr.walls.length){ toast("Non trovo muri: controlla i layer e l'unità del disegno", true); A3S.preview = null; return; }
     const elevs = A3S.clusters.filter(c => ["sud","nord","est","ovest"].includes(c.role)).map(c => { const [ex0, ey0] = c.bbox; return {side:c.role, data:A3.prepareElevation(c.segs.map(s => [s[0]-ex0, s[1]-ey0, s[2]-ex0, s[3]-ey0, s[4]]), pr, c.role)}; }).filter(e => e.data);
     const m = A3.combine(pr, elevs, {height:A3S.height ?? 2.7});
+    catPostRecognize(m);   // planimetria catastale: tipo dei locali proposto e note (078-catasto.js)
     for (const w of m.walls) w.key = a3WallKey(w);
     for (const o of m.openings){ o.key = a3OpKey(o, m.walls); o.type0 = o.type; }
     A3S.preview = {pr, m, segs, pc, elevs}; A3S.report = null;
@@ -5029,7 +5034,7 @@ function a3Generate(){
 }
 PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.id === "a3Files") $("#fA3").click();
-  if (b.id === "a3Clear"){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map()}); renderImport(); }
+  if (b.id === "a3Clear"){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map(), catasto:null}); renderImport(); }
   if (b.id === "a3Go") a3Recognize();
   if (b.id === "a3Make") a3Generate();
   if (b.dataset.a3drop){ const k = b.dataset.a3drop, d = {...(A3S.dec.get(k) || {})}; d.drop = !d.drop; if (!d.drop) delete d.drop; Object.keys(d).length ? A3S.dec.set(k, d) : A3S.dec.delete(k); renderImport(); }
@@ -5049,6 +5054,384 @@ $("#fA3").addEventListener("change", async e => { const fs = [...e.target.files]
 PI.addEventListener("click", e => { const li = e.target.closest("[data-a3k]"); if (!li || e.target.closest("button, select")) return;
   const svg = PI.querySelector(".a3prev svg"); if (!svg) return; svg.querySelectorAll(".hl").forEach(x => x.classList.remove("hl"));
   svg.querySelectorAll(`[data-k="${CSS.escape(li.dataset.a3k)}"]`).forEach(x => x.classList.add("hl")); });
+
+/* ---- ../shared/catasto.js ---- */
+/* ============================================================
+   Planimetria catastale (PDF o immagine) → linee in metri
+   Funzioni pure, senza DOM: le usa l'editor (editor-src/078-catasto.js)
+   e le provano i test (tests/catasto.test.mjs).
+   Il risultato va al motore «pianta → 3D» (editor-src/075-auto3d.js),
+   che riconosce muri, aperture e locali come per un DWG.
+   Tutto avviene nel dispositivo: la scheda non viene inviata a nessuno.
+   ============================================================ */
+
+/** Scale ammesse per le planimetrie catastali (D.M. 701/1994 e prassi DOCFA). */
+const CAT_SCALES = [50, 100, 200, 500];
+/** Fogli della scheda catastale in metri (lato lungo, lato corto). */
+const CAT_SHEETS = { A4: [0.297, 0.21], A3: [0.42, 0.297] };
+
+/** «Scala 1:200», «SCALA 1 : 100», «scala di 1:500», «1/200» → 200; null se non c'è o non è una scala catastale. */
+function scaleFromText(text){
+  const s = String(text || "").replace(/\s+/g, " ");
+  const m = s.match(/scala\s*(?:di\s*)?1\s*[:/]\s*(\d{2,4})/i) || s.match(/\b1\s*:\s*(\d{2,4})\b/);
+  if (!m) return null;
+  const d = +m[1];
+  return CAT_SCALES.includes(d) ? d : null;
+}
+
+/** Metri per pixel di una pagina PDF disegnata da pdf.js con fattore «renderScale» (1 punto PDF = 1/72 di pollice). */
+function mppFromPdf(denominator, renderScale){ return (0.0254 / 72) / renderScale * denominator; }
+
+/** Metri per pixel di un'immagine della scheda intera: dal formato del foglio (A4/A3) e dalla scala. */
+function mppFromSheet(wPx, hPx, denominator, sheet = "A4"){
+  const [lng, sht] = CAT_SHEETS[sheet] || CAT_SHEETS.A4;
+  const kL = lng / Math.max(wPx, hPx), kS = sht / Math.min(wPx, hPx);
+  // con un ritaglio il rapporto dei lati non torna: allora vale il lato lungo
+  const ok = Math.abs(kL - kS) / kL < 0.06;
+  return { mpp: (ok ? (kL + kS) / 2 : kL) * denominator, sheetFits: ok };
+}
+
+/** Formato del foglio dal rapporto dei lati e dalla dimensione in punti PDF (1/72"); null se non sembra una scheda. */
+function sheetFromPoints(wPt, hPt){
+  const L = Math.max(wPt, hPt) * 0.0254 / 72;
+  for (const [k, [lng]] of Object.entries(CAT_SHEETS)) if (Math.abs(L - lng) / lng < 0.04) return k;
+  return null;
+}
+
+/* ---------- dati personali della scheda ----------
+   Intestazione, intestatario, codice fiscale, dati catastali, protocollo e firma del tecnico
+   vengono coperti prima di tenere qualsiasi immagine. I nomi dei locali restano. */
+const PRIVATE = [
+  /intestat/i, /ditta\b/i, /codice\s*fiscale/i, /\bc\.?\s*f\.?\b/i, /\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/,
+  /\bp\.?\s*iva\b/i, /partita\s*iva/i, /\b\d{11}\b/, /protocoll/i, /\bprot\.?\b/i, /\bn\.?\s*prot/i,
+  /dichiarazion/i, /compilat/i, /iscritt/i, /\balbo\b/i, /\bgeom\.?\b/i, /\bing\.?\b/i, /\barch\.?\b/i, /tecnico/i, /firma/i,
+  /\bcomune\b/i, /\bprov(?:incia|\.)\b/i, /\bfoglio\b/i, /particell/i, /\bmappale\b/i, /subaltern/i, /\bsub\.?\b/i, /\bfg\.?\b/i,
+  /\bvia\b/i, /\bviale\b/i, /\bpiazza\b/i, /\bcorso\b/i, /\bvicolo\b/i, /\bstrada\b/i, /\bloc(?:alit[aà]|\.)\b/i, /\bcivico\b/i, /\bn\.\s*\d/i,
+  /agenzia/i, /entrate/i, /territorio/i, /catast/i, /\bn\.?c\.?e\.?u\.?\b/i, /\bscheda\b/i, /\bu\.?\s*i\.?\s*u\.?\b/i, /planimetria\s+di/i,
+  /visura/i, /richiedent/i, /\bdata\b/i, /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/, /ultima\s+planimetria/i, /\btipo\s+mappale/i, /\bt\.?\s*m\.?\b/i,
+];
+/** Nomi dei locali e diciture del disegno: restano visibili e servono al riconoscimento. */
+const ROOM_WORDS = /^(?:p\.?\s*t\.?|piano|h\s*=?|\d+(?:[.,]\d+)?\s*m?|ingr(?:esso|\.)?|sogg(?:iorno|\.)?|pranzo|cucina|cuc\.?|k|angolo\s+cottura|a\.?\s*c\.?|letto|camera|cam\.?|bagno|wc|w\.?c\.?|bag\.?|disimpegno|dis\.?|disimp\.?|corridoio|corr\.?|rip(?:ostiglio|\.)?|ripost\.?|balcone|balc\.?|terrazz[oa]|terr\.?|loggia|studio|cantina|cant\.?|garage|autorimessa|box|soffitta|sottotetto|lavanderia|lav\.?|cabina\s+armadio|guardaroba|vano\s+scala|scala|veranda|portico|cortile|corte|giardino|nord|sud|est|ovest|n)$/i;
+function isPrivateText(t){
+  const s = String(t || "").trim(); if (!s) return false;
+  if (ROOM_WORDS.test(s)) return false;
+  if (scaleFromText(s) && s.length < 20) return false;     // «Scala 1:200» non è un dato personale
+  return PRIVATE.some(r => r.test(s));
+}
+
+/** Copre di bianco i riquadri indicati (in pixel) su un'immagine RGBA, con un margine. */
+function maskBoxes(rgba, w, h, boxes, pad = 3){
+  let n = 0;
+  for (const b of boxes){
+    const x0 = Math.max(0, Math.floor(b[0] - pad)), y0 = Math.max(0, Math.floor(b[1] - pad));
+    const x1 = Math.min(w, Math.ceil(b[2] + pad)), y1 = Math.min(h, Math.ceil(b[3] + pad));
+    for (let y = y0; y < y1; y++) rgba.fill(255, (y * w + x0) * 4, (y * w + x1) * 4);
+    if (x1 > x0 && y1 > y0) n++;
+  }
+  return n;
+}
+
+/* ---------- da pixel a linee ---------- */
+
+/** Soglia di Otsu sui grigi; restituisce 1 = inchiostro, 0 = carta. */
+function binarize(rgba, w, h){
+  const n = w * h, g = new Uint8Array(n), hist = new Float64Array(256);
+  for (let i = 0, j = 0; i < n; i++, j += 4){ const a = rgba[j + 3] / 255, v = Math.round((rgba[j] * .299 + rgba[j + 1] * .587 + rgba[j + 2] * .114) * a + 255 * (1 - a)); g[i] = v; hist[v]++; }
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let sB = 0, wB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++){ wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t];
+    const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best){ best = v; thr = t; } }
+  thr = Math.min(Math.max(thr, 90), 200);   // fogli quasi bianchi: la soglia non scende sotto il grigio delle linee
+  const out = new Uint8Array(n); for (let i = 0; i < n; i++) out[i] = g[i] < thr ? 1 : 0;
+  return out;
+}
+
+/** Pulizia dei puntini della scansione: un punto d'inchiostro isolato sparisce, un buco isolato si chiude (intorno 3×3). */
+function despeckle(bin, w, h){
+  const out = new Uint8Array(bin);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+    const i = y * w + x; let n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) n += bin[i + dy * w + dx];
+    if (bin[i] && n <= 1) out[i] = 0; else if (!bin[i] && n >= 7) out[i] = 1;
+  }
+  return out;
+}
+
+/** Bordi orizzontali e verticali tra inchiostro e carta, uniti in segmenti (pixel, y verso il basso).
+ *  Un tratto sottile (contorno disegnato) dà due bordi vicini: si fondono nella sua linea d'asse.
+ *  Un muro pieno dà le sue due facce. Così il motore trova sempre «due linee per muro». */
+function edgeSegments(bin, w, h, opt = {}){
+  const minLen = Math.max(4, Math.round(opt.minLen ?? 12)), gap = opt.gap ?? 2, thin = opt.thin ?? 3, join = opt.join ?? gap + 1, ptol = opt.ptol ?? 2, minRun = Math.max(3, Math.round(minLen / 4));
+  const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h) ? bin[y * w + x] : 0;
+  const H = [], V = [];
+  // bordi orizzontali: tra la riga y-1 e la riga y (posizione y)
+  for (let y = 0; y <= h; y++){
+    let x0 = -1, miss = 0;
+    for (let x = 0; x <= w; x++){
+      const e = x < w && at(x, y) !== at(x, y - 1);
+      if (e){ if (x0 < 0) x0 = x; miss = 0; }
+      else if (x0 >= 0 && ++miss > gap){ const x1 = x - miss + 1; if (x1 - x0 >= minRun) H.push({p:y, a:x0, b:x1}); x0 = -1; miss = 0; }
+    }
+  }
+  for (let x = 0; x <= w; x++){
+    let y0 = -1, miss = 0;
+    for (let y = 0; y <= h; y++){
+      const e = y < h && at(x, y) !== at(x - 1, y);
+      if (e){ if (y0 < 0) y0 = y; miss = 0; }
+      else if (y0 >= 0 && ++miss > gap){ const y1 = y - miss + 1; if (y1 - y0 >= minRun) V.push({p:x, a:y0, b:y1}); y0 = -1; miss = 0; }
+    }
+  }
+  const merge = list => {
+    // 1) bordi della stessa linea scalettata (scansione appena storta): stessa posizione ±1, estremi che si toccano
+    list.sort((u, v) => u.p - v.p || u.a - v.a);
+    // 2) i due bordi di un tratto sottile → un'unica linea d'asse
+    const used = new Uint8Array(list.length), out = [];
+    for (let i = 0; i < list.length; i++){
+      if (used[i]) continue; const s = list[i]; let p = s.p, a = s.a, b = s.b, k = 1;
+      for (let j = i + 1; j < list.length && list[j].p - s.p <= thin; j++){
+        if (used[j]) continue; const t = list[j], ov = Math.min(b, t.b) - Math.max(a, t.a);
+        if (ov > 0.6 * Math.min(b - a, t.b - t.a)){ used[j] = 1; p += t.p; k++; a = Math.min(a, t.a); b = Math.max(b, t.b); }
+      }
+      out.push({p:p / k, a, b});
+    }
+    // 3) pezzi allineati (stessa posizione ±2 px: i dentini di una scansione raddrizzata) separati da un vuoto
+    //    più corto di «join» (20 cm: nessuna porta è così stretta) → un solo segmento, posizione media pesata
+    out.sort((u, v) => u.p - v.p);
+    const groups = [];
+    for (const s of out){ const g = groups[groups.length - 1]; if (g && s.p - g.p0 <= ptol) g.list.push(s); else groups.push({p0:s.p, list:[s]}); }
+    const res = [];
+    for (const g of groups){
+      g.list.sort((u, v) => u.a - v.a); let cur = null;
+      // un pezzo corto si attacca solo a uno lungo: le lettere di una parola restano separate (e poi scartate)
+      const close = () => { if (cur){ if (cur.b - cur.a >= minLen) res.push({p:cur.pw / cur.L, a:cur.a, b:cur.b}); cur = null; } };
+      for (const s of g.list){
+        const L = s.b - s.a;
+        if (cur && s.a - cur.b <= join && (cur.b - cur.a >= minLen || L >= minLen)){ cur.b = Math.max(cur.b, s.b); cur.pw += s.p * L; cur.L += L; }
+        else { close(); cur = {a:s.a, b:s.b, pw:s.p * L, L}; }
+      }
+      close();
+    }
+    return res;
+  };
+  return { h: merge(H), v: merge(V) };
+}
+
+/** Dai pixel ai metri (y verso l'alto, come un DXF), con il layer «CATASTO». */
+function edgesToMeters(edges, mpp, hPx, layer = "CATASTO"){
+  const r = v => +(v * mpp).toFixed(4), ry = v => +((hPx - v) * mpp).toFixed(4), out = [];
+  for (const s of edges.h) out.push([r(s.a), ry(s.p), r(s.b), ry(s.p), layer]);
+  for (const s of edges.v) out.push([r(s.p), ry(s.a), r(s.p), ry(s.b), layer]);
+  return out;
+}
+
+/** Inclinazione della scansione (gradi, ±4°): l'angolo che rende più «a gradino» il profilo delle righe d'inchiostro
+ *  (le linee dei muri si allineano tutte nella stessa riga). Da grossolano a fine, su un campione di punti. */
+function estimateSkew(bin, w, h, maxDeg = 4){
+  const pts = []; const n = w * h, step = Math.max(1, Math.floor(n / 4e6));
+  for (let i = 0; i < n; i += step) if (bin[i]) pts.push(i % w, (i / w) | 0);
+  if (pts.length < 200) return 0;
+  const M = 60000, k = Math.max(1, Math.floor(pts.length / 2 / M)), P = [];
+  for (let i = 0; i < pts.length; i += 2 * k) P.push(pts[i], pts[i + 1]);
+  const score = deg => { const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), off = w * Math.abs(s) + 2, H = new Float64Array(Math.ceil(h * c + w * Math.abs(s)) + 4);
+    for (let i = 0; i < P.length; i += 2){ const y = -s * P[i] + c * P[i + 1] + off; H[y | 0]++; }
+    let q = 0; for (const v of H) q += v * v; return q; };
+  let best = 0, bs = score(0);
+  for (let d = -maxDeg; d <= maxDeg + 1e-9; d += .25){ const v = score(d); if (v > bs){ bs = v; best = d; } }
+  for (let d = best - .25; d <= best + .25 + 1e-9; d += .01){ const v = score(d); if (v > bs){ bs = v; best = d; } }
+  return Math.abs(best) < .03 ? 0 : +best.toFixed(2);
+}
+/** Ruota l'immagine RGBA di «deg» gradi attorno al centro (interpolazione bilineare, fondo bianco). */
+function rotateRGBA(rgba, w, h, deg){
+  if (!deg) return rgba;
+  const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), cx = w / 2, cy = h / 2, out = new Uint8ClampedArray(rgba.length).fill(255);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const dx = x - cx, dy = y - cy, fx = c * dx - s * dy + cx, fy = s * dx + c * dy + cy, x0 = Math.floor(fx), y0 = Math.floor(fy);
+    if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) continue;
+    const ax = fx - x0, ay = fy - y0, i = (y * w + x) * 4, j = (y0 * w + x0) * 4, r = w * 4;
+    for (let k = 0; k < 3; k++) out[i + k] = (rgba[j + k] * (1 - ax) + rgba[j + 4 + k] * ax) * (1 - ay) + (rgba[j + r + k] * (1 - ax) + rgba[j + r + 4 + k] * ax) * ay;
+    out[i + 3] = 255;
+  }
+  return out;
+}
+
+/** Tutta la lettura: immagine RGBA della scheda (già oscurata) → segmenti in metri.
+ *  La scansione storta si raddrizza da sola (opt.deskew === false per non farlo).
+ *  minLen 25 cm toglie lettere e numeri; thin 4,5 cm distingue le linee del disegno dai muri pieni. */
+function rasterToSegments(rgba, w, h, mpp, opt = {}){
+  let bin = despeckle(binarize(rgba, w, h), w, h), skew = 0;
+  if (opt.deskew !== false){ skew = estimateSkew(bin, w, h); if (skew) bin = despeckle(binarize(rotateRGBA(rgba, w, h, skew), w, h), w, h); }
+  const minLen = Math.max(6, (opt.minLenM ?? 0.25) / mpp), thin = Math.max(1, (opt.thinM ?? 0.045) / mpp), gap = Math.max(1, Math.round((opt.gapM ?? 0.03) / mpp));
+  const join = Math.max(gap + 1, Math.round((opt.joinM ?? (skew ? 0.3 : 0.2)) / mpp));
+  const e = edgeSegments(bin, w, h, { minLen, thin, gap, join, ptol: skew ? 3 : 2 });
+  return { segs: edgesToMeters(e, mpp, h), ink: bin.reduce((a, v) => a + v, 0) / (w * h), skew };
+}
+
+/* ---------- tipo dei locali ----------
+   Nelle schede raster i nomi non si leggono senza OCR: si propone il tipo da superficie e forma,
+   sempre «da confermare». I nomi letti (PDF vettoriale o DXF) vincono sempre. */
+const TYPE_NAMES = { soggiorno:"Soggiorno", cucina:"Cucina", camera:"Camera", cameretta:"Cameretta", bagno:"Bagno", disimpegno:"Disimpegno", ripostiglio:"Ripostiglio", balcone:"Balcone" };
+function guessRoomTypes(rooms){
+  const info = rooms.map((r, i) => {
+    const xs = r.pts.map(p => p[0]), ys = r.pts.map(p => p[1]);
+    const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
+    const area = r.area ?? Math.abs(r.pts.reduce((s, p, k) => { const q = r.pts[(k + 1) % r.pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+    return { i, area, ratio: Math.max(bw, bh) / Math.max(.01, Math.min(bw, bh)), short: Math.min(bw, bh), named: !!(r.name && !/^locale\s*\d*$/i.test(r.name)) };
+  });
+  const out = rooms.map(r => ({ name: r.name, guessed: false }));
+  const free = info.filter(x => !x.named).sort((a, b) => b.area - a.area);
+  let hasLiving = info.some(x => x.named && /sogg|living|salon/i.test(rooms[x.i].name)), bath = 0, beds = 0;
+  for (const x of free){
+    let t;
+    if (x.short < 1.3 && x.ratio > 2.2) t = x.area < 3 ? "ripostiglio" : "disimpegno";
+    else if (x.area < 2.5) t = "ripostiglio";
+    else if (x.area < 7 && x.short >= 1.3) t = bath++ < 2 ? "bagno" : "ripostiglio";
+    else if (!hasLiving && x.area >= 14){ t = "soggiorno"; hasLiving = true; }
+    else if (x.area >= 11) t = "camera";
+    else if (x.area >= 7) t = beds++ ? "cameretta" : "cucina";
+    else t = "ripostiglio";
+    out[x.i] = { name: TYPE_NAMES[t], type: t, guessed: true };
+  }
+  return out;
+}
+
+/** Colori della pianta 2D per tipo di locale (tenui, leggibili anche in bianco e nero). */
+const ROOM_COLORS = { soggiorno:"#f4d9a7", pranzo:"#f4d9a7", cucina:"#f6c6a0", camera:"#c9dcef", cameretta:"#d6e6c3", bagno:"#bfe3e0", disimpegno:"#e6e1d6", ripostiglio:"#dcd6e8", balcone:"#e3e3e3", altro:"#efe9dc" };
+function roomTypeOf(name){
+  const s = String(name || "").toLowerCase();
+  if (/sogg|living|salon|pranzo/.test(s)) return "soggiorno";
+  if (/cuc|cottura|kitchen/.test(s)) return "cucina";
+  if (/camer(etta|ina)/.test(s)) return "cameretta";
+  if (/camer|letto|bed/.test(s)) return "camera";
+  if (/bagn|wc|w\.c|servizi/.test(s)) return "bagno";
+  if (/disimp|corrid|ingress|ingr|dis\./.test(s)) return "disimpegno";
+  if (/rip|armadi|guardar|lavand|cantin/.test(s)) return "ripostiglio";
+  if (/balc|terrazz|loggi|veranda/.test(s)) return "balcone";
+  return "altro";
+}
+
+/* ---- 078-catasto.js ---- */
+/* ============================================================
+   Planimetria catastale → modello 3D — pannello nella scheda Importa
+   Lettura nel dispositivo (shared/catasto.js), poi lo stesso riconoscimento
+   e la stessa revisione dei dubbi di «Da pianta e prospetti al 3D» (075/076).
+   Rispetto ai servizi per agenzie (es. Aweshome): scala letta dalla scheda,
+   dati personali coperti da soli, scansione raddrizzata, più piani, nessun invio.
+   ============================================================ */
+const CATS = {file:null, pages:0, page:1, scale:"auto", sheet:"A4", info:null, busy:false};
+
+function catPanelHTML(){
+  const I = CATS.info, isImg = CATS.file && !/\.pdf$/i.test(CATS.file.name);
+  const opt = (v, n, cur) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${n}</option>`;
+  return `<div class="exp" id="catBox"><header><h4>Planimetria catastale → 3D</h4><span class="tag">PDF · PNG · JPG</span></header>
+    <p class="note">Carica la scheda catastale o la visura planimetrica. Leggo la scala da sola, copro intestatario e dati catastali, raddrizzo la scansione e riconosco muri, porte, finestre e locali; poi controlli i dubbi e crei il modello. <b>Tutto resta nel tuo dispositivo</b>: nel progetto non salvo l'immagine della scheda, solo le linee del disegno.</p>
+    <div class="row"><div class="f"><label class="lbl" for="catScale">Scala</label><select id="catScale" class="inp">${opt("auto", "Automatica", CATS.scale)}${CAT_SCALES.map(d => opt(d, "1:" + d, CATS.scale)).join("")}</select></div>
+      <div class="f"><label class="lbl" for="catSheet">Foglio (per le immagini)</label><select id="catSheet" class="inp">${opt("A4", "A4", CATS.sheet)}${opt("A3", "A3", CATS.sheet)}</select></div></div>
+    ${CATS.pages > 1 ? `<div class="row"><div class="f"><label class="lbl" for="catPage">Pagina (un piano per pagina)</label><select id="catPage" class="inp">${Array.from({length:CATS.pages}, (_, i) => opt(i + 1, `Pagina ${i + 1} di ${CATS.pages}`, CATS.page)).join("")}</select></div><div></div></div>` : ""}
+    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
+    ${I ? `<div class="a3rep"><b>${esc(I.title)}</b><ul>${I.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
+    ${isImg ? `<p class="note">Da un'immagine la scala dipende dal formato del foglio: se l'hai ritagliata, controlla una misura nota dopo aver creato il modello.</p>` : ""}
+    <p class="note">Più piani: crea il modello di questa pagina, aggiungi un piano dalla barra dei piani, poi scegli la pagina successiva. Le misure vengono dalla scheda: per un uso tecnico vanno verificate con un rilievo.</p>
+  </div>`;
+}
+
+/** Pagina del PDF → immagine RGBA (~300 dpi), testi con riquadri in pixel, scala e formato del foglio. */
+async function catReadPdfPage(file, pageNo){
+  await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.js");
+  const lib = window.pdfjsLib, WS = new URL("https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js", location.href).href;
+  lib.GlobalWorkerOptions.workerSrc = WS;
+  try { if (!lib.GlobalWorkerOptions.workerPort) lib.GlobalWorkerOptions.workerPort = new Worker(URL.createObjectURL(new Blob([`importScripts("${WS}");`], {type:"text/javascript"}))); } catch(_){}
+  const doc = await lib.getDocument({data:new Uint8Array(await readAs(file, "readAsArrayBuffer"))}).promise;
+  const page = await doc.getPage(Math.min(pageNo, doc.numPages)), vp1 = page.getViewport({scale:1});
+  const rs = Math.min(300 / 72, 5000 / Math.max(vp1.width, vp1.height)), vp = page.getViewport({scale:rs});
+  const cv = document.createElement("canvas"); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+  const g = cv.getContext("2d", {willReadFrequently:true}); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext:g, viewport:vp}).promise;
+  const tc = await page.getTextContent(), texts = [];
+  for (const it of tc.items){
+    const s = (it.str || "").trim(); if (!s) continue;
+    const t = lib.Util.transform(vp.transform, it.transform), hgt = Math.hypot(t[2], t[3]) || 10, wid = (it.width || s.length * hgt * .5) * rs;
+    texts.push({text:s, box:[t[4], t[5] - hgt, t[4] + wid, t[5] + hgt * .25]});
+  }
+  return {cv, g, texts, pages:doc.numPages, renderScale:rs, sheet:sheetFromPoints(vp1.width, vp1.height)};
+}
+async function catReadImage(file){
+  const im = new Image(); im.src = await readAs(file, "readAsDataURL"); await im.decode();
+  const k = Math.min(1, 5000 / Math.max(im.naturalWidth, im.naturalHeight));
+  const cv = document.createElement("canvas"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+  const g = cv.getContext("2d", {willReadFrequently:true}); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+  return {cv, g, texts:[], pages:1};
+}
+
+async function catLoad(){
+  const f = CATS.file; if (!f || CATS.busy) return;
+  CATS.busy = true; CATS.info = null; renderImport();
+  const lines = [];
+  try {
+    busy("Leggo la planimetria catastale…");
+    const pdf = /\.pdf$/i.test(f.name), src = pdf ? await catReadPdfPage(f, CATS.page) : await catReadImage(f);
+    CATS.pages = src.pages;
+    const {cv, g} = src, w = cv.width, h = cv.height;
+    // 1) dati personali coperti prima di tutto (la scheda non lascia mai il dispositivo, e nel progetto non entra)
+    const priv = src.texts.filter(t => isPrivateText(t.text));
+    const img = g.getImageData(0, 0, w, h); maskBoxes(img.data, w, h, priv.map(t => t.box));
+    if (pdf) lines.push(src.texts.length ? `Dati personali coperti: ${priv.length} scritt${priv.length === 1 ? "a" : "e"} (intestazione, intestatario, dati catastali, firma).` : "Scheda scansionata senza testo: le scritte non diventano muri e l'immagine non viene salvata.");
+    // 2) scala: dalla scheda, altrimenti quella scelta (1:200 è la più comune)
+    const readScale = src.texts.map(t => scaleFromText(t.text)).find(Boolean) || null;
+    const denom = CATS.scale === "auto" ? (readScale || 200) : +CATS.scale;
+    let mpp;
+    if (pdf){ mpp = mppFromPdf(denom, src.renderScale); }
+    else { const r = mppFromSheet(w, h, denom, CATS.sheet); mpp = r.mpp; if (!r.sheetFits) lines.push(`L'immagine non ha le proporzioni di un foglio ${CATS.sheet}: scala stimata dal lato lungo, verificala.`); }
+    lines.push(CATS.scale === "auto" ? (readScale ? `Scala 1:${denom} letta dalla scheda.` : "Scala non scritta nella scheda: uso 1:200 (cambiala qui sopra se serve).") : `Scala 1:${denom} scelta da te.`);
+    if (pdf && src.sheet) lines.push(`Foglio ${src.sheet}${src.pages > 1 ? `, pagina ${CATS.page} di ${src.pages}` : ""}.`);
+    // 3) dai pixel alle linee (in metri), con raddrizzamento automatico
+    busy("Raddrizzo la scansione e cerco le linee dei muri…"); await new Promise(r => setTimeout(r, 30));
+    const out = rasterToSegments(img.data, w, h, mpp);
+    if (out.skew) lines.push(`Scansione raddrizzata di ${fmt(out.skew, 2)}°.`);
+    if (Math.abs(out.skew) > 1.5) lines.push("Scansione molto storta: controlla con cura le aperture nella revisione.");
+    if (!out.segs.length) throw new Error("non trovo linee di muri: prova un'altra scala o una scansione più nitida");
+    // cornice del foglio e righe dell'intestazione: linee più lunghe di 0,7 volte il lato corto del foglio (nessun muro di una scheda lo è)
+    const longMax = .7 * Math.min(w, h) * mpp, segs = out.segs.filter(s => Math.hypot(s[2] - s[0], s[3] - s[1]) < longMax);
+    // nomi dei locali scritti nel PDF (se c'è il testo): servono al riconoscimento come in un DWG
+    const texts = src.texts.filter(t => !isPrivateText(t.text)).map(t => ({text:t.text, x:+(((t.box[0] + t.box[2]) / 2) * mpp).toFixed(3), y:+((h - (t.box[1] + t.box[3]) / 2) * mpp).toFixed(3)}));
+    // 4) al motore «pianta → 3D», come un file DXF in metri
+    Object.assign(A3S, {files:[{name:f.name + (CATS.pages > 1 ? ` · p.${CATS.page}` : ""), flat:{segs, arcs:[], texts, unit:1}, unit:1}], clusters:[], layersOff:new Set(), report:null, preview:null, dec:new Map()});
+    A3S.catasto = {file:A3S.files[0].name, lines, denom, skew:out.skew};
+    a3Cluster();
+    // la scheda è una pianta: se il riconoscimento del tipo non la trova, vale il disegno più ricco (non la cornice del foglio)
+    if (!A3S.clusters.some(c => c.role === "pianta")){
+      const sheetW = w * mpp, sheetH = h * mpp;
+      const cand = A3S.clusters.filter(c => !(c.w > sheetW * .9 && c.h > sheetH * .9)).sort((a, b) => b.n - a.n);
+      if (cand[0]){ cand[0].role = "pianta"; cand[0].reason = "disegno principale della scheda"; }
+    }
+    for (const c of A3S.clusters) if (c.role !== "pianta") c.role = "ignora";
+    const nPlans = A3S.clusters.filter(c => c.n >= 12).length;
+    if (nPlans > 1) lines.push(`Nella scheda ci sono ${nPlans} disegni: se sono piani diversi, scegli qui sotto quale usare ora.`);
+    CATS.info = {title:`${f.name}: ${segs.length} linee del disegno`, lines};
+    S.tab = "import"; renderTabs();
+    a3Recognize();
+  } catch(e){ console.error(e); CATS.info = {title:"Lettura non riuscita", lines:[String(e.message || e)]}; toast("Planimetria: " + (e.message || e), true); }
+  finally { CATS.busy = false; busy(""); renderImport(); $("#a3Box")?.scrollIntoView({block:"start"}); }
+}
+
+/** Dopo il riconoscimento di una scheda catastale: tipo dei locali senza nome (proposto, da confermare) e note per il resoconto. */
+function catPostRecognize(m){
+  if (!A3S.catasto || A3S.files.length !== 1 || A3S.files[0].name !== A3S.catasto.file) return;
+  const g = guessRoomTypes(m.rooms);
+  m.rooms.forEach((r, i) => { if (g[i].guessed){ r.name = g[i].name; if (!r.conf || r.conf.ok !== false) r.conf = {ok:false, why:`tipo proposto da superficie e forma (${fmt(r.area ?? 0, 1)} m²): rinominalo se serve`}; } });
+  m.notes = [...(m.notes || []), ...A3S.catasto.lines];
+}
+
+PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "catFile") $("#fCat").click();
+  if (b.id === "catAgain") catLoad();
+});
+PI.addEventListener("change", e => { const t = e.target;
+  if (t.id === "catScale"){ CATS.scale = t.value; if (CATS.file) catLoad(); }
+  if (t.id === "catSheet"){ CATS.sheet = t.value; if (CATS.file && !/\.pdf$/i.test(CATS.file.name)) catLoad(); }
+  if (t.id === "catPage"){ CATS.page = +t.value; catLoad(); }
+});
+$("#fCat").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  Object.assign(CATS, {file:f, page:1, pages:0, info:null}); catLoad(); });
 
 /* ---- ../shared/photo-seg.js ---- */
 // «Da foto al 3D» — segmentazione nel dispositivo (SegFormer-b2 ADE20K con transformers.js, nessun costo

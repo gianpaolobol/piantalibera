@@ -13,6 +13,7 @@ beta pubblica (da confermare)
 
 ## Prossimi passi
 1. Integrare le CLI verificate di CLI-Anything (Blender e FreeCAD solo dopo correzione e nuova verifica)
+2. Planimetria catastale → 3D: banco privato su schede vere, poi spaccato assonometrico e pianta 2D colorata per l'annuncio (GIA-69, `docs/catasto-3d.md`)
 
 ## Blocchi
 - CI di GitHub ferma: pagamento o limite di spesa dell'account da sistemare (Gian)
@@ -26,3 +27,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
+- 2026-12-03 [Claude] Planimetria catastale (PDF/immagine) → 3D: scala letta dalla scheda, dati personali coperti nel dispositivo, scansione raddrizzata, riconoscimento e revisione del motore CAD → BIM; 11 prove unitarie e 1 nel browser, suite e2e 63/63 in locale (GIA-69).
