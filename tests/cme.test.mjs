@@ -36,7 +36,7 @@ test("CSV gerarchico: titoli senza prezzo introducono le voci, manodopera in fra
   const csv = `Prezzario di prova;;;;\nCodice;Descrizione;U.M.;Prezzo €;% Manodopera\nB01;Murature in laterizio;;;\nB01.010;Tramezzo in forati spessore 8 cm;mq;"32,40";0,48\nB01.011;Tramezzo in forati spessore 12 cm;mq;"40,20";0,46\nB02;Pavimenti;;;\nB02.001;Pavimento in gres 60x60;m2;"1.058,70";0,38\n`;
   const p = tableToVoci(parseCSV(csv), {nome:"prova"});
   assert.equal(p.voci.length, 3);
-  assert.deepEqual(p.voci[0], {codice:"B01.010", des:"Murature in laterizio — Tramezzo in forati spessore 8 cm", breve:"Tramezzo in forati spessore 8 cm", um:"m²", prezzo:32.4, mo:48});
+  assert.deepEqual(p.voci[0], {codice:"B01.010", des:"Murature in laterizio — Tramezzo in forati spessore 8 cm", breve:"Murature in laterizio… Tramezzo in forati spessore 8 cm", um:"m²", prezzo:32.4, mo:48});
   assert.equal(p.voci[2].prezzo, 1058.7); assert.equal(p.voci[2].mo, 38);
 });
 
@@ -162,4 +162,33 @@ test("pulizia di un computo arrivato da fuori (link o file)", () => {
   assert.deepEqual(v.link, [{key:"k", coeff:2}]); assert.deepEqual(v.misure[0], {des:"", n:2, a:null, b:null, h:null});
   assert.equal(v.analisi.sg, 30); assert.equal(v.analisi.righe[0].tipo, "mat");
   assert.equal(c.sic.pct, 20); assert.equal(c.ribasso, 0);
+});
+
+test("struttura del prezzario dell'Emilia-Romagna (sintetica): indice in testa, intestazioni ripetute, Parti, avvertenze, manodopera al netto", () => {
+  const H = ["CODICE", "DESCRIZIONE", "UM", "PREZZO", "MDO SENZA 27,60%", "MDO", "NOLI", "MT"];
+  const rows = [["", "ELENCO REGIONALE DEI PREZZI"], ...Array.from({length:60}, (_, i) => ["", `voce d'indice ${i}`]),
+    ["", "Parte A"], ["", "OPERE EDILI"], H,
+    ["A05.013", "TRAMEZZATURE IN BLOCCHI IN LATERIZIO ALLEGGERITO", "", ""],
+    ["", "Tramezzatura di laterizio alleggerito in pasta, con incastri verticali:", "", ""],
+    ["A05.013.005", "spessore:", "", ""],
+    ["A05.013.005.a", "8 cm", "m2", 30.05, 18.025, 23, 0, 77],   // nel file XLSX vero sono celle numeriche
+    ["A05.013.005.b", "10 cm", "m2", 36.99, 20.4, 26, 0, 74],
+    ["", "A06. SOLAI"], ["", "AVVERTENZE"], ["", "Le voci comprendono gli oneri di cui alle norme generali."],
+    H,
+    ["A06.001.010", "Solaio in laterocemento h 20+4 cm", "m2", 71.2, 30, 38, 5, 57],
+    ["", "Parte G"], ["", "OPERE IN AMBITO SANITARIO E SIMILARI"], H,
+    ["A.21.06.01", "Zoccolino battiscopa in legno", "m", 18.63, 10.2, 13, 0, 87]];
+  const p = tableToVoci(rows);
+  assert.deepEqual(p.voci.map(v => v.codice), ["A05.013.005.a", "A05.013.005.b", "A06.001.010", "A.21.06.01"]);
+  const a = p.voci[0];
+  assert.equal(a.des, "TRAMEZZATURE IN BLOCCHI IN LATERIZIO ALLEGGERITO Tramezzatura di laterizio alleggerito in pasta, con incastri verticali: — spessore: — 8 cm");
+  assert.equal(a.mo, 18.03, "vale la manodopera al netto di spese generali e utile (MDO SENZA 27,60%)");
+  assert.equal(p.moLabel, "MDO SENZA 27,60%");
+  assert.equal(a.breve, "spessore:… 8 cm");
+  assert.equal(p.voci[2].des, "Solaio in laterocemento h 20+4 cm", "le avvertenze non si attaccano alla voce");
+  assert.equal(a.parte, "Parte A — OPERE EDILI"); assert.equal(p.voci[3].parte, "Parte G — OPERE IN AMBITO SANITARIO E SIMILARI");
+  // proposta: lo spessore giusto vince; la parte specialistica pesa meno
+  const ix2 = buildIndex(p.voci);
+  assert.equal(proposte(ix2, R("muro:0.1:intonaco", "Murature", "Muro sp. 10 cm", "m²", 10))[0]?.v.codice, "A05.013.005.b");
+  assert.equal(proposte(ix2, R("bat:legno", "Finiture", "Battiscopa legno h 8 cm", "m", 30))[0]?.v.codice, "A.21.06.01");
 });

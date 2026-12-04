@@ -16,6 +16,8 @@ export function parseNum(v){
   else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
   const n = Number(s); return Number.isFinite(n) ? n : null;
 }
+/** Arrotondamento al centesimo come sulla carta (18,025 → 18,03), senza l'errore dei numeri binari. */
+export const cent = v => Math.round(Number(v + "e2")) / 100;
 const XML_ENT = {amp:"&", lt:"<", gt:">", quot:'"', apos:"'"};
 export function xmlText(s){ return String(s).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : (XML_ENT[e] ?? m)); }
 export function xmlEsc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&apos;"})[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
@@ -30,7 +32,7 @@ export function normUm(u){
   if (/^(n|nr|n°|num|cad|cadauno|pz|pezzi?|ognuno|caduno|n\.)$/.test(s)) return "n.";
   if (/^(kg|chilogrammi?)$/.test(s)) return "kg";
   if (/^(t|ton|tonnellat[ae])$/.test(s)) return "t";
-  if (/^(h|ora|ore)$/.test(s)) return "h";
+  if (/^(h|ora|ore|hh)$/.test(s)) return "h";
   if (/^(acorpo|corpo|ac)$/.test(s)) return "a corpo";
   return String(u ?? "").trim().slice(0, 12);
 }
@@ -99,39 +101,71 @@ const HEAD = {
   des: /descri|declarator|designazion|denominazion|indicazione/i,
   um:  /^(u\.?\s*m\.?|u\.?\s*mis(ura)?\.?|unit[aà](\s*di\s*misura)?|um)$/i,
   pr:  /prezz|importo|euro|€|valore|costo/i,
-  mo:  /mano\s*d.?opera|m\.?\s*o\.?|incid/i,
+  mo:  /mano\s*d.?opera|^m\.?\s*d?\.?\s*o\.?\b|^mdo|incid/i,
 };
-/** Trova la riga d'intestazione e le colonne (codice, descrizione, u.m., prezzo, % manodopera). */
+const headCells = r => r.map(c => String(c ?? "").trim());
+/** Trova la riga d'intestazione e le colonne (codice, descrizione, u.m., prezzo, % manodopera).
+ *  Si cerca in tutto il file: molti prezzari (es. Emilia-Romagna) hanno prima un indice di centinaia di righe.
+ *  Manodopera: se c'è la colonna «al netto di spese generali e utile» (es. «MDO SENZA 27,60%»), vale quella:
+ *  è il costo della manodopera da tenere fuori dal ribasso (art. 41 c. 14 D.Lgs. 36/2023). */
 export function detectColumns(rows){
-  for (let i = 0; i < Math.min(rows.length, 40); i++){
-    const r = rows[i].map(c => String(c ?? "").trim()), f = re => r.findIndex(c => c && re.test(c));
+  for (let i = 0; i < rows.length; i++){
+    const r = headCells(rows[i]), f = re => r.findIndex(c => c && re.test(c));
     const cod = f(HEAD.cod), des = f(HEAD.des);
-    let pr = r.findIndex((c, k) => c && HEAD.pr.test(c) && !HEAD.mo.test(c) && k !== cod && k !== des);
-    if (cod >= 0 && des >= 0 && pr >= 0){
-      const mo = r.findIndex((c, k) => c && HEAD.mo.test(c) && k !== pr && k !== des), um = r.findIndex((c, k) => c && HEAD.um.test(c) && k !== des);
-      return {head:i, cod, des, um, pr, mo};
-    }
+    if (cod < 0 || des < 0) continue;
+    const pr = r.findIndex((c, k) => c && HEAD.pr.test(c) && !HEAD.mo.test(c) && k !== cod && k !== des);
+    if (pr < 0) continue;
+    const moCols = r.map((c, k) => c && HEAD.mo.test(c) && k !== pr && k !== des ? k : -1).filter(k => k >= 0);
+    const moNet = moCols.find(k => /senza|netto|escl|s\.?\s*g\.?\s*e\s*u/i.test(r[k]));
+    const um = r.findIndex((c, k) => c && HEAD.um.test(c) && k !== des);
+    return {head:i, cod, des, um, pr, mo:moNet ?? moCols[0] ?? -1, moLabel:moNet != null ? r[moNet] : (moCols.length ? r[moCols[0]] : null)};
   }
   return null;
 }
 /** Tabella → voci. Le righe senza prezzo sono titoli: la loro descrizione introduce quella delle voci con codice che le continua
- *  (prezzari a struttura gerarchica, es. «A01.001» titolo → «A01.001.a» voce). */
+ *  (prezzari a struttura gerarchica, es. «D01.022» titolo → «D01.022.005» sottotitolo → «D01.022.005.a» voce).
+ *  Una riga di solo testo continua il titolo (o la voce) che la precede. Le intestazioni ripetute si saltano. */
 export function tableToVoci(rows, meta = {}){
   const c = detectColumns(rows); if (!c) throw new Error("non trovo le colonne codice, descrizione e prezzo");
-  const titles = [], voci = [], moVals = [];
+  const titles = new Map(), voci = [], moVals = [], headTxt = headCells(rows[c.head]).join("|").toLowerCase();
+  let last = null;   // ultima riga strutturale: {kind:"t", cod} oppure {kind:"v", v}
+  let parte = "", nomeParte = false;   // «Parte G — OPERE IN AMBITO SANITARIO…»: sezioni del prezzario
+  for (let i = c.head - 1; i >= Math.max(0, c.head - 8); i--){   // la Parte scritta subito sopra la prima intestazione
+    const t = String(rows[i][c.des] ?? "").trim();
+    if (/^parte\s+[A-Z0-9]{1,3}$/i.test(t)){ const n = String(rows[i + 1]?.[c.des] ?? "").trim(); parte = t + (n && i + 1 < c.head ? " — " + n : ""); break; }
+  }
   for (let i = c.head + 1; i < rows.length; i++){
     const r = rows[i], cod = String(r[c.cod] ?? "").trim(), des = String(r[c.des] ?? "").replace(/\s+/g, " ").trim();
     if (!cod && !des) continue;
+    if (headCells(r).join("|").toLowerCase() === headTxt || HEAD.cod.test(cod)) continue;            // intestazione ripetuta
     const pr = parseNum(r[c.pr]);
-    if (pr == null || !cod){ if (cod && des) titles.push({cod, des}); else if (!cod && des && voci.length && pr == null && !titles.length) voci[voci.length - 1].des += " " + des; continue; }
-    const parents = titles.filter(t => cod !== t.cod && cod.startsWith(t.cod) && !des.toLowerCase().startsWith(t.des.toLowerCase().slice(0, 30))).sort((a, b) => a.cod.length - b.cod.length);
+    if (!cod){                                                                                       // testo che continua la riga precedente
+      if (/^parte\s+[A-Z0-9]{1,3}$/i.test(des)){ parte = des; nomeParte = true; last = null; continue; }
+      if (nomeParte){ parte += " — " + des; nomeParte = false; continue; }
+      // titoli di capitolo («A18. OPERE DA FALEGNAME») e «AVVERTENZE»: chiudono il gruppo, non si attaccano a nulla
+      const letters = des.replace(/[^A-Za-zÀ-ÿ]/g, ""), upper = letters && letters === letters.toUpperCase() && letters.length > 3;
+      if (/^[A-Z]{1,2}\d{1,2}\.\s/.test(des) || /^avvertenz/i.test(des) || (upper && last?.kind === "v")){ last = null; continue; }
+      if (last?.kind === "t"){ const t = titles.get(last.cod); titles.set(last.cod, t ? t + " " + des : des); }
+      else if (last?.kind === "v") last.v.des += " " + des, last.v.breve = (last.v.breve + " " + des).slice(0, 200);
+      continue;
+    }
+    if (pr == null){ titles.set(cod, des); last = {kind:"t", cod}; nomeParte = false; continue; }
+    // titoli genitori: i prefissi del codice («D01.022.005.a» → «D01.022.005», «D01.022», «D01»)
+    const parents = [], parts = cod.split(/(?=[.\-/])/);
+    for (let k = 1; k < parts.length; k++){ const pc = parts.slice(0, k).join(""), t = titles.get(pc); if (t && !des.toLowerCase().startsWith(t.toLowerCase().slice(0, 30))) parents.push(t); }
     const mo = c.mo >= 0 ? parseNum(r[c.mo]) : null; if (mo != null) moVals.push(mo);
-    voci.push({codice:cod.slice(0, 40), des:[...parents.map(t => t.des), des].join(" — ").slice(0, 2000), breve:des.slice(0, 200), um:normUm(c.um >= 0 ? r[c.um] : ""), prezzo:Math.round(pr * 100) / 100, mo});
+    // descrizione breve leggibile: se la voce dice solo «spessore 30 cm», si premette l'inizio del titolo più vicino
+    let near = (parents[parents.length - 1] || "").replace(/^[A-ZÀ-Ý0-9 ,.'’()-]{12,}?\s(?=[A-Z][a-zà-ÿ])/, "");
+    if (near.length > 110) near = near.slice(0, 110).replace(/\s+\S*$/, "");
+    const breve = des.length < 70 && near ? `${near}… ${des}` : des;
+    const v = {codice:cod.slice(0, 40), des:[...parents, des].join(" — ").slice(0, 2000), breve:breve.slice(0, 200), um:normUm(c.um >= 0 ? r[c.um] : ""), prezzo:cent(pr), mo};
+    if (parte) v.parte = parte.slice(0, 80);
+    voci.push(v); last = {kind:"v", v}; nomeParte = false;
   }
   // manodopera scritta come frazione (0,25) invece che percentuale (25)
   const frac = moVals.length && moVals.every(v => v <= 1);
-  for (const v of voci) v.mo = v.mo == null ? null : Math.round((frac ? v.mo * 100 : v.mo) * 100) / 100;
-  return {nome:meta.nome || "Prezzario", edizione:meta.edizione || "", fonte:meta.fonte || "", voci};
+  for (const v of voci) v.mo = v.mo == null ? null : cent(frac ? v.mo * 100 : v.mo);
+  return {nome:meta.nome || "Prezzario", edizione:meta.edizione || "", fonte:meta.fonte || "", voci, moLabel:c.moLabel};
 }
 
 /* ---------- XML: PriMus (.xpwe) e generico ---------- */
@@ -179,11 +213,13 @@ export function readPrezzario(name, bytes, unzip, meta = {}){
 
 /* ---------- ricerca ---------- */
 const STOP = new Set("a ad al alla alle allo ai agli anche che con col da dal dalla dalle dei del della delle dello di e ed fino fra gli i il in la le lo nei nel nella nelle o od per su sul sulla sulle tra un una uno compreso compresi compresa comprese ogni onere oneri ed ecc tipo tipi".split(" "));
-const SYN = {mq:"m2", "m²":"m2", mc:"m3", ml:"m", mattoni:"laterizio", mattone:"laterizio", forati:"forato", piastrelle:"piastrella", ceramiche:"ceramica", pittura:"tinteggiatura", idropittura:"tinteggiatura", imbiancatura:"tinteggiatura", verniciatura:"tinteggiatura", tinta:"tinteggiatura",
+const SYN = {mq:"m2", "m²":"m2", mc:"m3", ml:"m", mattoni:"laterizio", mattone:"laterizio", forati:"forato", piastrelle:"piastrella", ceramiche:"ceramica", pittura:"tinteggiatura", idropittura:"tinteggiatura", imbiancatura:"tinteggiatura",
   muro:"muratura", muri:"muratura", tramezzo:"tramezzatura", tramezzi:"tramezzatura", parete:"muratura", infisso:"serramento", infissi:"serramento", finestre:"finestra", serramenti:"serramento", tegole:"tegola", coppi:"coppo", parquet:"legno", gres:"gres", pavimenti:"pavimento", porte:"porta", tapparelle:"avvolgibile", tapparella:"avvolgibile", persiane:"persiana", cartongesso:"cartongesso", demolizione:"demolizion", rimozione:"rimozion"};
+let SYN_ST = null;   // sinonimi sulle radici: valgono anche per i plurali («idropitture» = «idropittura»)
 export function tokens(s){
-  return String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9²³]+/g, " ").split(" ")
-    .filter(w => w && !STOP.has(w)).map(w => SYN[w] || w).map(stem);
+  SYN_ST ??= Object.fromEntries(Object.entries(SYN).map(([k, v]) => [stem(k), stem(v)]));
+  return String(s ?? "").toLowerCase().replace(/(\d)\s*[x×]\s*(?=\d)/g, "$1 x ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9²³]+/g, " ").split(" ")
+    .filter(w => w && !STOP.has(w)).map(w => SYN[w] || w).map(stem).map(w => SYN_ST[w] || w);
 }
 function stem(w){
   if (/^\d/.test(w) || w.length <= 4) return w;
@@ -211,6 +247,9 @@ export function search(ix, q, {limit = 20, um = null} = {}){
     for (const w of qt){ const f = d.tf.get(w); if (!f) continue; hit++; const idf = Math.log(1 + (ix.N - ix.df.get(w) + .5) / (ix.df.get(w) + .5)); s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * d.len / ix.avg)); }
     if (s > 0 && okUm(ix.voci[i])) res.push({v:ix.voci[i], score:s * (.5 + .5 * hit / qt.length)});
   });
+  // sovrapprezzi, demolizioni, noli e parti specialistiche: dopo, salvo che la domanda li chieda
+  const chiede = NON_NUOVO.test(raw);
+  for (const x of res){ if (!chiede && NON_NUOVO.test(inizi(x.v.des))) x.score *= .5; if (!PARTE_SPECIALE.test(raw)) x.score *= pesoParte(x.v.parte || ""); }
   return res.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 /** «Descrivi il lavoro»: dalle parole si cercano le voci; i numeri con l'unità («18 mq», «12 ml», «3 porte») diventano una prima misura. */
@@ -230,26 +269,42 @@ export function assistente(ix, testo, opt = {}){
 export function queryForRow(row){
   const k = String(row.key), v = String(row.voce).toLowerCase(), m = v.match(/\(([^)]+)\)/), mat = m ? m[1] : "";
   if (k.startsWith("muro_v:")) return null;                                         // il volume ripete le stesse murature in m³
-  if (k.startsWith("muro:")){ const sp = +k.split(":")[1]; return {q:`${sp <= .12 ? "tramezzatura" : "muratura"} ${mat} laterizio spessore ${Math.round(sp * 100)} cm`, um:"m²"}; }
+  if (k.startsWith("muro:")){ const sp = +k.split(":")[1]; return {q:`${sp <= .12 ? "tramezzatura" : "muratura"} ${mat} laterizio spessore ${Math.round(sp * 100)} cm`, um:"m²", must:/muratur|tramezz|parete|pareti/i}; }
   if (k.startsWith("fin:")){ const f = k.slice(4); return {q:/intonac|calce|civile/i.test(v) ? "intonaco civile pareti" : /piastrell|ceramic|gres|rivest|mosaic/.test(v) ? "rivestimento piastrelle ceramica pareti" : /legno|boiserie/.test(v) ? "rivestimento legno pareti" : /pietra|mattoncin/.test(v) ? "rivestimento pietra pareti" : `tinteggiatura idropittura pareti ${f === "bianco" ? "" : v.replace("finitura", "")}`, um:"m²"}; }
-  if (k.startsWith("pav:")) return {q:`pavimento ${v.replace("pavimento", "")}`, um:"m²"};
-  if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m"};
-  if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²"};
-  if (k === "controsoffitto") return {q:"controsoffitto cartongesso", um:"m²"};
-  if (k.startsWith("ap:door")) return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n."};
-  if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²"};
-  if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null};
-  if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²"};
-  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:"m"};
+  if (k.startsWith("pav:")) return {q:`pavimento ${v.replace("pavimento", "")}`, um:"m²", must:/paviment/i};
+  if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m", must:/battiscopa|zoccolin/i};
+  if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²", must:/tinteggiatur|pittur/i};
+  if (k === "controsoffitto") return {q:"controsoffitto cartongesso", um:"m²", must:/controsoffitt/i};
+  if (k.startsWith("ap:door")) return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n.", must:/\bport[ae]\b|portoncin/i};
+  if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²", must:/serrament|finestr|infiss/i};
+  if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null, must:/avvolgib|persian|tapparell|scuri/i};
+  if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²", must:/manto|copertur/i};
+  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:"m", must:/ringhier|parapett|balaustr/i};
   if (k.startsWith("cor")) return {q:`${v}`, um:null};
   if (k.startsWith("scala:")) return {q:"scala gradini rivestimento", um:null};
   return null;                                                                       // arredi, luci, verde: non sono lavori
 }
 /** Voci proposte per una riga del modello (la prima è la consigliata); vuoto se non c'è nulla di compatibile. */
+/** Voci che non sono una lavorazione nuova: demolizioni, rimozioni, sovrapprezzi, prove, noli, opere provvisionali, antincendio. */
+export const NON_NUOVO = /demoliz|rimozion|smantell|smontagg|raschiatur|sverniciat|ricolloc|\bprove\b|\bprova\b|sovrapprezz|maggiorazion|\bnol[oi]\b|manutenzion|riparazion|revisione e restauro|tagliafuoco|\bREI\b|\bEI\s?\d|antincendio|protezione collettiva|cadute nel vuoto|anticaduta|linee? vita|provvisor|ponteggi|opere forestali|stradal/i;
+/** Parti del prezzario per opere specialistiche. */
+export const PARTE_SPECIALE = /sanitar|ospedal|forestal|marittim|fluvial|stradal|ferroviar|idraulic|agricol|verde|impiant|urbanizzaz|difesa del suolo/i;
+const pesoParte = p => /impiant|forestal|urbanizzaz|difesa del suolo|stradal|ferroviar|marittim|fluvial|agricol/i.test(p) ? .4 : /sanitar|ospedal/i.test(p) ? .5 : 1;
+/** Il verbo della lavorazione sta all'inizio di ogni livello della descrizione: «Demolizione di…», «Sovrapprezzo per…». */
+const inizi = d => d.split(" — ").map(x => x.slice(0, 90)).join(" | ");
+/** Voci proposte per una riga del modello (la prima è la consigliata); vuoto se non c'è nulla di compatibile.
+ *  Le misure scritte nella domanda (es. «spessore 30 cm») premiano le voci con la stessa misura e penalizzano le altre. */
 export function proposte(ix, row, limit = 3){
   const qf = queryForRow(row); if (!qf) return [];
-  const um = qf.um || null, r = search(ix, qf.q, {limit:limit * 3, um});
-  return r.slice(0, limit).map(x => ({...x, q:qf.q}));
+  const um = qf.um || null, cand = search(ix, qf.q, {limit:Math.max(60, limit * 20), um}).filter(x => (!NON_NUOVO.test(inizi(x.v.des)) || NON_NUOVO.test(qf.q)) && (!qf.must || qf.must.test(inizi(x.v.des))));
+  const sp = qf.q.match(/spessore (\d+) cm/);
+  // finiture, pavimenti, battiscopa e soffitti del modello sono interni: le voci «per esterni» vengono dopo
+  if (/^(fin|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
+  for (const x of cand) if (sp){
+    const m = x.v.des.match(/sp(?:essore|\.)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)\s*cm/gi);
+    if (m){ const vals = m.map(t => parseNum(t.match(/(\d+(?:[.,]\d+)?)\s*cm/i)[1])); x.score *= vals.includes(+sp[1]) ? 1.8 : .5; }
+  }
+  return cand.sort((a, b) => b.score - a.score).slice(0, limit).map(x => ({...x, q:qf.q}));
 }
 
 /* ---------- prezzario dimostrativo ----------

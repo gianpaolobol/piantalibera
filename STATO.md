@@ -27,3 +27,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
 - 2026-12-04 [Claude] Computo metrico estimativo: prezzari regionali letti dal file ufficiale (XLSX, ODS, XML, CSV, XPWE), ricerca e proposte, quantità collegate al modello, quadro con manodopera e sicurezza, analisi prezzi, aggiornamento d'edizione, export Excel e PriMus; 12 prove unitarie e 2 nel browser, e2e 64/64 in locale (GIA-73, `docs/computo-estimativo.md`).
+- 2026-12-04 [Claude] Computo estimativo provato sul prezzario vero dell'Emilia-Romagna 2026 (23.857 voci, 22.705 con manodopera): importatore e proposte corretti di conseguenza, banco privato `scripts/banco-prezzario.mjs` (file fuori dal repository).

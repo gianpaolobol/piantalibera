@@ -29,9 +29,17 @@ Il computo resta nel progetto, **non va nel link per il cliente** (come i prezzi
 - `tests/cme.test.mjs` (12): numeri e unità, CSV gerarchico, XLSX e ODS sintetici, XML generico, ricerca, proposte per 13 righe del modello, quadro calcolato a mano (lavori, manodopera, sicurezza, ribasso), analisi prezzi, aggiornamento d'edizione, export riletti, pulizia.
 - `tests/e2e/cme.spec.mjs` (2): progetto d'esempio collegato al prezzario dimostrativo, totale che cresce alzando i muri, sicurezza, nuovo prezzo, export Excel e PriMus, esclusione dal link; prezzario CSV caricato, salvato e ritrovato dopo il ricaricamento.
 
+## Prova sul prezzario vero dell'Emilia-Romagna 2026 (04/12/2026)
+File ufficiale `Prezzario_RER_2026.xlsx` (3 MB), fornito da Gian, **tenuto fuori dal repository**. Banco: `node scripts/banco-prezzario.mjs <file>`.
+- **23.857 voci** lette in 0,5 s (nel browser: 2 s compreso il salvataggio), indice di ricerca in 1 s, **22.705 voci con manodopera**. Ricerche nell'editor in 55–100 ms, proposte per tutto il modello d'esempio in 0,13 s, prezzario ritrovato dopo la riapertura della pagina.
+- Struttura gestita: indice di 1.250 righe prima dell'intestazione, intestazione ripetuta a ogni capitolo, titoli senza prezzo su più livelli (`A05.013` → `A05.013.005` → `A05.013.005.a`) e righe di testo che continuano il titolo, «Parte A … Parte H», avvertenze e titoli di capitolo non attaccati alle voci.
+- **Manodopera**: il file ha due colonne, «MDO» (incidenza sul prezzo) e «MDO SENZA 27,60%» (manodopera al netto di spese generali 16 % e utile 10 %: 1,16 × 1,10 = 1,276). Si usa la seconda, perché il costo della manodopera da tenere fuori dal ribasso (art. 41 c. 14) non comprende spese generali e utile. **Da confermare con Gian.**
+- Proposte per le quantità tipiche del modello: 16 su 17 sensate (murature e tramezzi con lo spessore giusto, intonaco, tinteggiatura per interni, rivestimenti, gres, parquet, battiscopa, controsoffitto, porte interne in legno, serramenti, avvolgibili, tegole e coppi). Per le ringhiere il prezzario dà il ferro a peso (€/kg): senza il peso al metro non c'è una voce a metro adatta, quindi la scelta resta manuale.
+- Correzioni nate dalla prova: intestazione cercata in tutto il file, colonna della manodopera al netto, titoli che si continuano, «Parte» di ogni voce, esclusione di demolizioni, sovrapprezzi, prove, noli, parapetti di cantiere e porte tagliafuoco dalle proposte, preferenza per lo spessore scritto, per le voci per interni e per le opere edili generali rispetto a impianti, sanità e opere forestali; sinonimi sui plurali («idropitture»), «60x60» letto come «60 x 60», arrotondamento al centesimo come sulla carta.
+
 ## Non verificato e limiti
-- **Nessun prezzario vero provato**: la sandbox non scarica i file della Regione (GIA-32). Va provato l'XLSX 2026 dell'Emilia-Romagna: colonne e struttura gerarchica possono richiedere ritocchi a `detectColumns`/`tableToVoci`.
+- Altri prezzari regionali (Veneto ODS/XML, Lombardia): letti solo nelle prove sintetiche.
 - Il file `.xpwe` non è stato aperto in PriMus: struttura scritta secondo il formato XMLPwe noto, da provare.
 - Il vecchio `.xls` non si legge (si salva come `.xlsx`).
-- La proposta della voce non distingue ancora il portoncino d'ingresso dalle porte interne.
+- La proposta della voce non distingue ancora il portoncino d'ingresso dalle porte interne; le ringhiere a peso restano manuali.
 - Da fare: pagina del computo estimativo nelle tavole PDF, Word, assistente con modello linguistico per le descrizioni libere (le quantità restano calcolate dal programma), più prezzari regionali già pronti.
