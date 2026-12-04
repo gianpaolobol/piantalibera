@@ -33,4 +33,24 @@ Più piani: una pagina del PDF per piano (selettore «Pagina»), o più disegni 
 - Solo muri orizzontali e verticali (dopo il raddrizzamento): i muri obliqui non si leggono ancora.
 - Nelle schede scansionate i nomi dei locali non si leggono (serve OCR; il tipo viene proposto).
 - Nessuna prova su schede vere: serve un banco privato di schede del titolare, fuori dal repository (come `scripts/banco-reale.mjs`).
-- Da fare: spaccato assonometrico per l'annuncio, pianta 2D colorata per tipo (`ROOM_COLORS` già pronto), arredo automatico per stile, avviso ai clienti nel link.
+- Fatti (GIA-70): spaccato assonometrico, pianta 2D colorata, avviso ai clienti; vedi «Per l'annuncio» qui sotto. Da fare: arredo automatico per stile.
+
+
+## Per l'annuncio immobiliare [Claude, 2026-12-04]
+
+Scheda Esporta → «Per l'annuncio immobiliare» (`editor-src/080-annuncio.js`, `shared/pianta-colori.js`).
+
+- **Spaccato assonometrico.** Piano corrente tagliato a +1,20 m (la stessa sezione della vista 3D), camera a proiezione parallela da 4 lati (nome del lato secondo il nord del progetto), inclinazione 30°, 45° o 60°.
+  - Muri tagliati campiti in scuro; solai e copertura non compaiono.
+  - Inquadra l'edificio del piano e nasconde ciò che sta fuori, come alberi e persone in giardino.
+  - Sfondo trasparente per differenza tra due passate, su nero e su bianco: i bordi restano morbidi.
+  - PNG da 2000, 3000 o 4096 px sul disegno ritagliato, oppure i 4 lati in uno zip.
+  - Anteprima nel pannello. La vista dell'utente torna com'era.
+- **Pianta colorata.** Locali colorati per tipo (`ROOM_COLORS`, `roomTypeOf` dal nome), muri pieni, porte con l'apertura, finestre, nomi e superfici nette, superficie totale, legenda.
+  - Tre versioni: a colori, toni neutri, bianco e nero.
+  - PNG (2× per la stampa), SVG, o le tre versioni in uno zip.
+  - Il disegno è una funzione pura, provata in `tests/pianta-colori.test.mjs`.
+- **Avviso ai clienti.** In «Condividi con il cliente» il progettista attiva un avviso, con testo modificabile e predefinito: «Ricostruzione illustrativa dalla planimetria catastale: misure, arredi e finiture sono da verificare».
+  - Viaggia col progetto (`P.avviso`, ripulito in `sanitizeProject`).
+  - Il cliente lo vede in cima al pannello, in sola lettura e con modifica, e come etichetta sulla pianta.
+- Prova nel browser: `tests/e2e/catasto.spec.mjs`, dalla scheda sintetica allo spaccato trasparente, alla pianta PNG e all'avviso.

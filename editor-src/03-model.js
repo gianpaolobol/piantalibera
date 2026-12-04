@@ -77,7 +77,9 @@ function ensureComposer(){
   composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
   return composer;
 }
+let viewCamOverride = null;   // camera temporanea (es. assonometria a proiezione parallela dello spaccato)
 function drawFrame(useHQ = S.hq){
+  if (viewCamOverride){ renderer.render(scene, viewCamOverride); return; }
   if (useHQ){ ensureComposer(); const s = renderer.getSize(new THREE.Vector2()); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y); composer.render(); }
   else renderer.render(scene, camera);
 }
