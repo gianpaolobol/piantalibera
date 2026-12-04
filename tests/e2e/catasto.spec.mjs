@@ -41,3 +41,38 @@ test("scheda catastale PDF: scala letta, dati coperti, muri e locali, modello cr
   for (const s of ["PROVA", "PRVMRA", "Particella", "Inventata", "BO0000000"]) expect(saved).not.toContain(s);
   expect(errors).toEqual([]);
 });
+
+test("dalla scheda all'annuncio: spaccato trasparente, pianta colorata, avviso nel link", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await expect(page.locator("#a3Box .a3rep")).toContainText(/Creati 5 muri/);
+  await page.click('[data-tab="export"]');
+  await expect(page.locator("#annBox")).toBeVisible();
+  // spaccato: PNG con trasparenza vera (angoli trasparenti, centro pieno) e muri tagliati campiti
+  const sp = await page.evaluate(() => { const c = spaccatoCanvas({res:1200}); const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data;
+    let tr = 0, op = 0, dark = 0; for (let i = 3; i < d.length; i += 4){ if (d[i] < 8) tr++; else if (d[i] > 247){ op++; if (d[i - 3] < 70 && d[i - 2] < 70 && d[i - 1] < 80) dark++; } }
+    return { w:c.width, h:c.height, corner:g.getImageData(0, 0, 1, 1).data[3], tr, op, dark, show:S.show3d, caps:(() => { let n = 0; modelGroup.traverse(o => { if (o.userData?.cat === "cap") n++; }); return n; })() }; });
+  expect(Math.max(sp.w, sp.h)).toBeGreaterThan(400);
+  expect(sp.corner).toBe(0);
+  expect(sp.tr).toBeGreaterThan(1000); expect(sp.op).toBeGreaterThan(1000);
+  expect(sp.dark).toBeGreaterThan(200);           // campiture scure dei muri tagliati
+  expect(sp.caps).toBe(0); expect(sp.show).not.toBe("section");   // la vista dell'utente torna com'era
+  const dl = page.waitForEvent("download"); await page.locator("#annSpac").click(); expect((await dl).suggestedFilename()).toMatch(/spaccato-se\.png$/);
+  await expect(page.locator(".annPrev")).toBeVisible();
+  // pianta colorata: nomi letti dalla scheda, colori per tipo, PNG
+  const svg = await page.evaluate(() => annPiantaSVG("colori").svg);
+  expect(svg).toContain("SOGGIORNO"); expect(svg).toContain("LETTO"); expect(svg).toContain("#f4d9a7"); expect(svg).toMatch(/\d+,\d\d m²/);
+  const d2 = page.waitForEvent("download"); await page.locator("#annPng").click(); expect((await d2).suggestedFilename()).toMatch(/pianta-colori\.png$/);
+  // avviso ai clienti: attivabile dal progettista, salvato nel progetto, mostrato in sola lettura
+  await page.evaluate(() => { P.avviso = { on:true, testo:AVVISO_DEF }; commit(); });
+  const kept = await page.evaluate(() => sanitizeProject(JSON.parse(JSON.stringify(sharePayload()))).avviso);
+  expect(kept.on).toBe(true); expect(kept.testo).toContain("planimetria catastale");
+  expect(await page.evaluate(() => avvisoViewerHTML())).toContain("da verificare");
+  expect(errors).toEqual([]);
+});
