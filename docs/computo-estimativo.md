@@ -45,3 +45,15 @@ File ufficiale `Prezzario_RER_2026.xlsx` (3 MB), fornito da Gian, **tenuto fuori
 - Il vecchio `.xls` non si legge (si salva come `.xlsx`).
 - La proposta della voce non distingue ancora il portoncino d'ingresso dalle porte interne; le ringhiere a peso restano manuali.
 - Da fare: pagina del computo estimativo nelle tavole PDF, Word, assistente con modello linguistico per le descrizioni libere (le quantità restano calcolate dal programma), più prezzari regionali già pronti.
+
+## Documento A4 (stampa e PDF) — base per tutti i capitolati [Claude, 2026-12-04]
+
+- `shared/documento-a4.js` è la base comune per i documenti economici: A4 verticale e margini 17/14/18/16 mm. Ha una testata con tipo di documento, titolo dell'intervento e dati, e il piè di pagina «Pagina X di Y». Caratteri Archivo (testo) e Source Serif 4 (titoli), cifre all'italiana con il punto delle migliaia e il simbolo €. Per un capitolato nuovo basta chiamare `documentoA4({tipo, titolo, dati, corpo, piede})`.
+- `shared/cme-stampa.js` ha due funzioni. `computoDocumento` contiene:
+  - il computo per capitoli con le righe di misura e quelle «dal modello»;
+  - il riepilogo per capitoli con l'incidenza;
+  - il quadro economico, con manodopera a parte (art. 41 c. 14) e oneri della sicurezza;
+  - l'elenco dei prezzi unitari e le firme.
+  `computoXLSX` è l'Excel impaginato: formato €, intestazione ripetuta, A4 adattato in larghezza, piè con pagine.
+- Il titolo dell'intervento è il nome del progetto di Pianta Libera. Committente, luogo e progettista si scrivono in «Intestazione del documento» (salvati in `cme.doc`).
+- Pulsanti: «Stampa o salva PDF (A4)» (stampa di sistema da un riquadro nascosto, dopo il caricamento dei caratteri), «Excel», «Documento HTML».

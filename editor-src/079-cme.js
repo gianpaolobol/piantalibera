@@ -60,7 +60,11 @@ function cmeHTML(){
       <tr class="tot"><td>Importo complessivo</td><td class="num">${eur(Q.totale)}</td></tr>
       <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % su <select class="inp" id="cmeRibSu" aria-label="Base del ribasso"><option value="lavori" ${c.ribassoSu !== "netto" ? "selected" : ""}>tutti i lavori, manodopera indicata a parte</option><option value="netto" ${c.ribassoSu === "netto" ? "selected" : ""}>lavori meno manodopera</option></select></td><td class="num">− ${eur(Q.ribasso)}</td></tr>
       <tr><td>Importo dopo il ribasso</td><td class="num">${eur(Q.aggiudicato)}</td></tr></tbody></table></div>
-    <div class="btns"><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
+    <details class="cmeDoc"${c.doc?.committente || c.doc?.luogo || c.doc?.progettista ? "" : ""}><summary>Intestazione del documento</summary>
+      <p class="note">Il titolo dell'intervento è il nome del progetto: «${esc(P.name || "Progetto senza nome")}».</p>
+      <div class="row">${F("cmeCommittente", "Committente", c.doc?.committente || "", 'maxlength="120"')}${F("cmeLuogo", "Luogo dell'intervento", c.doc?.luogo || "", 'maxlength="120"')}</div>
+      <div class="row">${F("cmeProgettista", "Progettista", c.doc?.progettista || "", 'maxlength="120"')}<div></div></div></details>
+    <div class="btns"><button class="btn primary" id="cmePrint">Stampa o salva PDF (A4)</button><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeHtml">Documento HTML</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
     ${CMS.np ? cmeNpHTML() : ""}
     <p class="note">Quantità e importi sono calcolati dal programma, non dall'intelligenza artificiale. Le voci proposte vanno controllate: la scelta resta tua.</p></div>`;
 }
@@ -101,6 +105,19 @@ function cmeNpHTML(){
     <div class="btns"><button class="btn" id="cmeNpRow">Aggiungi componente</button><button class="btn primary" id="cmeNpOk" ${a.des.trim() && ap.prezzo > 0 ? "" : "disabled"}>Crea il nuovo prezzo</button><button class="btn" id="cmeNpNo">Annulla</button></div></div>`;
 }
 
+/** Stampa del computo in A4 (anche «Salva come PDF» del sistema): documento in un riquadro nascosto, caratteri caricati prima. */
+async function cmePrint(){
+  const html = computoDocumento(cmeP(), cmeModel(), {titolo:P.name || "Progetto senza nome", voceModello:x => x.voce});
+  document.getElementById("cmePrintFrame")?.remove();
+  const f = document.createElement("iframe"); f.id = "cmePrintFrame"; f.title = "Computo da stampare";
+  Object.assign(f.style, {position:"fixed", right:"0", bottom:"0", width:"0", height:"0", border:"0", visibility:"hidden"});
+  document.body.appendChild(f);
+  await new Promise(res => { f.onload = res; f.srcdoc = html; });
+  try { await Promise.race([f.contentDocument.fonts.ready, sleep(2500)]); } catch(_){}
+  try { f.contentWindow.focus(); f.contentWindow.print(); }
+  catch(e){ toast("La stampa non è disponibile qui: scarica il documento HTML e stampalo dal browser.", true); }
+}
+
 /* --- eventi --- */
 function cmeSearch(){ const q = $("#cmeQ")?.value || ""; CMS.q = q; const a = assistente(CMS.ix, q, {limit:10}); CMS.hits = a.hits; CMS.qty = a.quantita; renderList(); $("#cmeQ")?.focus(); }
 function cmeMeta(){ const c = cmeP(); if (CMS.pz && (!c.prezzario || !c.voci.length)) c.prezzario = {nome:CMS.pz.nome, edizione:CMS.pz.edizione, demo:!!CMS.pz.demo}; }
@@ -135,12 +152,13 @@ $("#panel-list").addEventListener("click", async e => {
   if (b.id === "cmeNpRow"){ CMS.np.righe.push({tipo:"mat", des:"", um:"", q:1, pu:0}); return renderList(); }
   if (b.id === "cmeNpNo"){ CMS.np = null; return renderList(); }
   if (b.id === "cmeNpOk"){ const v = nuovoPrezzo(c, CMS.np); CMS.np = null; CMS.open.add(v.id); CMS.msg = `Creato ${v.codice}: ${eur(v.prezzo)} €/${v.um}.`; return commit(); }
-  if (["cmeXlsx", "cmeXpwe", "cmeCsv"].includes(b.id)){
-    const qm = cmeModel(), lab = x => x.voce, base = slug() + "-computo-estimativo";
-    if (b.id === "cmeXpwe") return saveFile(base + ".xpwe", toXPWE(c, qm, {titolo:P.name || "Computo", voceModello:lab}));
-    const rows = tabella(c, qm, lab);
-    if (b.id === "cmeCsv") return saveFile(base + ".csv", toCSV(rows));
-    return saveFile(base + ".xlsx", new Blob([toXLSX(rows, fflate.zipSync, fflate.strToU8)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  if (b.id === "cmePrint") return cmePrint();
+  if (["cmeXlsx", "cmeXpwe", "cmeCsv", "cmeHtml"].includes(b.id)){
+    const qm = cmeModel(), lab = x => x.voce, base = slug() + "-computo-estimativo", opt = {titolo:P.name || "Progetto senza nome", voceModello:lab};
+    if (b.id === "cmeXpwe") return saveFile(base + ".xpwe", toXPWE(c, qm, opt));
+    if (b.id === "cmeHtml") return saveFile(base + ".html", new Blob([computoDocumento(c, qm, opt)], {type:"text/html"}));
+    if (b.id === "cmeCsv") return saveFile(base + ".csv", toCSV(tabella(c, qm, lab)));
+    return saveFile(base + ".xlsx", new Blob([computoXLSX(c, qm, opt, fflate.zipSync, fflate.strToU8)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   }
 });
 $("#panel-list").addEventListener("change", e => {
@@ -148,6 +166,7 @@ $("#panel-list").addEventListener("change", e => {
   const c = cmeP(), d = t.dataset, v = num(t.value);
   if (t.id === "cmePz") return cmeSelect(t.value);
   if (t.id === "cmeQ"){ CMS.q = t.value; return; }
+  if (["cmeCommittente", "cmeLuogo", "cmeProgettista"].includes(t.id)){ c.doc = c.doc || {}; c.doc[{cmeCommittente:"committente", cmeLuogo:"luogo", cmeProgettista:"progettista"}[t.id]] = t.value.slice(0, 120); return commit(); }
   if (t.id === "cmeSic"){ c.sic.pct = clamp(v ?? 0, 0, 20); return commit(); }
   if (t.id === "cmeRib"){ c.ribasso = clamp(v ?? 0, 0, 80); return commit(); }
   if (t.id === "cmeRibSu"){ c.ribassoSu = t.value === "netto" ? "netto" : "lavori"; return commit(); }

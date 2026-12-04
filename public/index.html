@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mcTSPbgDow+0owkPr7uCO0yGqaUJoJM7Bafn6PxVSlQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PfXrHpzEm0uT2jFUrXC+gVab65Pgf8j3Ka0/rvceio0=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8492,6 +8492,7 @@ function cmeClean(c){
   out.sic = {pct:Math.min(20, Math.max(0, numOr(c.sic?.pct, 0))), imp:c.sic?.imp == null ? null : Math.max(0, numOr(c.sic.imp, 0))};
   out.ribasso = Math.min(80, Math.max(0, numOr(c.ribasso, 0)));
   out.ribassoSu = c.ribassoSu === "netto" ? "netto" : "lavori";
+  if (c.doc && typeof c.doc === "object") out.doc = {committente:str(c.doc.committente, 120), luogo:str(c.doc.luogo, 120), progettista:str(c.doc.progettista, 120)};
   for (const v of (Array.isArray(c.voci) ? c.voci : []).slice(0, 3000)){
     if (!v || typeof v !== "object") continue;
     const voce = {id:str(v.id, 24) || "v" + out.seq, codice:str(v.codice, 40), des:str(v.des, 2000), breve:str(v.breve || v.des, 200), um:normUm(v.um), prezzo:r2(Math.max(0, numOr(v.prezzo, 0))), mo:v.mo == null ? null : Math.min(100, Math.max(0, numOr(v.mo, 0))), cap:str(v.cap, 80) || "Lavori", np:!!v.np,
@@ -8631,6 +8632,211 @@ function toXPWE(c, qMap, {titolo = "Computo", voceModello = k => k} = {}){
   return `<?xml version="1.0" encoding="UTF-8"?>\n<PweDocumento><CopyRight>Pianta Libera</CopyRight><TipoDocumento>1</TipoDocumento><TipoFormato>XMLPwe</TipoFormato><Versione>1</Versione><PweDatiGenerali><PweDGProgetto><PweDGDatiGenerali><Oggetto>${xmlEsc(titolo)}</Oggetto><Comune></Comune><Provincia></Provincia><Committente></Committente><Impresa></Impresa><ParteOpera></ParteOpera></PweDGDatiGenerali></PweDGProgetto></PweDatiGenerali><PweMisurazioni><PweElencoPrezzi>${ep.join("")}</PweElencoPrezzi><PweVociComputo>${vc.join("")}</PweVociComputo></PweMisurazioni></PweDocumento>\n`;
 }
 
+/* ---- ../shared/documento-a4.js ---- */
+/* ============================================================
+   Documento A4 da stampare o salvare in PDF — base comune dei documenti economici
+   (computo metrico estimativo, elenco prezzi, quadro economico, capitolati).
+   Funzioni pure: restituiscono una pagina HTML completa, senza script, pronta per la stampa
+   (l'editor la stampa in un riquadro nascosto; i test la trasformano in PDF con Playwright).
+   ============================================================ */
+
+/** Testo sicuro dentro l'HTML del documento. */
+function hx(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"})[c]); }
+const NF2 = new Intl.NumberFormat("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2, useGrouping:"always"});
+const NF3 = new Intl.NumberFormat("it-IT", {minimumFractionDigits:0, maximumFractionDigits:3, useGrouping:"always"});
+/** 1234.5 → «1.234,50» (importi e prezzi, sempre due decimali). */
+const n2 = v => NF2.format(Number(v) || 0);
+/** 1234.5 → «1.234,50 €» (con la valuta, per totali e riepiloghi). */
+const eu = v => n2(v) + " €";
+/** Misure: fino a tre decimali, senza zeri inutili. */
+const n3 = v => v == null || v === "" ? "" : NF3.format(Number(v));
+/** Data in italiano: «4 dicembre 2026». */
+const dataIt = (d = new Date()) => new Intl.DateTimeFormat("it-IT", {day:"numeric", month:"long", year:"numeric"}).format(d);
+
+/** Caratteri: Archivo (testo e cifre incolonnate), Source Serif 4 (titoli). Se non arrivano, valgono quelli di sistema. */
+const FONT_LINK = "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&display=swap";
+
+/** Foglio di stile A4 comune: margini, intestazione e piè di pagina ripetuti, tabelle che non si spezzano male. */
+function stileA4(piede = ""){
+  return `@page{size:A4 portrait;margin:17mm 14mm 18mm 16mm;
+  @bottom-left{content:"${String(piede).replace(/["\\]/g, "").slice(0, 120)}";font:400 7.5pt Archivo,Arial,sans-serif;color:#7a7f87}
+  @bottom-right{content:"Pagina " counter(page) " di " counter(pages);font:400 7.5pt Archivo,Arial,sans-serif;color:#7a7f87}}
+:root{--ink:#1d2330;--muted:#646b77;--line:#d9dce1;--soft:#f3f4f6;--accent:#1f5f4f;--accent-soft:#e7f0ed}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;color:var(--ink);font:400 9pt/1.4 Archivo,"Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.pagina{max-width:180mm;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,"Times New Roman",serif;font-weight:600;color:var(--ink);margin:0}
+.testata{border-bottom:2pt solid var(--accent);padding:0 0 5mm;margin:0 0 6mm}
+.testata .tipo{font:600 8pt Archivo,Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin:0 0 2.5mm}
+.testata h1{font-size:21pt;line-height:1.15;margin:0 0 3mm}
+.dati{display:grid;grid-template-columns:auto 1fr;gap:1mm 5mm;font-size:8.5pt;margin:0}
+.dati dt{color:var(--muted)} .dati dd{margin:0}
+h2{font-size:12.5pt;margin:8mm 0 3mm;padding:0 0 1.5mm;border-bottom:.6pt solid var(--line);break-after:avoid}
+h2 .n{color:var(--accent);margin-right:2mm}
+table{width:100%;border-collapse:collapse;font-size:8pt}
+thead{display:table-header-group}
+th{font:600 7pt Archivo,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--accent);text-align:left;padding:1.6mm 1.6mm;vertical-align:bottom}
+td{padding:1.4mm 1.6mm;border-bottom:.4pt solid var(--line);vertical-align:top}
+tr{break-inside:avoid}
+.num{text-align:right;white-space:nowrap}
+.cod{font-weight:600;white-space:nowrap}
+.cap td{background:var(--accent-soft);font-weight:600;border-bottom:.6pt solid var(--accent)}
+.sub td{border-bottom:none;padding-top:.3mm;padding-bottom:.3mm;color:var(--muted);font-size:7.3pt}
+.sub td.des{padding-left:5mm;font-style:italic}
+.tot td{font-weight:600;background:var(--soft)}
+.grande td{font-size:9.5pt;font-weight:700;background:var(--accent-soft);border-top:.8pt solid var(--accent)}
+.desc{font-size:7.3pt;color:var(--muted);margin-top:.6mm}
+.nota{font-size:7.5pt;color:var(--muted);margin:2.5mm 0 0}
+.firme{display:grid;grid-template-columns:1fr 1fr;gap:12mm;margin:16mm 0 0;break-inside:avoid}
+.firme div{border-top:.6pt solid var(--ink);padding-top:1.5mm;font-size:8pt;color:var(--muted)}
+.nuovo{break-before:page}
+@media screen{body{background:#e9ebee}.pagina{background:#fff;padding:16mm;margin:8mm auto;box-shadow:0 1px 6px rgba(0,0,0,.15)}}`;
+}
+
+/** Pagina completa: testata con tipo di documento, titolo dell'intervento e dati; poi il corpo. */
+function documentoA4({tipo, titolo, dati = [], corpo, piede}){
+  const d = dati.filter(([, v]) => v != null && String(v).trim() !== "");
+  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${hx(tipo)} — ${hx(titolo)}</title>
+<link rel="stylesheet" href="${FONT_LINK}"><style>${stileA4(piede ?? `${tipo} — ${titolo}`)}</style></head>
+<body><main class="pagina"><header class="testata"><p class="tipo">${hx(tipo)}</p><h1>${hx(titolo)}</h1>${d.length ? `<dl class="dati">${d.map(([k, v]) => `<dt>${hx(k)}</dt><dd>${hx(v)}</dd>`).join("")}</dl>` : ""}</header>
+${corpo}</main></body></html>`;
+}
+
+/* ---- ../shared/cme-stampa.js ---- */
+/* ============================================================
+   Computo metrico estimativo — documento A4 (stampa / PDF) ed Excel impaginato
+   Usa la base comune shared/documento-a4.js. Titolo dell'intervento = nome del progetto di Pianta Libera.
+   ============================================================ */
+
+
+
+/** Voci ordinate per capitolo, con il numero d'ordine che compare in computo ed elenco prezzi. */
+function ordina(c, qMap){
+  const Q = quadro(c, qMap), righe = Q.righe.slice().sort((a, b) => a.v.cap.localeCompare(b.v.cap, "it") || a.v.codice.localeCompare(b.v.codice, "it"));
+  righe.forEach((r, i) => r.n = i + 1);
+  return {Q, righe};
+}
+const capitoliDi = righe => { const m = new Map(); for (const r of righe){ const k = r.v.cap || "Lavori"; m.set(k, [...(m.get(k) || []), r]); } return [...m.entries()]; };
+
+/** Dati della testata: intestazione del computo (committente, luogo, progettista), prezzario, data. */
+function datiTestata(c, opt = {}){
+  const d = c.doc || {}, pz = c.prezzario;
+  return [["Committente", d.committente], ["Luogo dell'intervento", d.luogo], ["Progettista", d.progettista],
+    ["Prezzario di riferimento", pz ? `${pz.nome}${pz.edizione ? " — edizione " + pz.edizione : ""}${pz.demo ? " (dimostrativo: prezzi inventati)" : ""}` : ""],
+    ["Data", opt.data || dataIt()]];
+}
+
+/** Pagina A4 completa del computo metrico estimativo. «voceModello» descrive una quantità del modello collegata. */
+function computoDocumento(c, qMap, opt = {}){
+  const titolo = (opt.titolo || "Progetto senza nome").trim(), lab = opt.voceModello || (x => x.voce);
+  const {Q, righe} = ordina(c, qMap), caps = capitoliDi(righe);
+  const misure = r => [
+    ...r.v.misure.map(m => `<tr class="sub"><td></td><td class="des" colspan="2">${hx(m.des || "misura")}</td><td class="num">${[m.n, m.a, m.b, m.h].some(x => x != null) ? [m.n, m.a, m.b, m.h].map(x => x == null ? "–" : n3(x)).join(" × ") : ""}</td><td class="num">${n2(misuraQ(m))}</td><td></td><td></td></tr>`),
+    ...r.v.link.map(l => { const x = qMap?.get?.(l.key); return `<tr class="sub"><td></td><td class="des" colspan="2">dal modello: ${hx(x ? lab(x) : "quantità non più presente")}</td><td class="num">${x && l.coeff !== 1 ? `${n2(x.q)} × ${n3(l.coeff)}` : ""}</td><td class="num">${x ? n2(x.q * l.coeff) : "0,00"}</td><td></td><td></td></tr>`; }),
+  ].join("");
+  const computo = caps.map(([cap, rr]) => `<tr class="cap"><td colspan="7">${hx(cap)}</td></tr>` + rr.map(r => `<tr><td class="num">${r.n}</td><td class="cod">${hx(r.v.codice)}</td><td>${hx(r.v.breve)}${r.v.np ? ' <b>(nuovo prezzo)</b>' : ""}</td><td>${hx(r.v.um)}</td><td class="num">${n2(r.q)}</td><td class="num">${n2(r.v.prezzo)}</td><td class="num">${n2(r.imp)}</td></tr>${misure(r)}`).join("")
+    + `<tr class="tot"><td colspan="6">Totale capitolo «${hx(cap)}»</td><td class="num">${eu(rr.reduce((s, r) => s + r.imp, 0))}</td></tr>`).join("");
+  const riep = Q.capitoli.slice().sort((a, b) => a.cap.localeCompare(b.cap, "it"));
+  const quadroRighe = [
+    ["A", "Importo dei lavori", Q.lavori, ""],
+    ["", `di cui costi della manodopera, indicati a parte (art. 41 c. 14 D.Lgs. 36/2023) — ${n2(Q.moPct)} %`, Q.mo, "sub"],
+    ["B", `Oneri della sicurezza, non soggetti a ribasso${c.sic?.pct ? ` (${n2(c.sic.pct)} % dei lavori)` : ""}`, Q.sic, ""],
+    ["A + B", "Importo complessivo dei lavori", Q.totale, "grande"],
+    ...(c.ribasso ? [["", `Ribasso d'asta del ${n2(c.ribasso)} % su ${c.ribassoSu === "netto" ? "lavori meno manodopera" : "tutti i lavori"}`, -Q.ribasso, "sub"], ["", "Importo dopo il ribasso", Q.aggiudicato, "tot"]] : []),
+  ];
+  const elenco = righe.map(r => `<tr><td class="num">${r.n}</td><td class="cod">${hx(r.v.codice)}</td><td>${hx(r.v.des)}${r.v.np && r.v.analisi ? `<div class="desc">Nuovo prezzo da analisi: costo ${n2(r.v.analisi.righe.reduce((s, x) => s + (x.q || 0) * (x.pu || 0), 0))} € + spese generali ${n2(r.v.analisi.sg)} % + utile ${n2(r.v.analisi.ut)} %</div>` : ""}</td><td>${hx(r.v.um)}</td><td class="num">${n2(r.v.prezzo)}</td><td class="num">${r.v.mo == null ? "–" : n2(r.v.mo)}</td></tr>`).join("");
+  const corpo = `
+<h2><span class="n">1</span>Computo metrico estimativo</h2>
+<table><colgroup><col style="width:7mm"><col style="width:24mm"><col><col style="width:10mm"><col style="width:19mm"><col style="width:19mm"><col style="width:23mm"></colgroup>
+<thead><tr><th class="num">N.</th><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo unit. (€)</th><th class="num">Importo (€)</th></tr></thead>
+<tbody>${computo || `<tr><td colspan="7">Nessuna voce.</td></tr>`}
+<tr class="grande"><td colspan="6">Totale lavori</td><td class="num">${eu(Q.lavori)}</td></tr></tbody></table>
+<p class="nota">Le righe «dal modello» sono quantità misurate sul modello di Pianta Libera e collegate: si aggiornano quando il progetto cambia. Prezzi e importi in euro, IVA esclusa.</p>
+
+<h2><span class="n">2</span>Riepilogo per capitoli</h2>
+<table><thead><tr><th>Capitolo</th><th class="num">Voci</th><th class="num">Manodopera (€)</th><th class="num">Importo (€)</th><th class="num">Incidenza</th></tr></thead>
+<tbody>${riep.map(x => `<tr><td>${hx(x.cap)}</td><td class="num">${x.n}</td><td class="num">${n2(x.mo)}</td><td class="num">${n2(x.imp)}</td><td class="num">${Q.lavori ? n2(x.imp / Q.lavori * 100) + " %" : "–"}</td></tr>`).join("")}
+<tr class="tot"><td>Totale</td><td class="num">${righe.length}</td><td class="num">${n2(Q.mo)}</td><td class="num">${n2(Q.lavori)}</td><td class="num">100,00 %</td></tr></tbody></table>
+
+<h2><span class="n">3</span>Quadro economico</h2>
+<table><colgroup><col style="width:14mm"><col><col style="width:32mm"></colgroup>
+<thead><tr><th></th><th>Voce</th><th class="num">Importo (€)</th></tr></thead>
+<tbody>${quadroRighe.map(([k, t, v, cl]) => `<tr${cl ? ` class="${cl}"` : ""}><td>${hx(k)}</td><td>${hx(t)}</td><td class="num">${v < 0 ? "− " + eu(-v) : eu(v)}</td></tr>`).join("")}</tbody></table>
+<p class="nota">Importi IVA esclusa. Le somme a disposizione dell'amministrazione (spese tecniche, imprevisti, IVA) non sono comprese.</p>
+
+<section class="nuovo"><h2><span class="n">4</span>Elenco prezzi unitari</h2>
+<table><colgroup><col style="width:7mm"><col style="width:24mm"><col><col style="width:10mm"><col style="width:19mm"><col style="width:16mm"></colgroup>
+<thead><tr><th class="num">N.</th><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Prezzo (€)</th><th class="num">Manod. %</th></tr></thead>
+<tbody>${elenco}</tbody></table>
+<p class="nota">Manodopera: incidenza del costo del lavoro sul prezzo, al netto di spese generali e utile d'impresa, come indicata dal prezzario.</p></section>
+
+<div class="firme"><div>Luogo e data</div><div>Il progettista${c.doc?.progettista ? " — " + hx(c.doc.progettista) : ""}</div></div>`;
+  return documentoA4({tipo:"Computo metrico estimativo", titolo, dati:datiTestata(c, opt), corpo, piede:`Computo metrico estimativo — ${titolo}`});
+}
+
+/* ---------- Excel impaginato: titolo, valuta, stampa A4 ---------- */
+/** XLSX del computo pronto da stampare in A4: testata con titolo dell'intervento, formato euro, righe d'intestazione ripetute. */
+function computoXLSX(c, qMap, opt, zip, enc){
+  const titolo = (opt.titolo || "Progetto senza nome").trim(), lab = opt.voceModello || (x => x.voce);
+  const {Q, righe} = ordina(c, qMap), caps = capitoliDi(righe);
+  // stili: 0 normale, 1 intestazione, 2 titolo, 3 sottotitolo, 4 euro, 5 numero, 6 testo a capo, 7 euro grassetto, 8 capitolo, 9 misura, 10 etichetta grassetto, 11 percentuale
+  const R = []; const row = (cells, ht) => R.push({cells, ht});
+  row([{v:"COMPUTO METRICO ESTIMATIVO", s:3}]); row([{v:titolo, s:2}], 26);
+  for (const [k, v] of datiTestata(c, opt)) if (v) row([{v:k, s:3}, {v, s:0}]);
+  row([]);
+  const HEAD = R.length + 1;
+  row(["N.", "Codice", "Descrizione", "U.M.", "Quantità", "Prezzo unit. (€)", "Importo (€)", "Manodopera (€)"].map(v => ({v, s:1})), 30);
+  for (const [cap, rr] of caps){
+    row([{v:"", s:8}, {v:"", s:8}, {v:cap.toUpperCase(), s:8}, ...Array(5).fill({v:"", s:8})]);
+    for (const r of rr){
+      row([{v:r.n, s:5}, {v:r.v.codice, s:10}, {v:r.v.breve, s:6}, {v:r.v.um}, {v:r.q, s:5}, {v:r.v.prezzo, s:4}, {v:r.imp, s:4}, {v:r.mo, s:4}]);
+      for (const m of r.v.misure) row([{v:""}, {v:""}, {v:`   ${m.des || "misura"}  (${[m.n, m.a, m.b, m.h].map(x => x == null ? "–" : n3(x)).join(" × ")})`, s:9}, {v:""}, {v:misuraQ(m), s:5}]);
+      for (const l of r.v.link){ const x = qMap?.get?.(l.key); row([{v:""}, {v:""}, {v:`   dal modello: ${x ? lab(x) : "quantità non più presente"}${l.coeff !== 1 ? ` × ${n3(l.coeff)}` : ""}`, s:9}, {v:""}, {v:x ? x.q * l.coeff : 0, s:5}]); }
+    }
+    row([{v:""}, {v:""}, {v:`Totale ${cap}`, s:10}, {v:""}, {v:""}, {v:""}, {v:rr.reduce((s, r) => s + r.imp, 0), s:7}, {v:rr.reduce((s, r) => s + r.mo, 0), s:4}]);
+  }
+  row([]);
+  row([{v:""}, {v:""}, {v:"Totale lavori", s:10}, {v:""}, {v:""}, {v:""}, {v:Q.lavori, s:7}, {v:Q.mo, s:7}]);
+  row([{v:""}, {v:""}, {v:`di cui manodopera (${n2(Q.moPct)} %), indicata a parte — art. 41 c. 14 D.Lgs. 36/2023`}, {v:""}, {v:""}, {v:""}, {v:Q.mo, s:4}]);
+  row([{v:""}, {v:""}, {v:"Oneri della sicurezza (non soggetti a ribasso)"}, {v:""}, {v:""}, {v:""}, {v:Q.sic, s:4}]);
+  row([{v:""}, {v:""}, {v:"IMPORTO COMPLESSIVO DEI LAVORI", s:10}, {v:""}, {v:""}, {v:""}, {v:Q.totale, s:7}]);
+  if (c.ribasso){ row([{v:""}, {v:""}, {v:`Ribasso d'asta ${n2(c.ribasso)} %`}, {v:""}, {v:""}, {v:""}, {v:-Q.ribasso, s:4}]); row([{v:""}, {v:""}, {v:"Importo dopo il ribasso", s:10}, {v:""}, {v:""}, {v:""}, {v:Q.aggiudicato, s:7}]); }
+  row([]); row([{v:""}, {v:""}, {v:"Importi in euro, IVA esclusa.", s:9}]);
+  const col = i => String.fromCharCode(65 + i);
+  const data = R.map((r, ri) => `<row r="${ri + 1}"${r.ht ? ` ht="${r.ht}" customHeight="1"` : ""}>${(r.cells || []).map((c0, ci) => { const x = typeof c0 === "object" && c0 !== null ? c0 : {v:c0}; const s = x.s ? ` s="${x.s}"` : "", ref = `${col(ci)}${ri + 1}`;
+    if (x.v === "" || x.v == null) return x.s ? `<c r="${ref}"${s}/>` : "";
+    return typeof x.v === "number" ? `<c r="${ref}"${s}><v>${Math.round(x.v * 1e4) / 1e4}</v></c>` : `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xmlEsc(x.v)}</t></is></c>`; }).join("")}</row>`).join("");
+  const foot = xmlEsc(`&L&8Computo metrico estimativo — ${titolo.replace(/&/g, "&&")}&R&8Pagina &P di &N`);
+  const files = {
+    "[Content_Types].xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    "_rels/.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Computo" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">Computo!$${HEAD}:$${HEAD}</definedName></definedNames></workbook>`,
+    "xl/_rels/workbook.xml.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/styles.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="#,##0.00"/><numFmt numFmtId="166" formatCode="0.00&quot; %&quot;"/></numFmts>
+<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="9"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF1D2330"/><name val="Georgia"/></font><font><b/><sz val="9"/><color rgb="FF1F5F4F"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><i/><sz val="8"/><color rgb="FF646B77"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF1F5F4F"/><name val="Arial"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5F4F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7F0ED"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFD9DCE1"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs>
+<cellXfs count="12"><xf/>
+<xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>
+<xf fontId="2" applyFont="1"/>
+<xf fontId="3" applyFont="1"/>
+<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
+<xf numFmtId="164" fontId="4" fillId="3" applyNumberFormat="1" applyFont="1" applyFill="1"/>
+<xf fontId="6" fillId="3" applyFont="1" applyFill="1"/>
+<xf fontId="5" applyFont="1" applyAlignment="1"><alignment wrapText="1"/></xf>
+<xf fontId="4" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="166" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+    "xl/worksheets/sheet1.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="60" customWidth="1"/><col min="4" max="4" width="6" customWidth="1"/><col min="5" max="8" width="14" customWidth="1"/></cols><sheetData>${data}</sheetData><printOptions horizontalCentered="1"/><pageMargins left="0.5" right="0.4" top="0.6" bottom="0.7" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>${foot}</oddFooter></headerFooter></worksheet>`,
+  };
+  const out = {}; for (const [k, v] of Object.entries(files)) out[k] = enc(v);
+  return zip(out);
+}
+
 /* ---- 079-cme.js ---- */
 /* ============================================================
    Computo metrico estimativo — pannello nella scheda Elenco (dopo «Computo delle quantità»)
@@ -8694,7 +8900,11 @@ function cmeHTML(){
       <tr class="tot"><td>Importo complessivo</td><td class="num">${eur(Q.totale)}</td></tr>
       <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % su <select class="inp" id="cmeRibSu" aria-label="Base del ribasso"><option value="lavori" ${c.ribassoSu !== "netto" ? "selected" : ""}>tutti i lavori, manodopera indicata a parte</option><option value="netto" ${c.ribassoSu === "netto" ? "selected" : ""}>lavori meno manodopera</option></select></td><td class="num">− ${eur(Q.ribasso)}</td></tr>
       <tr><td>Importo dopo il ribasso</td><td class="num">${eur(Q.aggiudicato)}</td></tr></tbody></table></div>
-    <div class="btns"><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
+    <details class="cmeDoc"${c.doc?.committente || c.doc?.luogo || c.doc?.progettista ? "" : ""}><summary>Intestazione del documento</summary>
+      <p class="note">Il titolo dell'intervento è il nome del progetto: «${esc(P.name || "Progetto senza nome")}».</p>
+      <div class="row">${F("cmeCommittente", "Committente", c.doc?.committente || "", 'maxlength="120"')}${F("cmeLuogo", "Luogo dell'intervento", c.doc?.luogo || "", 'maxlength="120"')}</div>
+      <div class="row">${F("cmeProgettista", "Progettista", c.doc?.progettista || "", 'maxlength="120"')}<div></div></div></details>
+    <div class="btns"><button class="btn primary" id="cmePrint">Stampa o salva PDF (A4)</button><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeHtml">Documento HTML</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
     ${CMS.np ? cmeNpHTML() : ""}
     <p class="note">Quantità e importi sono calcolati dal programma, non dall'intelligenza artificiale. Le voci proposte vanno controllate: la scelta resta tua.</p></div>`;
 }
@@ -8735,6 +8945,19 @@ function cmeNpHTML(){
     <div class="btns"><button class="btn" id="cmeNpRow">Aggiungi componente</button><button class="btn primary" id="cmeNpOk" ${a.des.trim() && ap.prezzo > 0 ? "" : "disabled"}>Crea il nuovo prezzo</button><button class="btn" id="cmeNpNo">Annulla</button></div></div>`;
 }
 
+/** Stampa del computo in A4 (anche «Salva come PDF» del sistema): documento in un riquadro nascosto, caratteri caricati prima. */
+async function cmePrint(){
+  const html = computoDocumento(cmeP(), cmeModel(), {titolo:P.name || "Progetto senza nome", voceModello:x => x.voce});
+  document.getElementById("cmePrintFrame")?.remove();
+  const f = document.createElement("iframe"); f.id = "cmePrintFrame"; f.title = "Computo da stampare";
+  Object.assign(f.style, {position:"fixed", right:"0", bottom:"0", width:"0", height:"0", border:"0", visibility:"hidden"});
+  document.body.appendChild(f);
+  await new Promise(res => { f.onload = res; f.srcdoc = html; });
+  try { await Promise.race([f.contentDocument.fonts.ready, sleep(2500)]); } catch(_){}
+  try { f.contentWindow.focus(); f.contentWindow.print(); }
+  catch(e){ toast("La stampa non è disponibile qui: scarica il documento HTML e stampalo dal browser.", true); }
+}
+
 /* --- eventi --- */
 function cmeSearch(){ const q = $("#cmeQ")?.value || ""; CMS.q = q; const a = assistente(CMS.ix, q, {limit:10}); CMS.hits = a.hits; CMS.qty = a.quantita; renderList(); $("#cmeQ")?.focus(); }
 function cmeMeta(){ const c = cmeP(); if (CMS.pz && (!c.prezzario || !c.voci.length)) c.prezzario = {nome:CMS.pz.nome, edizione:CMS.pz.edizione, demo:!!CMS.pz.demo}; }
@@ -8769,12 +8992,13 @@ $("#panel-list").addEventListener("click", async e => {
   if (b.id === "cmeNpRow"){ CMS.np.righe.push({tipo:"mat", des:"", um:"", q:1, pu:0}); return renderList(); }
   if (b.id === "cmeNpNo"){ CMS.np = null; return renderList(); }
   if (b.id === "cmeNpOk"){ const v = nuovoPrezzo(c, CMS.np); CMS.np = null; CMS.open.add(v.id); CMS.msg = `Creato ${v.codice}: ${eur(v.prezzo)} €/${v.um}.`; return commit(); }
-  if (["cmeXlsx", "cmeXpwe", "cmeCsv"].includes(b.id)){
-    const qm = cmeModel(), lab = x => x.voce, base = slug() + "-computo-estimativo";
-    if (b.id === "cmeXpwe") return saveFile(base + ".xpwe", toXPWE(c, qm, {titolo:P.name || "Computo", voceModello:lab}));
-    const rows = tabella(c, qm, lab);
-    if (b.id === "cmeCsv") return saveFile(base + ".csv", toCSV(rows));
-    return saveFile(base + ".xlsx", new Blob([toXLSX(rows, fflate.zipSync, fflate.strToU8)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  if (b.id === "cmePrint") return cmePrint();
+  if (["cmeXlsx", "cmeXpwe", "cmeCsv", "cmeHtml"].includes(b.id)){
+    const qm = cmeModel(), lab = x => x.voce, base = slug() + "-computo-estimativo", opt = {titolo:P.name || "Progetto senza nome", voceModello:lab};
+    if (b.id === "cmeXpwe") return saveFile(base + ".xpwe", toXPWE(c, qm, opt));
+    if (b.id === "cmeHtml") return saveFile(base + ".html", new Blob([computoDocumento(c, qm, opt)], {type:"text/html"}));
+    if (b.id === "cmeCsv") return saveFile(base + ".csv", toCSV(tabella(c, qm, lab)));
+    return saveFile(base + ".xlsx", new Blob([computoXLSX(c, qm, opt, fflate.zipSync, fflate.strToU8)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
   }
 });
 $("#panel-list").addEventListener("change", e => {
@@ -8782,6 +9006,7 @@ $("#panel-list").addEventListener("change", e => {
   const c = cmeP(), d = t.dataset, v = num(t.value);
   if (t.id === "cmePz") return cmeSelect(t.value);
   if (t.id === "cmeQ"){ CMS.q = t.value; return; }
+  if (["cmeCommittente", "cmeLuogo", "cmeProgettista"].includes(t.id)){ c.doc = c.doc || {}; c.doc[{cmeCommittente:"committente", cmeLuogo:"luogo", cmeProgettista:"progettista"}[t.id]] = t.value.slice(0, 120); return commit(); }
   if (t.id === "cmeSic"){ c.sic.pct = clamp(v ?? 0, 0, 20); return commit(); }
   if (t.id === "cmeRib"){ c.ribasso = clamp(v ?? 0, 0, 80); return commit(); }
   if (t.id === "cmeRibSu"){ c.ribassoSu = t.value === "netto" ? "netto" : "lavori"; return commit(); }

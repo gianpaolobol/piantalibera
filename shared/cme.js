@@ -22,6 +22,7 @@ export function cmeClean(c){
   out.sic = {pct:Math.min(20, Math.max(0, numOr(c.sic?.pct, 0))), imp:c.sic?.imp == null ? null : Math.max(0, numOr(c.sic.imp, 0))};
   out.ribasso = Math.min(80, Math.max(0, numOr(c.ribasso, 0)));
   out.ribassoSu = c.ribassoSu === "netto" ? "netto" : "lavori";
+  if (c.doc && typeof c.doc === "object") out.doc = {committente:str(c.doc.committente, 120), luogo:str(c.doc.luogo, 120), progettista:str(c.doc.progettista, 120)};
   for (const v of (Array.isArray(c.voci) ? c.voci : []).slice(0, 3000)){
     if (!v || typeof v !== "object") continue;
     const voce = {id:str(v.id, 24) || "v" + out.seq, codice:str(v.codice, 40), des:str(v.des, 2000), breve:str(v.breve || v.des, 200), um:normUm(v.um), prezzo:r2(Math.max(0, numOr(v.prezzo, 0))), mo:v.mo == null ? null : Math.min(100, Math.max(0, numOr(v.mo, 0))), cap:str(v.cap, 80) || "Lavori", np:!!v.np,
