@@ -30,8 +30,8 @@ export function computoDocumento(c, qMap, opt = {}){
     ...r.v.misure.map(m => `<tr class="sub"><td></td><td class="des" colspan="2">${hx(m.des || "misura")}</td><td class="num">${[m.n, m.a, m.b, m.h].some(x => x != null) ? [m.n, m.a, m.b, m.h].map(x => x == null ? "–" : n3(x)).join(" × ") : ""}</td><td class="num">${n2(misuraQ(m))}</td><td></td><td></td></tr>`),
     ...r.v.link.map(l => { const x = qMap?.get?.(l.key); return `<tr class="sub"><td></td><td class="des" colspan="2">dal modello: ${hx(x ? lab(x) : "quantità non più presente")}</td><td class="num">${x && l.coeff !== 1 ? `${n2(x.q)} × ${n3(l.coeff)}` : ""}</td><td class="num">${x ? n2(x.q * l.coeff) : "0,00"}</td><td></td><td></td></tr>`; }),
   ].join("");
-  const computo = caps.map(([cap, rr]) => `<tr class="cap"><td colspan="7">${hx(cap)}</td></tr>` + rr.map(r => `<tr><td class="num">${r.n}</td><td class="cod">${hx(r.v.codice)}</td><td>${hx(r.v.breve)}${r.v.np ? ' <b>(nuovo prezzo)</b>' : ""}</td><td>${hx(r.v.um)}</td><td class="num">${n2(r.q)}</td><td class="num">${n2(r.v.prezzo)}</td><td class="num">${n2(r.imp)}</td></tr>${misure(r)}`).join("")
-    + `<tr class="tot"><td colspan="6">Totale capitolo «${hx(cap)}»</td><td class="num">${eu(rr.reduce((s, r) => s + r.imp, 0))}</td></tr>`).join("");
+  const computo = caps.map(([cap, rr], k) => `<tbody class="capitolo"><tr class="cap"><td colspan="7">Capitolo ${k + 1} · ${hx(cap)}</td></tr>` + rr.map(r => `<tr><td class="num">${r.n}</td><td class="cod">${hx(r.v.codice)}</td><td>${hx(r.v.breve)}${r.v.np ? ' <b>(nuovo prezzo)</b>' : ""}</td><td>${hx(r.v.um)}</td><td class="num">${n2(r.q)}</td><td class="num">${n2(r.v.prezzo)}</td><td class="num">${n2(r.imp)}</td></tr>${misure(r)}`).join("")
+    + `<tr class="tot chiudi"><td class="etich" colspan="6">Totale capitolo ${k + 1} · <b>${hx(cap)}</b></td><td class="num">${eu(rr.reduce((s, r) => s + r.imp, 0))}</td></tr><tr class="spazio"><td colspan="7"></td></tr></tbody>`).join("");
   const riep = Q.capitoli.slice().sort((a, b) => a.cap.localeCompare(b.cap, "it"));
   const quadroRighe = [
     ["A", "Importo dei lavori", Q.lavori, ""],
@@ -45,13 +45,13 @@ export function computoDocumento(c, qMap, opt = {}){
 <h2><span class="n">1</span>Computo metrico estimativo</h2>
 <table><colgroup><col style="width:7mm"><col style="width:24mm"><col><col style="width:10mm"><col style="width:19mm"><col style="width:19mm"><col style="width:23mm"></colgroup>
 <thead><tr><th class="num">N.</th><th>Codice</th><th>Descrizione</th><th>U.M.</th><th class="num">Quantità</th><th class="num">Prezzo unit. (€)</th><th class="num">Importo (€)</th></tr></thead>
-<tbody>${computo || `<tr><td colspan="7">Nessuna voce.</td></tr>`}
-<tr class="grande"><td colspan="6">Totale lavori</td><td class="num">${eu(Q.lavori)}</td></tr></tbody></table>
+${computo || `<tbody><tr><td colspan="7">Nessuna voce.</td></tr></tbody>`}
+<tbody><tr class="grande"><td colspan="6">Totale lavori (somma dei capitoli)</td><td class="num">${eu(Q.lavori)}</td></tr></tbody></table>
 <p class="nota">Le righe «dal modello» sono quantità misurate sul modello di Pianta Libera e collegate: si aggiornano quando il progetto cambia. Prezzi e importi in euro, IVA esclusa.</p>
 
 <h2><span class="n">2</span>Riepilogo per capitoli</h2>
 <table><thead><tr><th>Capitolo</th><th class="num">Voci</th><th class="num">Manodopera (€)</th><th class="num">Importo (€)</th><th class="num">Incidenza</th></tr></thead>
-<tbody>${riep.map(x => `<tr><td>${hx(x.cap)}</td><td class="num">${x.n}</td><td class="num">${n2(x.mo)}</td><td class="num">${n2(x.imp)}</td><td class="num">${Q.lavori ? n2(x.imp / Q.lavori * 100) + " %" : "–"}</td></tr>`).join("")}
+<tbody>${riep.map(x => `<tr><td>${caps.findIndex(([k]) => k === x.cap) + 1} · ${hx(x.cap)}</td><td class="num">${x.n}</td><td class="num">${n2(x.mo)}</td><td class="num">${n2(x.imp)}</td><td class="num">${Q.lavori ? n2(x.imp / Q.lavori * 100) + " %" : "–"}</td></tr>`).join("")}
 <tr class="tot"><td>Totale</td><td class="num">${righe.length}</td><td class="num">${n2(Q.mo)}</td><td class="num">${n2(Q.lavori)}</td><td class="num">100,00 %</td></tr></tbody></table>
 
 <h2><span class="n">3</span>Quadro economico</h2>
@@ -82,14 +82,15 @@ export function computoXLSX(c, qMap, opt, zip, enc){
   row([]);
   const HEAD = R.length + 1;
   row(["N.", "Codice", "Descrizione", "U.M.", "Quantità", "Prezzo unit. (€)", "Importo (€)", "Manodopera (€)"].map(v => ({v, s:1})), 30);
-  for (const [cap, rr] of caps){
-    row([{v:"", s:8}, {v:"", s:8}, {v:cap.toUpperCase(), s:8}, ...Array(5).fill({v:"", s:8})]);
+  for (const [k, [cap, rr]] of caps.entries()){
+    row([{v:"", s:8}, {v:"", s:8}, {v:`CAPITOLO ${k + 1} · ${cap.toUpperCase()}`, s:8}, ...Array(5).fill({v:"", s:8})], 20);
     for (const r of rr){
       row([{v:r.n, s:5}, {v:r.v.codice, s:10}, {v:r.v.breve, s:6}, {v:r.v.um}, {v:r.q, s:5}, {v:r.v.prezzo, s:4}, {v:r.imp, s:4}, {v:r.mo, s:4}]);
       for (const m of r.v.misure) row([{v:""}, {v:""}, {v:`   ${m.des || "misura"}  (${[m.n, m.a, m.b, m.h].map(x => x == null ? "–" : n3(x)).join(" × ")})`, s:9}, {v:""}, {v:misuraQ(m), s:5}]);
       for (const l of r.v.link){ const x = qMap?.get?.(l.key); row([{v:""}, {v:""}, {v:`   dal modello: ${x ? lab(x) : "quantità non più presente"}${l.coeff !== 1 ? ` × ${n3(l.coeff)}` : ""}`, s:9}, {v:""}, {v:x ? x.q * l.coeff : 0, s:5}]); }
     }
-    row([{v:""}, {v:""}, {v:`Totale ${cap}`, s:10}, {v:""}, {v:""}, {v:""}, {v:rr.reduce((s, r) => s + r.imp, 0), s:7}, {v:rr.reduce((s, r) => s + r.mo, 0), s:4}]);
+    row([{v:"", s:12}, {v:"", s:12}, {v:`Totale capitolo ${k + 1} · ${cap}`, s:13}, {v:"", s:12}, {v:"", s:12}, {v:"", s:12}, {v:rr.reduce((s, r) => s + r.imp, 0), s:7}, {v:rr.reduce((s, r) => s + r.mo, 0), s:14}]);
+    row([]);
   }
   row([]);
   row([{v:""}, {v:""}, {v:"Totale lavori", s:10}, {v:""}, {v:""}, {v:""}, {v:Q.lavori, s:7}, {v:Q.mo, s:7}]);
@@ -112,20 +113,23 @@ export function computoXLSX(c, qMap, opt, zip, enc){
 <numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/><numFmt numFmtId="165" formatCode="#,##0.00"/><numFmt numFmtId="166" formatCode="0.00&quot; %&quot;"/></numFmts>
 <fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="9"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="16"/><color rgb="FF1D2330"/><name val="Georgia"/></font><font><b/><sz val="9"/><color rgb="FF1F5F4F"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><i/><sz val="8"/><color rgb="FF646B77"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FF1F5F4F"/><name val="Arial"/></font></fonts>
 <fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5F4F"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7F0ED"/></patternFill></fill></fills>
-<borders count="2"><border/><border><bottom style="thin"><color rgb="FFD9DCE1"/></bottom></border></borders>
+<borders count="3"><border/><border><bottom style="thin"><color rgb="FFD9DCE1"/></bottom></border><border><top style="thin"><color rgb="FF1D2330"/></top></border></borders>
 <cellStyleXfs count="1"><xf/></cellStyleXfs>
-<cellXfs count="12"><xf/>
+<cellXfs count="15"><xf/>
 <xf fontId="1" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf>
 <xf fontId="2" applyFont="1"/>
 <xf fontId="3" applyFont="1"/>
 <xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
 <xf borderId="1" applyBorder="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
-<xf numFmtId="164" fontId="4" fillId="3" applyNumberFormat="1" applyFont="1" applyFill="1"/>
-<xf fontId="6" fillId="3" applyFont="1" applyFill="1"/>
+<xf numFmtId="164" fontId="4" borderId="2" applyNumberFormat="1" applyFont="1" applyBorder="1"/>
+<xf fontId="6" fillId="3" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
 <xf fontId="5" applyFont="1" applyAlignment="1"><alignment wrapText="1"/></xf>
 <xf fontId="4" borderId="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf>
-<xf numFmtId="166" applyNumberFormat="1"/></cellXfs></styleSheet>`,
+<xf numFmtId="166" applyNumberFormat="1"/>
+<xf borderId="2" applyBorder="1"/>
+<xf fontId="4" borderId="2" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right"/></xf>
+<xf numFmtId="164" borderId="2" applyNumberFormat="1" applyBorder="1"/></cellXfs></styleSheet>`,
     "xl/worksheets/sheet1.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="${HEAD}" topLeftCell="A${HEAD + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="5" customWidth="1"/><col min="2" max="2" width="15" customWidth="1"/><col min="3" max="3" width="60" customWidth="1"/><col min="4" max="4" width="6" customWidth="1"/><col min="5" max="8" width="14" customWidth="1"/></cols><sheetData>${data}</sheetData><printOptions horizontalCentered="1"/><pageMargins left="0.5" right="0.4" top="0.6" bottom="0.7" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>${foot}</oddFooter></headerFooter></worksheet>`,
   };
   const out = {}; for (const [k, v] of Object.entries(files)) out[k] = enc(v);

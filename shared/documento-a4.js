@@ -46,10 +46,16 @@ td{padding:1.4mm 1.6mm;border-bottom:.4pt solid var(--line);vertical-align:top}
 tr{break-inside:avoid}
 .num{text-align:right;white-space:nowrap}
 .cod{font-weight:600;white-space:nowrap}
-.cap td{background:var(--accent-soft);font-weight:600;border-bottom:.6pt solid var(--accent)}
+.cap td{background:var(--accent-soft);font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;font-size:7.8pt;border-bottom:none;border-left:2.4pt solid var(--accent);padding-top:1.6mm;padding-bottom:1.6mm}
+.cap td .k{display:inline-block;min-width:6mm}
+tbody.capitolo{break-inside:auto}
+.spazio td{border:none;height:5mm;padding:0}
 .sub td{border-bottom:none;padding-top:.3mm;padding-bottom:.3mm;color:var(--muted);font-size:7.3pt}
 .sub td.des{padding-left:5mm;font-style:italic}
-.tot td{font-weight:600;background:var(--soft)}
+.tot td{font-weight:600;background:none;border-top:.8pt solid var(--ink);border-bottom:none;padding-top:1.4mm}
+.tot td.etich{text-align:right;color:var(--muted);font-weight:500}
+.tot td.etich b{color:var(--ink);font-weight:600}
+.tot.chiudi td{border-bottom:none}
 .grande td{font-size:9.5pt;font-weight:700;background:var(--accent-soft);border-top:.8pt solid var(--accent)}
 .desc{font-size:7.3pt;color:var(--muted);margin-top:.6mm}
 .nota{font-size:7.5pt;color:var(--muted);margin:2.5mm 0 0}
