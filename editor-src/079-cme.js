@@ -76,12 +76,19 @@ function cmeCoeff(row, voce){
   if (row.um === "n." && voce.um === "m²" && m) return +(m[1] * m[2] / 1e4).toFixed(4);
   return null;   // unità diverse: niente collegamento automatico
 }
+/** Lavorazioni in più sulla stessa quantità: una parete intonacata va anche tinteggiata (stessa superficie, seconda voce). */
+const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}] : [];
 function cmeCompute(){
-  const rows = computo().filter(r => queryForRow(r)), c = cmeP(), linked = new Set(c.voci.flatMap(v => v.link.map(l => l.key)));
-  CMS.props = rows.map(r => { const ps = proposte(CMS.ix, r, 3).filter(p => cmeCoeff(r, p.v) != null); return {r, ps, pick:linked.has(r.key) || !ps.length ? -1 : 0, linked:linked.has(r.key)}; });
+  const rows = computo().filter(r => queryForRow(r)).flatMap(r => [r, ...cmeExtra(r)]), c = cmeP();
+  const linkedTo = new Map(); for (const v of c.voci) for (const l of v.link) linkedTo.set(l.key, [...(linkedTo.get(l.key) || []), v.codice]);
+  CMS.props = rows.map(r => { const lk = r.linkKey || r.key, ps = proposte(CMS.ix, r, 3).filter(p => cmeCoeff(r, p.v) != null);
+    // già collegata: una delle voci proposte è già sulla stessa quantità; per le righe semplici basta un collegamento qualsiasi
+    const codes = linkedTo.get(lk) || [], hasExtra = cmeExtra(r).length > 0 || !!r.linkKey;
+    const linked = codes.some(cod => ps.some(p => p.v.codice === cod)) || (!hasExtra && codes.length > 0);
+    return {r, lk, ps, pick:linked || !ps.length ? -1 : 0, linked}; });
 }
 function cmePropsHTML(){
-  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.voce)}"></td><td>${esc(p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
+  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
     <div class="btns"><button class="btn primary" id="cmeLink">Collega le voci scelte</button><button class="btn" id="cmePropsClose">Chiudi</button></div>`;
 }
 function cmeNpHTML(){
@@ -108,7 +115,7 @@ $("#panel-list").addEventListener("click", async e => {
   if (b.id === "cmePropsClose"){ CMS.props = null; return renderList(); }
   if (b.id === "cmeLink"){
     const scelte = [];
-    for (const p of CMS.props) if (p.pick >= 0 && p.ps[p.pick]){ const voce = p.ps[p.pick].v; scelte.push({row:p.r, voce, coeff:cmeCoeff(p.r, voce)}); }
+    for (const p of CMS.props) if (p.pick >= 0 && p.ps[p.pick]){ const voce = p.ps[p.pick].v; scelte.push({row:{...p.r, key:p.lk}, voce, coeff:cmeCoeff(p.r, voce)}); }
     cmeMeta(); const r = collegaModello(c, scelte);
     for (const s of scelte){ const v = c.voci.find(x => x.codice === s.voce.codice && !x.np), l = v?.link.find(x => x.key === s.row.key); if (l) l.coeff = s.coeff; }
     CMS.props = null; CMS.msg = `Collegate ${r.link} quantità del modello (${r.nuove} voci nuove).`; return commit();

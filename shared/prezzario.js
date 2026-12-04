@@ -279,7 +279,12 @@ export function queryForRow(row){
   if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m", must:/battiscopa|zoccolin/i};
   if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²", must:/tinteggiatur|pittur/i};
   if (k === "controsoffitto") return {q:"controsoffitto cartongesso", um:"m²", must:/controsoffitt/i};
-  if (k.startsWith("ap:door")) return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n.", must:/\bport[ae]\b|portoncin/i};
+  if (k.startsWith("ap:door")){
+    // larga almeno 90 e alta almeno 220: porta d'ingresso
+    const d = k.match(/:(\d+):(\d+)$/);
+    if (d && +d[1] >= 90 && +d[2] >= 220) return {q:"portoncino ingresso blindato", um:"n.", must:/portoncin|blindat|portone|porta d.ingresso|ingresso/i};
+    return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n.", must:/\bport[ae]\b|portoncin/i};
+  }
   if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²", must:/serrament|finestr|infiss/i};
   if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null, must:/avvolgib|persian|tapparell|scuri/i};
   if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²", must:/manto|copertur/i};
@@ -302,6 +307,8 @@ export function proposte(ix, row, limit = 3){
   const qf = queryForRow(row); if (!qf) return [];
   const um = qf.um || null, cand = search(ix, qf.q, {limit:Math.max(60, limit * 20), um}).filter(x => (!NON_NUOVO.test(inizi(x.v.des)) || NON_NUOVO.test(qf.q)) && (!qf.must || qf.must.test(inizi(x.v.des))));
   const sp = qf.q.match(/spessore (\d+) cm/);
+  // varianti speciali non chieste dal modello: muri accoppiati con isolante, mosaici, effetti decorativi, tagliafuoco
+  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ/i.test(qf.q)) x.score *= .5;
   // finiture, pavimenti, battiscopa e soffitti del modello sono interni: le voci «per esterni» vengono dopo
   if (/^(fin|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
   for (const x of cand) if (sp){

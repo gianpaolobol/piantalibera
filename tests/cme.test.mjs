@@ -90,6 +90,7 @@ test("proposte dal modello: la voce giusta per ogni quantità, nulla per arredi 
   assert.equal(best["ringhiera"], "DEMO.10.001");
   assert.equal(best["muro_v:0.3"], null); assert.equal(best["ogg:divano"], null);
   assert.equal(queryForRow(MODELLO[9]).um, "m²", "le finestre del prezzario sono a m²: serve il coefficiente della superficie");
+  assert.equal(proposte(ix, R("ap:door:battente:100:220", "Porte", "Porta a battente 100×220", "n.", 1))[0]?.v.codice, "DEMO.08.003", "porta larga e alta: portoncino d'ingresso");
 });
 
 test("computo: righe di misura, righe collegate, quadro con manodopera, sicurezza e ribasso (calcolo a mano)", () => {

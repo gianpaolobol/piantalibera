@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8Cr0xe/85BTwHcmOzEB0OiIexy90X/DXJoxWAUPbIoI=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mcTSPbgDow+0owkPr7uCO0yGqaUJoJM7Bafn6PxVSlQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8381,7 +8381,12 @@ function queryForRow(row){
   if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m", must:/battiscopa|zoccolin/i};
   if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²", must:/tinteggiatur|pittur/i};
   if (k === "controsoffitto") return {q:"controsoffitto cartongesso", um:"m²", must:/controsoffitt/i};
-  if (k.startsWith("ap:door")) return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n.", must:/\bport[ae]\b|portoncin/i};
+  if (k.startsWith("ap:door")){
+    // larga almeno 90 e alta almeno 220: porta d'ingresso
+    const d = k.match(/:(\d+):(\d+)$/);
+    if (d && +d[1] >= 90 && +d[2] >= 220) return {q:"portoncino ingresso blindato", um:"n.", must:/portoncin|blindat|portone|porta d.ingresso|ingresso/i};
+    return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n.", must:/\bport[ae]\b|portoncin/i};
+  }
   if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²", must:/serrament|finestr|infiss/i};
   if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null, must:/avvolgib|persian|tapparell|scuri/i};
   if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²", must:/manto|copertur/i};
@@ -8404,6 +8409,8 @@ function proposte(ix, row, limit = 3){
   const qf = queryForRow(row); if (!qf) return [];
   const um = qf.um || null, cand = search(ix, qf.q, {limit:Math.max(60, limit * 20), um}).filter(x => (!NON_NUOVO.test(inizi(x.v.des)) || NON_NUOVO.test(qf.q)) && (!qf.must || qf.must.test(inizi(x.v.des))));
   const sp = qf.q.match(/spessore (\d+) cm/);
+  // varianti speciali non chieste dal modello: muri accoppiati con isolante, mosaici, effetti decorativi, tagliafuoco
+  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ/i.test(qf.q)) x.score *= .5;
   // finiture, pavimenti, battiscopa e soffitti del modello sono interni: le voci «per esterni» vengono dopo
   if (/^(fin|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
   for (const x of cand) if (sp){
@@ -8703,12 +8710,19 @@ function cmeCoeff(row, voce){
   if (row.um === "n." && voce.um === "m²" && m) return +(m[1] * m[2] / 1e4).toFixed(4);
   return null;   // unità diverse: niente collegamento automatico
 }
+/** Lavorazioni in più sulla stessa quantità: una parete intonacata va anche tinteggiata (stessa superficie, seconda voce). */
+const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}] : [];
 function cmeCompute(){
-  const rows = computo().filter(r => queryForRow(r)), c = cmeP(), linked = new Set(c.voci.flatMap(v => v.link.map(l => l.key)));
-  CMS.props = rows.map(r => { const ps = proposte(CMS.ix, r, 3).filter(p => cmeCoeff(r, p.v) != null); return {r, ps, pick:linked.has(r.key) || !ps.length ? -1 : 0, linked:linked.has(r.key)}; });
+  const rows = computo().filter(r => queryForRow(r)).flatMap(r => [r, ...cmeExtra(r)]), c = cmeP();
+  const linkedTo = new Map(); for (const v of c.voci) for (const l of v.link) linkedTo.set(l.key, [...(linkedTo.get(l.key) || []), v.codice]);
+  CMS.props = rows.map(r => { const lk = r.linkKey || r.key, ps = proposte(CMS.ix, r, 3).filter(p => cmeCoeff(r, p.v) != null);
+    // già collegata: una delle voci proposte è già sulla stessa quantità; per le righe semplici basta un collegamento qualsiasi
+    const codes = linkedTo.get(lk) || [], hasExtra = cmeExtra(r).length > 0 || !!r.linkKey;
+    const linked = codes.some(cod => ps.some(p => p.v.codice === cod)) || (!hasExtra && codes.length > 0);
+    return {r, lk, ps, pick:linked || !ps.length ? -1 : 0, linked}; });
 }
 function cmePropsHTML(){
-  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.voce)}"></td><td>${esc(p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
+  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
     <div class="btns"><button class="btn primary" id="cmeLink">Collega le voci scelte</button><button class="btn" id="cmePropsClose">Chiudi</button></div>`;
 }
 function cmeNpHTML(){
@@ -8735,7 +8749,7 @@ $("#panel-list").addEventListener("click", async e => {
   if (b.id === "cmePropsClose"){ CMS.props = null; return renderList(); }
   if (b.id === "cmeLink"){
     const scelte = [];
-    for (const p of CMS.props) if (p.pick >= 0 && p.ps[p.pick]){ const voce = p.ps[p.pick].v; scelte.push({row:p.r, voce, coeff:cmeCoeff(p.r, voce)}); }
+    for (const p of CMS.props) if (p.pick >= 0 && p.ps[p.pick]){ const voce = p.ps[p.pick].v; scelte.push({row:{...p.r, key:p.lk}, voce, coeff:cmeCoeff(p.r, voce)}); }
     cmeMeta(); const r = collegaModello(c, scelte);
     for (const s of scelte){ const v = c.voci.find(x => x.codice === s.voce.codice && !x.np), l = v?.link.find(x => x.key === s.row.key); if (l) l.coeff = s.coeff; }
     CMS.props = null; CMS.msg = `Collegate ${r.link} quantità del modello (${r.nuove} voci nuove).`; return commit();
