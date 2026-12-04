@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KrNJe7Oe+hInYclgpqBaLkyxnOf7Ljp9qpQSfn0QQcM=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8Cr0xe/85BTwHcmOzEB0OiIexy90X/DXJoxWAUPbIoI=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8266,7 +8266,11 @@ function tableToVoci(rows, meta = {}){
   }
   // manodopera scritta come frazione (0,25) invece che percentuale (25)
   const frac = moVals.length && moVals.every(v => v <= 1);
-  for (const v of voci) v.mo = v.mo == null ? null : cent(frac ? v.mo * 100 : v.mo);
+  for (const v of voci){
+    v.mo = v.mo == null ? null : cent(frac ? v.mo * 100 : v.mo);
+    // tariffe orarie della manodopera (es. RER «M01»): il prezzo è tutto costo del lavoratore, senza spese generali e utile
+    if (v.mo == null && v.um === "h" && /^manodopera\b/i.test(v.des)){ v.mo = 100; v.nota = "tariffa oraria senza spese generali e utile d'impresa"; }
+  }
   return {nome:meta.nome || "Prezzario", edizione:meta.edizione || "", fonte:meta.fonte || "", voci, moLabel:c.moLabel};
 }
 
@@ -8471,7 +8475,7 @@ const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
 const str = (v, n) => String(v ?? "").slice(0, n);
 const numOr = (v, d = null) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 
-function cmeNew(){ return {v:CME_VER, prezzario:null, voci:[], sic:{pct:0, imp:null}, ribasso:0, seq:1}; }
+function cmeNew(){ return {v:CME_VER, prezzario:null, voci:[], sic:{pct:0, imp:null}, ribasso:0, ribassoSu:"lavori", seq:1}; }
 
 /** Pulizia di un CME arrivato da un file o da un link (tipi, lunghezze, quantità massime). */
 function cmeClean(c){
@@ -8480,6 +8484,7 @@ function cmeClean(c){
   if (c.prezzario && typeof c.prezzario === "object") out.prezzario = {nome:str(c.prezzario.nome, 120), edizione:str(c.prezzario.edizione, 20), demo:!!c.prezzario.demo};
   out.sic = {pct:Math.min(20, Math.max(0, numOr(c.sic?.pct, 0))), imp:c.sic?.imp == null ? null : Math.max(0, numOr(c.sic.imp, 0))};
   out.ribasso = Math.min(80, Math.max(0, numOr(c.ribasso, 0)));
+  out.ribassoSu = c.ribassoSu === "netto" ? "netto" : "lavori";
   for (const v of (Array.isArray(c.voci) ? c.voci : []).slice(0, 3000)){
     if (!v || typeof v !== "object") continue;
     const voce = {id:str(v.id, 24) || "v" + out.seq, codice:str(v.codice, 40), des:str(v.des, 2000), breve:str(v.breve || v.des, 200), um:normUm(v.um), prezzo:r2(Math.max(0, numOr(v.prezzo, 0))), mo:v.mo == null ? null : Math.min(100, Math.max(0, numOr(v.mo, 0))), cap:str(v.cap, 80) || "Lavori", np:!!v.np,
@@ -8525,8 +8530,11 @@ function quadro(c, qMap){
   }
   lavori = r2(lavori); mo = r2(mo);
   const sic = r2(c.sic?.imp != null ? c.sic.imp : lavori * (c.sic?.pct || 0) / 100);
-  // il ribasso d'asta non tocca sicurezza e manodopera (art. 41 c. 14): si applica a lavori − manodopera
-  const ribassabile = r2(lavori - mo), ribasso = r2(ribassabile * (c.ribasso || 0) / 100);
+  // art. 41 c. 14 D.Lgs. 36/2023: manodopera e sicurezza «scorporate» e indicate a parte. Sul ribasso le letture divergono:
+  //  «lavori» (predefinito): ribasso sull'importo dei lavori comprensivo della manodopera, che resta indicata separatamente
+  //             (orientamento di Consiglio di Stato e ANAC); «netto»: ribasso sui soli lavori meno manodopera (lettura letterale).
+  //  La sicurezza non è mai soggetta a ribasso.
+  const ribassabile = r2(c.ribassoSu === "netto" ? lavori - mo : lavori), ribasso = r2(ribassabile * (c.ribasso || 0) / 100);
   return {righe, capitoli:[...caps.values()].map(x => ({...x, imp:r2(x.imp), mo:r2(x.mo)})), lavori, mo, moPct:lavori ? r2(mo / lavori * 100) : 0, sic, ribassabile, ribasso, totale:r2(lavori + sic), aggiudicato:r2(lavori - ribasso + sic)};
 }
 
@@ -8674,10 +8682,10 @@ function cmeHTML(){
     <div class="tblwrap"><table class="olist comp cmeQuadro"><tbody>
       ${Q.capitoli.map(x => `<tr><td>${esc(x.cap)}</td><td class="num">${eur(x.imp)}</td></tr>`).join("")}
       <tr class="tot"><td>Totale lavori</td><td class="num">${eur(Q.lavori)}</td></tr>
-      <tr><td>di cui manodopera (art. 41 c. 14 D.Lgs. 36/2023): ${fmt(Q.moPct, 1)} %</td><td class="num">${eur(Q.mo)}</td></tr>
+      <tr><td>di cui costi della manodopera, indicati a parte (art. 41 c. 14 D.Lgs. 36/2023): ${fmt(Q.moPct, 1)} %</td><td class="num">${eur(Q.mo)}</td></tr>
       <tr><td>Oneri della sicurezza (non soggetti a ribasso) <input class="inp mini" id="cmeSic" value="${fmt(c.sic.pct, 2)}" inputmode="decimal" aria-label="Sicurezza in percentuale"> %</td><td class="num">${eur(Q.sic)}</td></tr>
       <tr class="tot"><td>Importo complessivo</td><td class="num">${eur(Q.totale)}</td></tr>
-      <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % (su lavori meno manodopera)</td><td class="num">− ${eur(Q.ribasso)}</td></tr>
+      <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % su <select class="inp" id="cmeRibSu" aria-label="Base del ribasso"><option value="lavori" ${c.ribassoSu !== "netto" ? "selected" : ""}>tutti i lavori, manodopera indicata a parte</option><option value="netto" ${c.ribassoSu === "netto" ? "selected" : ""}>lavori meno manodopera</option></select></td><td class="num">− ${eur(Q.ribasso)}</td></tr>
       <tr><td>Importo dopo il ribasso</td><td class="num">${eur(Q.aggiudicato)}</td></tr></tbody></table></div>
     <div class="btns"><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
     ${CMS.np ? cmeNpHTML() : ""}
@@ -8762,6 +8770,7 @@ $("#panel-list").addEventListener("change", e => {
   if (t.id === "cmeQ"){ CMS.q = t.value; return; }
   if (t.id === "cmeSic"){ c.sic.pct = clamp(v ?? 0, 0, 20); return commit(); }
   if (t.id === "cmeRib"){ c.ribasso = clamp(v ?? 0, 0, 80); return commit(); }
+  if (t.id === "cmeRibSu"){ c.ribassoSu = t.value === "netto" ? "netto" : "lavori"; return commit(); }
   if (d.cmePr){ const x = cmeVoce(d.cmePr); if (x && v != null && v >= 0){ x.prezzo = Math.round(v * 100) / 100; return commit(); } return renderList(); }
   if (d.cmePk != null){ const p = CMS.props[+d.cmePk]; p.pick = t.checked ? Math.max(0, +($(`[data-cme-ps="${d.cmePk}"]`)?.value || 0)) : -1; return; }
   if (d.cmePs != null){ const p = CMS.props[+d.cmePs]; p.pick = +t.value; const ck = $(`[data-cme-pk="${d.cmePs}"]`); if (ck) ck.checked = true; return renderList(); }

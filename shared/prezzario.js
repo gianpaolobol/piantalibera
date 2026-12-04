@@ -164,7 +164,11 @@ export function tableToVoci(rows, meta = {}){
   }
   // manodopera scritta come frazione (0,25) invece che percentuale (25)
   const frac = moVals.length && moVals.every(v => v <= 1);
-  for (const v of voci) v.mo = v.mo == null ? null : cent(frac ? v.mo * 100 : v.mo);
+  for (const v of voci){
+    v.mo = v.mo == null ? null : cent(frac ? v.mo * 100 : v.mo);
+    // tariffe orarie della manodopera (es. RER «M01»): il prezzo è tutto costo del lavoratore, senza spese generali e utile
+    if (v.mo == null && v.um === "h" && /^manodopera\b/i.test(v.des)){ v.mo = 100; v.nota = "tariffa oraria senza spese generali e utile d'impresa"; }
+  }
   return {nome:meta.nome || "Prezzario", edizione:meta.edizione || "", fonte:meta.fonte || "", voci, moLabel:c.moLabel};
 }
 

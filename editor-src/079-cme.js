@@ -55,10 +55,10 @@ function cmeHTML(){
     <div class="tblwrap"><table class="olist comp cmeQuadro"><tbody>
       ${Q.capitoli.map(x => `<tr><td>${esc(x.cap)}</td><td class="num">${eur(x.imp)}</td></tr>`).join("")}
       <tr class="tot"><td>Totale lavori</td><td class="num">${eur(Q.lavori)}</td></tr>
-      <tr><td>di cui manodopera (art. 41 c. 14 D.Lgs. 36/2023): ${fmt(Q.moPct, 1)} %</td><td class="num">${eur(Q.mo)}</td></tr>
+      <tr><td>di cui costi della manodopera, indicati a parte (art. 41 c. 14 D.Lgs. 36/2023): ${fmt(Q.moPct, 1)} %</td><td class="num">${eur(Q.mo)}</td></tr>
       <tr><td>Oneri della sicurezza (non soggetti a ribasso) <input class="inp mini" id="cmeSic" value="${fmt(c.sic.pct, 2)}" inputmode="decimal" aria-label="Sicurezza in percentuale"> %</td><td class="num">${eur(Q.sic)}</td></tr>
       <tr class="tot"><td>Importo complessivo</td><td class="num">${eur(Q.totale)}</td></tr>
-      <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % (su lavori meno manodopera)</td><td class="num">− ${eur(Q.ribasso)}</td></tr>
+      <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % su <select class="inp" id="cmeRibSu" aria-label="Base del ribasso"><option value="lavori" ${c.ribassoSu !== "netto" ? "selected" : ""}>tutti i lavori, manodopera indicata a parte</option><option value="netto" ${c.ribassoSu === "netto" ? "selected" : ""}>lavori meno manodopera</option></select></td><td class="num">− ${eur(Q.ribasso)}</td></tr>
       <tr><td>Importo dopo il ribasso</td><td class="num">${eur(Q.aggiudicato)}</td></tr></tbody></table></div>
     <div class="btns"><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
     ${CMS.np ? cmeNpHTML() : ""}
@@ -143,6 +143,7 @@ $("#panel-list").addEventListener("change", e => {
   if (t.id === "cmeQ"){ CMS.q = t.value; return; }
   if (t.id === "cmeSic"){ c.sic.pct = clamp(v ?? 0, 0, 20); return commit(); }
   if (t.id === "cmeRib"){ c.ribasso = clamp(v ?? 0, 0, 80); return commit(); }
+  if (t.id === "cmeRibSu"){ c.ribassoSu = t.value === "netto" ? "netto" : "lavori"; return commit(); }
   if (d.cmePr){ const x = cmeVoce(d.cmePr); if (x && v != null && v >= 0){ x.prezzo = Math.round(v * 100) / 100; return commit(); } return renderList(); }
   if (d.cmePk != null){ const p = CMS.props[+d.cmePk]; p.pick = t.checked ? Math.max(0, +($(`[data-cme-ps="${d.cmePk}"]`)?.value || 0)) : -1; return; }
   if (d.cmePs != null){ const p = CMS.props[+d.cmePs]; p.pick = +t.value; const ck = $(`[data-cme-pk="${d.cmePs}"]`); if (ck) ck.checked = true; return renderList(); }

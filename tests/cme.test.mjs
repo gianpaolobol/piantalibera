@@ -109,8 +109,11 @@ test("computo: righe di misura, righe collegate, quadro con manodopera, sicurezz
   assert.equal(Q.mo, 1830.36);                                                               // 1527,96 + 302,40
   assert.equal(Q.sic, 171.03);                                                               // 3 % dei lavori
   assert.equal(Q.totale, 5871.98);
-  assert.equal(Q.ribasso, 387.06);                                                           // 10 % di (5700,95 − 1830,36)
-  assert.equal(Q.aggiudicato, 5484.92);
+  assert.equal(Q.ribasso, 570.1);                                                            // 10 % dei lavori, manodopera compresa (CdS, ANAC)
+  assert.equal(Q.aggiudicato, 5301.88);
+  c.ribassoSu = "netto"; const Qn = quadro(c, q);
+  assert.equal(Qn.ribasso, 387.06);                                                          // 10 % di (5700,95 − 1830,36)
+  assert.equal(Qn.aggiudicato, 5484.92); c.ribassoSu = "lavori";
   assert.deepEqual(Q.capitoli.map(x => x.cap), ["Pavimenti", "Serramenti"]);
   // il modello cambia: la quantità collegata segue; un collegamento perso si segnala
   q.set("pav:gres", {...q.get("pav:gres"), q:70}); assert.equal(voceQ(v1, q), 74.2);
@@ -161,12 +164,13 @@ test("pulizia di un computo arrivato da fuori (link o file)", () => {
   assert.equal(v.codice.length, 40); assert.equal(v.prezzo, 0); assert.equal(v.mo, 100); assert.equal(v.um, "m²");
   assert.deepEqual(v.link, [{key:"k", coeff:2}]); assert.deepEqual(v.misure[0], {des:"", n:2, a:null, b:null, h:null});
   assert.equal(v.analisi.sg, 30); assert.equal(v.analisi.righe[0].tipo, "mat");
-  assert.equal(c.sic.pct, 20); assert.equal(c.ribasso, 0);
+  assert.equal(c.sic.pct, 20); assert.equal(c.ribasso, 0); assert.equal(c.ribassoSu, "lavori");
 });
 
 test("struttura del prezzario dell'Emilia-Romagna (sintetica): indice in testa, intestazioni ripetute, Parti, avvertenze, manodopera al netto", () => {
   const H = ["CODICE", "DESCRIZIONE", "UM", "PREZZO", "MDO SENZA 27,60%", "MDO", "NOLI", "MT"];
   const rows = [["", "ELENCO REGIONALE DEI PREZZI"], ...Array.from({length:60}, (_, i) => ["", `voce d'indice ${i}`]),
+    H, ["M01.001", "MANODOPERA EDILE E IMPIANTISTICA", "", ""], ["M01.001.010", "Specializzato edile", "ora", 31.83, "", "", "", ""],
     ["", "Parte A"], ["", "OPERE EDILI"], H,
     ["A05.013", "TRAMEZZATURE IN BLOCCHI IN LATERIZIO ALLEGGERITO", "", ""],
     ["", "Tramezzatura di laterizio alleggerito in pasta, con incastri verticali:", "", ""],
@@ -179,7 +183,9 @@ test("struttura del prezzario dell'Emilia-Romagna (sintetica): indice in testa, 
     ["", "Parte G"], ["", "OPERE IN AMBITO SANITARIO E SIMILARI"], H,
     ["A.21.06.01", "Zoccolino battiscopa in legno", "m", 18.63, 10.2, 13, 0, 87]];
   const p = tableToVoci(rows);
-  assert.deepEqual(p.voci.map(v => v.codice), ["A05.013.005.a", "A05.013.005.b", "A06.001.010", "A.21.06.01"]);
+  assert.deepEqual(p.voci.map(v => v.codice), ["M01.001.010", "A05.013.005.a", "A05.013.005.b", "A06.001.010", "A.21.06.01"]);
+  assert.equal(p.voci[0].mo, 100, "la tariffa oraria della manodopera è tutta manodopera"); assert.equal(p.voci[0].um, "h");
+  p.voci.shift();
   const a = p.voci[0];
   assert.equal(a.des, "TRAMEZZATURE IN BLOCCHI IN LATERIZIO ALLEGGERITO Tramezzatura di laterizio alleggerito in pasta, con incastri verticali: — spessore: — 8 cm");
   assert.equal(a.mo, 18.03, "vale la manodopera al netto di spese generali e utile (MDO SENZA 27,60%)");

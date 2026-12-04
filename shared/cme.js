@@ -12,7 +12,7 @@ const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
 const str = (v, n) => String(v ?? "").slice(0, n);
 const numOr = (v, d = null) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
 
-export function cmeNew(){ return {v:CME_VER, prezzario:null, voci:[], sic:{pct:0, imp:null}, ribasso:0, seq:1}; }
+export function cmeNew(){ return {v:CME_VER, prezzario:null, voci:[], sic:{pct:0, imp:null}, ribasso:0, ribassoSu:"lavori", seq:1}; }
 
 /** Pulizia di un CME arrivato da un file o da un link (tipi, lunghezze, quantità massime). */
 export function cmeClean(c){
@@ -21,6 +21,7 @@ export function cmeClean(c){
   if (c.prezzario && typeof c.prezzario === "object") out.prezzario = {nome:str(c.prezzario.nome, 120), edizione:str(c.prezzario.edizione, 20), demo:!!c.prezzario.demo};
   out.sic = {pct:Math.min(20, Math.max(0, numOr(c.sic?.pct, 0))), imp:c.sic?.imp == null ? null : Math.max(0, numOr(c.sic.imp, 0))};
   out.ribasso = Math.min(80, Math.max(0, numOr(c.ribasso, 0)));
+  out.ribassoSu = c.ribassoSu === "netto" ? "netto" : "lavori";
   for (const v of (Array.isArray(c.voci) ? c.voci : []).slice(0, 3000)){
     if (!v || typeof v !== "object") continue;
     const voce = {id:str(v.id, 24) || "v" + out.seq, codice:str(v.codice, 40), des:str(v.des, 2000), breve:str(v.breve || v.des, 200), um:normUm(v.um), prezzo:r2(Math.max(0, numOr(v.prezzo, 0))), mo:v.mo == null ? null : Math.min(100, Math.max(0, numOr(v.mo, 0))), cap:str(v.cap, 80) || "Lavori", np:!!v.np,
@@ -66,8 +67,11 @@ export function quadro(c, qMap){
   }
   lavori = r2(lavori); mo = r2(mo);
   const sic = r2(c.sic?.imp != null ? c.sic.imp : lavori * (c.sic?.pct || 0) / 100);
-  // il ribasso d'asta non tocca sicurezza e manodopera (art. 41 c. 14): si applica a lavori − manodopera
-  const ribassabile = r2(lavori - mo), ribasso = r2(ribassabile * (c.ribasso || 0) / 100);
+  // art. 41 c. 14 D.Lgs. 36/2023: manodopera e sicurezza «scorporate» e indicate a parte. Sul ribasso le letture divergono:
+  //  «lavori» (predefinito): ribasso sull'importo dei lavori comprensivo della manodopera, che resta indicata separatamente
+  //             (orientamento di Consiglio di Stato e ANAC); «netto»: ribasso sui soli lavori meno manodopera (lettura letterale).
+  //  La sicurezza non è mai soggetta a ribasso.
+  const ribassabile = r2(c.ribassoSu === "netto" ? lavori - mo : lavori), ribasso = r2(ribassabile * (c.ribasso || 0) / 100);
   return {righe, capitoli:[...caps.values()].map(x => ({...x, imp:r2(x.imp), mo:r2(x.mo)})), lavori, mo, moPct:lavori ? r2(mo / lavori * 100) : 0, sic, ribassabile, ribasso, totale:r2(lavori + sic), aggiudicato:r2(lavori - ribasso + sic)};
 }
 
