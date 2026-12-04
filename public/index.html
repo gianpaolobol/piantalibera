@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VK//Z0rAuYSZGkmE2quGISPAyvpvCLeJ/SLPhbC6vCM=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yvFjFVMh6grYVzZczeDWlSNgQypiZ2mhrE6uOFl+tQc=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -223,6 +223,9 @@ body.walking .walkpad{display:grid}@media (pointer:fine){body.walking .walkpad{d
 .olist{width:100%;border-collapse:collapse;font-size:12px}.olist th{position:sticky;top:0;background:var(--panel);text-align:left;padding:4px 6px;font:600 10.5px var(--f-data);color:var(--muted);border-bottom:1px solid var(--line)}
 .olist th button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}.olist td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.olist td.num{font-family:var(--f-data);text-align:right}
 .olist tr[data-oid],.olist tr[data-rid]{cursor:pointer}.olist tr.on td{background:var(--accent-soft)}.olist tr.off td{opacity:.5}.olist tr.tot td{font-weight:600}
+/* computo metrico estimativo (079-cme.js) */
+#cmeBox .olist td{white-space:normal;vertical-align:top}#cmeBox .olist td .note{display:inline-block;max-width:34ch}#cmeBox .inp.mini{width:6.5em;min-height:28px;padding:2px 6px}#cmeBox .inp.price{width:6em}#cmeBox .cmeMis{display:flex;flex-wrap:wrap;gap:4px}#cmeBox .cmeMis .inp:first-child{flex:1 1 12em}
+#cmeBox tr.sub td{background:var(--bg,transparent);border-bottom-style:dashed}#cmeBox .warn{color:var(--warn)}#cmeBox .cmeQuadro td:first-child{white-space:normal}
 .olist .ic{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px}.olist .ic[aria-pressed="true"]{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .camsel{width:auto;padding:4px 6px;font-size:12px}.cam .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
@@ -415,6 +418,7 @@ body:not(.compact) .statusbar .sb-left#hud2d span{background:color-mix(in srgb, 
   <div id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="fPlan" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp" hidden>
   <input type="file" id="fA3" accept=".dxf,.dwg" multiple hidden>
+  <input type="file" id="fPrez" accept=".xlsx,.xlsm,.ods,.xml,.csv,.txt,.xpwe,.pwe,.xls" hidden>
   <input type="file" id="fF3" accept="image/*" hidden>
   <input type="file" id="fF3c" accept="image/*" capture="environment" hidden>
   <input type="file" id="fModel" accept=".dae,.zip,.glb,.gltf,.bin,.obj,.mtl,.fbx,.3ds,.stl,.png,.jpg,.jpeg,.tga,.bmp,.webp" multiple hidden>
@@ -2634,7 +2638,7 @@ function renderList(){
       return `<tr data-rid="${x.r.id}" class="${isSelected(x.r.id) ? "on" : ""}"><td>${esc(x.r.name || "Locale")}</td><td>${esc(x.lv)}</td><td class="num">${fmt(x.net)}</td><td class="num">${fmt(x.gross)}</td><td class="num">${fmt(x.per)}</td><td class="num">${fmt(gl)}</td><td class="num ${ok ? "" : "warn"}" title="${ok ? "Almeno 1/8" : "Meno di 1/8: insufficiente per un locale abitabile"}">${rai > 0 ? "1/" + fmt(1 / rai, 1) : "—"}${ok ? "" : " ⚠"}</td></tr>`; }).join("")}
     ${rooms.length ? `<tr class="tot"><td>Totale</td><td></td><td class="num">${fmt(rooms.reduce((s, x) => s + x.net, 0))}</td><td class="num">${fmt(rooms.reduce((s, x) => s + x.gross, 0))}</td><td></td><td></td><td></td></tr>` : ""}</tbody></table></div>
     <p class="note">R.A.I. indicativo: finestre e porte vetrate sul perimetro del locale diviso la superficie netta. Per i locali abitabili il D.M. 5/7/1975 chiede almeno 1/8; bagni e ripostigli possono avere aerazione meccanica.</p>
-    <div class="btns"><button class="btn" id="listCsv">Esporta elenco in CSV</button></div></div>${computoHTML()}`;
+    <div class="btns"><button class="btn" id="listCsv">Esporta elenco in CSV</button></div></div>${computoHTML()}${cmeHTML()}`;
 }
 $("#panel-list")?.addEventListener("click", async e => {
   const b = e.target.closest("button");
@@ -7166,7 +7170,7 @@ async function shareFetch(path, init = {}){
   if (!r.ok) throw new Error(d?.error?.message || `il server ha risposto ${r.status}`); return d;
 }
 /* progetto da condividere: senza prezzi, senza file dei modelli importati, senza dati di condivisione */
-function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
+function sharePayload(){ const d = projectData(); delete d.prices; delete d.cme; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
 async function mountShareTs(box){
   const key = SH.cfg?.site_key || backendCfg.data?.turnstile_site_key; if (!box) return;
   if (!key){ box.textContent = "Verifica anti-bot richiesta ma chiave non disponibile: apri la scheda Render AI e riprova."; return; }
@@ -7323,7 +7327,7 @@ document.addEventListener("keydown", e => { if (!S.viewer || e.target.closest("i
 
 /* ---------- proposta del cliente: il progettista la apre nel proprio progetto ---------- */
 function applyProposal(pr, what){
-  const keep = {pid:P.pid, name:P.name, share:P.share, ...(P.prices ? {prices:P.prices} : {})}, imports = P.objects.filter(o => o.kind === "import");
+  const keep = {pid:P.pid, name:P.name, share:P.share, ...(P.prices ? {prices:P.prices} : {}), ...(P.cme ? {cme:P.cme} : {})}, imports = P.objects.filter(o => o.kind === "import");
   const np = migrate(JSON.parse(JSON.stringify(pr.project))); Object.assign(np, keep);
   for (const o of imports) if (!np.objects.some(x => x.id === o.id)) np.objects.push(o);   // i modelli importati non viaggiano con il link
   P = np; if (!level(S.level)) S.level = P.levels[0].id; setSel([]); $("#projName").value = P.name; commit(); renderLevels();
@@ -8095,6 +8099,630 @@ P_.addEventListener("click", e => { const b = e.target.closest("button"); if (b?
   let n = 0; for (const x of P.openings) if (x !== o && x.type === o.type && wallById(x.wall)?.level === wallById(o.wall)?.level){ if (o.cornice) x.cornice = {...o.cornice}; else delete x.cornice; n++; }
   commit(); toast(`Cornici applicate a ${n} ${o.type === "door" ? "porte" : "finestre"}`); });
 
+/* ---- ../shared/prezzario.js ---- */
+/* ============================================================
+   Prezzari (elenchi prezzi) — lettura dei file ufficiali, ricerca, proposte
+   Funzioni pure, senza DOM: le usano l'editor (editor-src/079-cme.js) e i test (tests/cme.test.mjs).
+   Formati: XLSX (Emilia-Romagna, Lombardia), ODS (Veneto), XML generico, CSV, elenco prezzi PriMus (.xpwe).
+   Il file si legge nel dispositivo: non viene inviato a nessuno.
+   ============================================================ */
+
+/* ---------- numeri e testo ---------- */
+/** «1.234,56» · «1234.56» · «12,5 %» · 12.5 → numero; null se non è un numero. */
+function parseNum(v){
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  let s = String(v ?? "").replace(/[€\s\u00a0%]/g, "");
+  if (!s || !/\d/.test(s)) return null;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d+$/.test(s)) s = s.replace(",", ".");
+  else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, "");
+  const n = Number(s); return Number.isFinite(n) ? n : null;
+}
+const XML_ENT = {amp:"&", lt:"<", gt:">", quot:'"', apos:"'"};
+function xmlText(s){ return String(s).replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : +e.slice(1)) : (XML_ENT[e] ?? m)); }
+function xmlEsc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&apos;"})[c]).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
+const dec = u8 => typeof u8 === "string" ? u8 : new TextDecoder("utf-8").decode(u8);
+
+/** Unità di misura uniformate: m², m³, m, kg, t, n., h, a corpo. */
+function normUm(u){
+  const s = String(u ?? "").toLowerCase().replace(/\s+/g, "").replace(/\.$/, "");
+  if (/^(m2|mq|m²|metriquadri|metroquadro)$/.test(s)) return "m²";
+  if (/^(m3|mc|m³|metricubi|metrocubo)$/.test(s)) return "m³";
+  if (/^(m|ml|metro|metri|metrolineare)$/.test(s)) return "m";
+  if (/^(n|nr|n°|num|cad|cadauno|pz|pezzi?|ognuno|caduno|n\.)$/.test(s)) return "n.";
+  if (/^(kg|chilogrammi?)$/.test(s)) return "kg";
+  if (/^(t|ton|tonnellat[ae])$/.test(s)) return "t";
+  if (/^(h|ora|ore)$/.test(s)) return "h";
+  if (/^(acorpo|corpo|ac)$/.test(s)) return "a corpo";
+  return String(u ?? "").trim().slice(0, 12);
+}
+
+/* ---------- tabelle: CSV, XLSX, ODS ---------- */
+function parseCSV(text){
+  text = dec(text).replace(/^\ufeff/, "");
+  const first = text.split(/\r?\n/, 1)[0], cnt = c => first.split(c).length;
+  const d = [";", "\t", ","].sort((a, b) => cnt(b) - cnt(a))[0], rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; continue; }
+    if (c === '"' && cell === "") q = true;
+    else if (c === d){ row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell !== "" || row.length){ row.push(cell); rows.push(row); }
+  return rows;
+}
+const colIdx = ref => { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+/** XLSX già decompresso (oggetto percorso → Uint8Array, es. fflate.unzipSync): righe del foglio più grande. */
+function readXlsx(files){
+  const shared = [], ss = files["xl/sharedStrings.xml"];
+  if (ss) for (const m of dec(ss).matchAll(/<si>([\s\S]*?)<\/si>/g)) shared.push(xmlText([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join("")));
+  const sheets = Object.keys(files).filter(k => /^xl\/worksheets\/sheet\d+\.xml$/.test(k)).sort((a, b) => files[b].length - files[a].length);
+  if (!sheets.length) throw new Error("nel file XLSX non trovo fogli");
+  const rows = [];
+  for (const rm of dec(files[sheets[0]]).matchAll(/<row[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/g)){
+    const row = [];
+    for (const cm of (rm[1] || "").matchAll(/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)){
+      const attr = cm[1], body = cm[2] || "", r = attr.match(/\br="([A-Z]+)\d+"/), t = (attr.match(/\bt="(\w+)"/) || [])[1];
+      const v = (body.match(/<v>([\s\S]*?)<\/v>/) || [])[1];
+      let val = "";
+      if (t === "s") val = shared[+v] ?? "";
+      else if (t === "inlineStr") val = xmlText([...body.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(""));
+      else if (v != null) val = t === "str" || t === "e" ? xmlText(v) : (t === "b" ? v : Number(v));
+      row[r ? colIdx(r[1]) : row.length] = val;
+    }
+    rows.push(Array.from(row, x => x ?? ""));
+  }
+  return rows;
+}
+/** ODS già decompresso: righe della prima tabella (celle ripetute comprese, fino a 60 colonne). */
+function readOds(files){
+  const x = dec(files["content.xml"] || ""), tab = x.match(/<table:table\b[\s\S]*?<\/table:table>/);
+  if (!tab) throw new Error("nel file ODS non trovo tabelle");
+  const rows = [];
+  for (const rm of tab[0].matchAll(/<table:table-row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:table-row>)/g)){
+    const row = [];
+    for (const cm of (rm[2] || "").matchAll(/<table:(?:covered-)?table-cell\b([^>]*?)(?:\/>|>([\s\S]*?)<\/table:(?:covered-)?table-cell>)/g)){
+      const a = cm[1], rep = Math.min(+((a.match(/number-columns-repeated="(\d+)"/) || [])[1] || 1), 60);
+      const num = (a.match(/office:value="([^"]+)"/) || [])[1];
+      const txt = xmlText((cm[2] || "").replace(/<text:s\b[^>]*\/>/g, " ").replace(/<text:line-break\/>/g, " ").replace(/<\/text:p>\s*<text:p[^>]*>/g, " ").replace(/<[^>]+>/g, ""));
+      for (let k = 0; k < rep && row.length < 60; k++) row.push(num != null && /float|percentage|currency/.test(a) ? Number(num) : txt);
+    }
+    const rep = Math.min(+((rm[1].match(/number-rows-repeated="(\d+)"/) || [])[1] || 1), 3);
+    for (let k = 0; k < rep; k++) rows.push(row);
+  }
+  return rows;
+}
+
+/* ---------- dalla tabella alle voci ---------- */
+const HEAD = {
+  cod: /^(cod(ice|\.)?|tariffa|articolo|n\.?\s*(art|tar)|voce|cod\.?\s*voce|codice\s+(voce|articolo|tariffa))$/i,
+  des: /descri|declarator|designazion|denominazion|indicazione/i,
+  um:  /^(u\.?\s*m\.?|u\.?\s*mis(ura)?\.?|unit[aà](\s*di\s*misura)?|um)$/i,
+  pr:  /prezz|importo|euro|€|valore|costo/i,
+  mo:  /mano\s*d.?opera|m\.?\s*o\.?|incid/i,
+};
+/** Trova la riga d'intestazione e le colonne (codice, descrizione, u.m., prezzo, % manodopera). */
+function detectColumns(rows){
+  for (let i = 0; i < Math.min(rows.length, 40); i++){
+    const r = rows[i].map(c => String(c ?? "").trim()), f = re => r.findIndex(c => c && re.test(c));
+    const cod = f(HEAD.cod), des = f(HEAD.des);
+    let pr = r.findIndex((c, k) => c && HEAD.pr.test(c) && !HEAD.mo.test(c) && k !== cod && k !== des);
+    if (cod >= 0 && des >= 0 && pr >= 0){
+      const mo = r.findIndex((c, k) => c && HEAD.mo.test(c) && k !== pr && k !== des), um = r.findIndex((c, k) => c && HEAD.um.test(c) && k !== des);
+      return {head:i, cod, des, um, pr, mo};
+    }
+  }
+  return null;
+}
+/** Tabella → voci. Le righe senza prezzo sono titoli: la loro descrizione introduce quella delle voci con codice che le continua
+ *  (prezzari a struttura gerarchica, es. «A01.001» titolo → «A01.001.a» voce). */
+function tableToVoci(rows, meta = {}){
+  const c = detectColumns(rows); if (!c) throw new Error("non trovo le colonne codice, descrizione e prezzo");
+  const titles = [], voci = [], moVals = [];
+  for (let i = c.head + 1; i < rows.length; i++){
+    const r = rows[i], cod = String(r[c.cod] ?? "").trim(), des = String(r[c.des] ?? "").replace(/\s+/g, " ").trim();
+    if (!cod && !des) continue;
+    const pr = parseNum(r[c.pr]);
+    if (pr == null || !cod){ if (cod && des) titles.push({cod, des}); else if (!cod && des && voci.length && pr == null && !titles.length) voci[voci.length - 1].des += " " + des; continue; }
+    const parents = titles.filter(t => cod !== t.cod && cod.startsWith(t.cod) && !des.toLowerCase().startsWith(t.des.toLowerCase().slice(0, 30))).sort((a, b) => a.cod.length - b.cod.length);
+    const mo = c.mo >= 0 ? parseNum(r[c.mo]) : null; if (mo != null) moVals.push(mo);
+    voci.push({codice:cod.slice(0, 40), des:[...parents.map(t => t.des), des].join(" — ").slice(0, 2000), breve:des.slice(0, 200), um:normUm(c.um >= 0 ? r[c.um] : ""), prezzo:Math.round(pr * 100) / 100, mo});
+  }
+  // manodopera scritta come frazione (0,25) invece che percentuale (25)
+  const frac = moVals.length && moVals.every(v => v <= 1);
+  for (const v of voci) v.mo = v.mo == null ? null : Math.round((frac ? v.mo * 100 : v.mo) * 100) / 100;
+  return {nome:meta.nome || "Prezzario", edizione:meta.edizione || "", fonte:meta.fonte || "", voci};
+}
+
+/* ---------- XML: PriMus (.xpwe) e generico ---------- */
+/** Elenco prezzi da un file PriMus .xpwe (EPItem). */
+function readXpweEP(text){
+  const x = dec(text), voci = [];
+  for (const m of x.matchAll(/<EPItem\b[^>]*>([\s\S]*?)<\/EPItem>/g)){
+    const g = t => xmlText((m[1].match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) || [])[1] || "").trim();
+    const pr = parseNum(g("Prezzo1")); if (pr == null) continue;
+    voci.push({codice:(g("Tariffa") || g("Articolo")).slice(0, 40), des:(g("DesEstesa") || g("DesRidotta")).slice(0, 2000), breve:(g("DesRidotta") || g("DesEstesa")).slice(0, 200), um:normUm(g("UnMisura")), prezzo:pr, mo:parseNum(g("IncMDO") || g("IncMO"))});
+  }
+  return voci;
+}
+/** XML generico (es. Veneto, Lombardia): ogni elemento che ha tra i figli (o attributi) un codice, una descrizione e un prezzo è una voce. */
+function readXmlGeneric(text){
+  const x = dec(text), voci = [];
+  const leaf = /<([\w:.-]+)(\s[^>]*)?>([^<]*)<\/\1>/g;
+  // si cercano blocchi «record»: elementi che contengono solo foglie
+  for (const m of x.matchAll(/<([\w:.-]+)(\s[^>]*)?>((?:\s*<([\w:.-]+)(?:\s[^>]*)?>[^<]*<\/\4>\s*){3,})<\/\1>/g)){
+    const f = {}; for (const l of m[3].matchAll(leaf)) f[l[1].replace(/^.*:/, "").toLowerCase()] = xmlText(l[3]).trim();
+    for (const a of (m[2] || "").matchAll(/([\w:.-]+)="([^"]*)"/g)) f[a[1].replace(/^.*:/, "").toLowerCase()] ??= xmlText(a[2]);
+    const k = re => Object.keys(f).find(n => re.test(n));
+    const kc = k(/^(cod|codice|tariffa|articolo|id_?voce)/), kd = k(/descr|declarat/), kp = k(/prezz|importo|valore|euro/);
+    if (!kc || !kd || !kp) continue; const pr = parseNum(f[kp]); if (pr == null) continue;
+    const ku = k(/^(um|u_?m|unit)/), km = k(/manodop|^mo$|incid/);
+    voci.push({codice:f[kc].slice(0, 40), des:f[kd].replace(/\s+/g, " ").slice(0, 2000), breve:f[kd].replace(/\s+/g, " ").slice(0, 200), um:normUm(ku ? f[ku] : ""), prezzo:pr, mo:km ? parseNum(f[km]) : null});
+  }
+  return voci;
+}
+
+/** Qualsiasi file di prezzario → {nome, edizione, voci}. «unzip» decomprime (fflate.unzipSync), «name» decide il formato. */
+function readPrezzario(name, bytes, unzip, meta = {}){
+  const ext = String(name).toLowerCase().split(".").pop(); let voci;
+  if (ext === "xlsx" || ext === "xlsm") voci = tableToVoci(readXlsx(unzip(bytes)), meta).voci;
+  else if (ext === "ods") voci = tableToVoci(readOds(unzip(bytes)), meta).voci;
+  else if (ext === "csv" || ext === "txt") voci = tableToVoci(parseCSV(bytes), meta).voci;
+  else if (ext === "xpwe" || ext === "pwe") voci = readXpweEP(bytes);
+  else if (ext === "xml") voci = readXmlGeneric(bytes);
+  else if (ext === "xls") throw new Error("il vecchio formato .xls non si legge: aprilo e salvalo come .xlsx (o scarica la versione .xlsx/.ods)");
+  else throw new Error("formato non riconosciuto: usa XLSX, ODS, XML, CSV o XPWE");
+  if (!voci.length) throw new Error("nessuna voce con codice e prezzo nel file");
+  const seen = new Set(); voci = voci.filter(v => v.codice && !seen.has(v.codice) && seen.add(v.codice));
+  return {nome:meta.nome || String(name).replace(/\.[^.]+$/, "").slice(0, 80), edizione:meta.edizione || (String(name).match(/20\d\d/) || [""])[0], voci};
+}
+
+/* ---------- ricerca ---------- */
+const STOP = new Set("a ad al alla alle allo ai agli anche che con col da dal dalla dalle dei del della delle dello di e ed fino fra gli i il in la le lo nei nel nella nelle o od per su sul sulla sulle tra un una uno compreso compresi compresa comprese ogni onere oneri ed ecc tipo tipi".split(" "));
+const SYN = {mq:"m2", "m²":"m2", mc:"m3", ml:"m", mattoni:"laterizio", mattone:"laterizio", forati:"forato", piastrelle:"piastrella", ceramiche:"ceramica", pittura:"tinteggiatura", idropittura:"tinteggiatura", imbiancatura:"tinteggiatura", verniciatura:"tinteggiatura", tinta:"tinteggiatura",
+  muro:"muratura", muri:"muratura", tramezzo:"tramezzatura", tramezzi:"tramezzatura", parete:"muratura", infisso:"serramento", infissi:"serramento", finestre:"finestra", serramenti:"serramento", tegole:"tegola", coppi:"coppo", parquet:"legno", gres:"gres", pavimenti:"pavimento", porte:"porta", tapparelle:"avvolgibile", tapparella:"avvolgibile", persiane:"persiana", cartongesso:"cartongesso", demolizione:"demolizion", rimozione:"rimozion"};
+function tokens(s){
+  return String(s ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9²³]+/g, " ").split(" ")
+    .filter(w => w && !STOP.has(w)).map(w => SYN[w] || w).map(stem);
+}
+function stem(w){
+  if (/^\d/.test(w) || w.length <= 4) return w;
+  return w.replace(/(azion[ei]|azion)$/, "azion").replace(/(ament[oi])$/, "ament").replace(/(ist[aei]|ich[ei]|ier[aei])$/, m => m.slice(0, -1)).replace(/[aeio]$/, "");
+}
+/** Indice BM25 sulle descrizioni (e sui pezzi del codice). */
+function buildIndex(voci){
+  const docs = voci.map(v => { const t = tokens(v.des + " " + v.codice.replace(/[._/-]/g, " ")); const tf = new Map(); for (const w of t) tf.set(w, (tf.get(w) || 0) + 1); return {tf, len:t.length}; });
+  const df = new Map(); for (const d of docs) for (const w of d.tf.keys()) df.set(w, (df.get(w) || 0) + 1);
+  const avg = docs.reduce((s, d) => s + d.len, 0) / Math.max(1, docs.length);
+  return {voci, docs, df, avg, N:docs.length};
+}
+/** Ricerca: a parole (BM25) o per codice (inizio del codice). Filtro facoltativo sull'unità di misura. */
+function search(ix, q, {limit = 20, um = null} = {}){
+  const raw = String(q ?? "").trim(); if (!raw) return [];
+  const okUm = v => !um || v.um === um;
+  if (/^[\w.\-/]+$/.test(raw) && /\d/.test(raw)){   // un codice: nessuno spazio e almeno una cifra
+    const p = raw.toLowerCase(), byCode = ix.voci.filter(v => v.codice.toLowerCase().startsWith(p) && okUm(v));
+    if (byCode.length) return byCode.slice(0, limit).map(v => ({v, score:100}));
+  }
+  const qt = [...new Set(tokens(raw))], k1 = 1.2, b = .75, res = [];
+  if (!qt.length) return [];
+  ix.docs.forEach((d, i) => {
+    let s = 0, hit = 0;
+    for (const w of qt){ const f = d.tf.get(w); if (!f) continue; hit++; const idf = Math.log(1 + (ix.N - ix.df.get(w) + .5) / (ix.df.get(w) + .5)); s += idf * f * (k1 + 1) / (f + k1 * (1 - b + b * d.len / ix.avg)); }
+    if (s > 0 && okUm(ix.voci[i])) res.push({v:ix.voci[i], score:s * (.5 + .5 * hit / qt.length)});
+  });
+  return res.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+/** «Descrivi il lavoro»: dalle parole si cercano le voci; i numeri con l'unità («18 mq», «12 ml», «3 porte») diventano una prima misura. */
+function assistente(ix, testo, opt = {}){
+  const s = String(testo ?? ""), qty = [];
+  for (const m of s.matchAll(/(\d+(?:[.,]\d+)?)\s*(mq|m2|m²|metri\s*quadri|mc|m3|m³|ml|metri|m\b|cad|pz|n\.?\b|porte|finestre)/gi)){
+    const u = /porte|finestre|cad|pz|^n/i.test(m[2]) ? "n." : normUm(m[2].replace(/metri\s*quadri/i, "mq").replace(/^metri$/i, "m")); qty.push({q:parseNum(m[1]), um:u});
+  }
+  const q0 = qty[0];
+  const words = s.replace(/(\d+(?:[.,]\d+)?)\s*(mq|m2|m²|mc|m3|m³|ml|m\b|cad|pz|n\.)/gi, " ");
+  const hits = search(ix, words, {limit:opt.limit || 8, um:q0?.um && q0.um !== "n." ? q0.um : null});
+  return {hits: hits.length ? hits : search(ix, words, {limit:opt.limit || 8}), quantita:q0 || null};
+}
+
+/* ---------- proposte per le quantità del modello (computo() di 050-tavole.js) ---------- */
+/** Testo di ricerca e unità attesa per una riga del computo delle quantità; null = non è un lavoro da prezzare (arredi, volume doppio). */
+function queryForRow(row){
+  const k = String(row.key), v = String(row.voce).toLowerCase(), m = v.match(/\(([^)]+)\)/), mat = m ? m[1] : "";
+  if (k.startsWith("muro_v:")) return null;                                         // il volume ripete le stesse murature in m³
+  if (k.startsWith("muro:")){ const sp = +k.split(":")[1]; return {q:`${sp <= .12 ? "tramezzatura" : "muratura"} ${mat} laterizio spessore ${Math.round(sp * 100)} cm`, um:"m²"}; }
+  if (k.startsWith("fin:")){ const f = k.slice(4); return {q:/intonac|calce|civile/i.test(v) ? "intonaco civile pareti" : /piastrell|ceramic|gres|rivest|mosaic/.test(v) ? "rivestimento piastrelle ceramica pareti" : /legno|boiserie/.test(v) ? "rivestimento legno pareti" : /pietra|mattoncin/.test(v) ? "rivestimento pietra pareti" : `tinteggiatura idropittura pareti ${f === "bianco" ? "" : v.replace("finitura", "")}`, um:"m²"}; }
+  if (k.startsWith("pav:")) return {q:`pavimento ${v.replace("pavimento", "")}`, um:"m²"};
+  if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m"};
+  if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²"};
+  if (k === "controsoffitto") return {q:"controsoffitto cartongesso", um:"m²"};
+  if (k.startsWith("ap:door")) return {q:`porta interna ${/scorrevol/.test(v) ? "scorrevole" : "battente"} legno`, um:"n."};
+  if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²"};
+  if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null};
+  if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²"};
+  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:"m"};
+  if (k.startsWith("cor")) return {q:`${v}`, um:null};
+  if (k.startsWith("scala:")) return {q:"scala gradini rivestimento", um:null};
+  return null;                                                                       // arredi, luci, verde: non sono lavori
+}
+/** Voci proposte per una riga del modello (la prima è la consigliata); vuoto se non c'è nulla di compatibile. */
+function proposte(ix, row, limit = 3){
+  const qf = queryForRow(row); if (!qf) return [];
+  const um = qf.um || null, r = search(ix, qf.q, {limit:limit * 3, um});
+  return r.slice(0, limit).map(x => ({...x, q:qf.q}));
+}
+
+/* ---------- prezzario dimostrativo ----------
+   SINTETICO: codici e prezzi INVENTATI per provare l'editor senza il file della Regione.
+   Non usarlo per computi veri: carica il prezzario ufficiale della tua Regione. */
+const D = (codice, des, um, prezzo, mo) => ({codice, des, breve:des.split(" — ").pop(), um, prezzo, mo});
+const PREZZARIO_DEMO = {nome:"Prezzario DIMOSTRATIVO (codici e prezzi inventati)", edizione:"demo", demo:true, voci:[
+  D("DEMO.01.001", "Demolizioni — Demolizione di muratura in laterizio di qualsiasi spessore, compreso il carico e il trasporto a discarica", "m³", 95.00, 62),
+  D("DEMO.01.002", "Demolizioni — Rimozione di pavimento in piastrelle di ceramica e del sottofondo", "m²", 14.50, 70),
+  D("DEMO.01.003", "Demolizioni — Rimozione di rivestimento in piastrelle di ceramica alle pareti", "m²", 11.80, 72),
+  D("DEMO.02.010", "Murature — Muratura in laterizio forato spessore 8 cm per tramezzatura, con malta bastarda", "m²", 32.40, 48),
+  D("DEMO.02.011", "Murature — Tramezzatura in laterizio forato spessore 10 cm, con malta bastarda", "m²", 36.90, 47),
+  D("DEMO.02.012", "Murature — Tramezzatura in laterizio forato spessore 12 cm, con malta bastarda", "m²", 40.20, 46),
+  D("DEMO.02.020", "Murature — Muratura in blocchi di laterizio porizzato spessore 25 cm, portante", "m²", 68.50, 41),
+  D("DEMO.02.021", "Murature — Muratura in blocchi di laterizio porizzato spessore 30 cm, portante", "m²", 79.30, 40),
+  D("DEMO.02.022", "Murature — Muratura in blocchi di laterizio porizzato spessore 38 cm, portante", "m²", 96.10, 39),
+  D("DEMO.02.030", "Murature — Muratura in calcestruzzo armato spessore 30 cm, compresi casseri e ferro", "m²", 142.00, 45),
+  D("DEMO.02.040", "Murature — Parete in cartongesso spessore 10 cm con doppia lastra e isolante", "m²", 47.60, 52),
+  D("DEMO.03.001", "Intonaci — Intonaco civile per interni su pareti, rinzaffo, arriccio e stabilitura", "m²", 24.80, 63),
+  D("DEMO.03.002", "Intonaci — Intonaco civile per esterni su pareti, a base di calce idraulica", "m²", 28.90, 61),
+  D("DEMO.04.001", "Tinteggiature — Tinteggiatura con idropittura lavabile di pareti interne, due mani", "m²", 7.60, 74),
+  D("DEMO.04.002", "Tinteggiature — Tinteggiatura con idropittura traspirante di soffitti, due mani", "m²", 8.40, 75),
+  D("DEMO.04.003", "Tinteggiature — Tinteggiatura con pittura ai silicati di pareti esterne, due mani", "m²", 13.20, 66),
+  D("DEMO.05.001", "Pavimenti — Pavimento in gres porcellanato 60x60 posato a colla su massetto", "m²", 58.70, 38),
+  D("DEMO.05.002", "Pavimenti — Pavimento in piastrelle di ceramica monocottura 30x30 posato a colla", "m²", 44.30, 42),
+  D("DEMO.05.003", "Pavimenti — Pavimento in legno prefinito di rovere a listoni, incollato", "m²", 86.40, 30),
+  D("DEMO.05.004", "Pavimenti — Pavimento in marmo levigato e lucidato, lastre spessore 2 cm", "m²", 112.00, 34),
+  D("DEMO.05.005", "Pavimenti — Pavimento in resina autolivellante spessore 3 mm", "m²", 62.00, 40),
+  D("DEMO.05.010", "Pavimenti — Massetto in sabbia e cemento spessore 5 cm", "m²", 19.60, 55),
+  D("DEMO.05.020", "Pavimenti — Battiscopa in legno h 8 cm fissato a colla e chiodi", "m", 9.80, 45),
+  D("DEMO.05.021", "Pavimenti — Battiscopa in gres porcellanato h 8 cm posato a colla", "m", 11.40, 50),
+  D("DEMO.06.001", "Rivestimenti — Rivestimento di pareti in piastrelle di ceramica 20x20 posate a colla", "m²", 49.90, 46),
+  D("DEMO.06.002", "Rivestimenti — Rivestimento di pareti in lastre di pietra naturale", "m²", 98.00, 37),
+  D("DEMO.07.001", "Controsoffitti — Controsoffitto in lastre di cartongesso su orditura metallica", "m²", 38.50, 49),
+  D("DEMO.08.001", "Serramenti — Porta interna in legno tamburato a battente, cieca, 80x210, con telaio e ferramenta", "n.", 420.00, 18),
+  D("DEMO.08.002", "Serramenti — Porta interna scorrevole a scomparsa in legno, con controtelaio, 80x210", "n.", 690.00, 22),
+  D("DEMO.08.003", "Serramenti — Portoncino d'ingresso blindato classe 3, 90x210", "n.", 1480.00, 12),
+  D("DEMO.08.010", "Serramenti — Serramento finestra in legno a battente con vetrocamera basso emissivo", "m²", 520.00, 16),
+  D("DEMO.08.011", "Serramenti — Serramento finestra in PVC a battente con vetrocamera basso emissivo", "m²", 410.00, 15),
+  D("DEMO.08.012", "Serramenti — Serramento scorrevole alzante in alluminio a taglio termico con vetrocamera", "m²", 640.00, 14),
+  D("DEMO.08.020", "Serramenti — Persiana in legno a due ante, verniciata", "m²", 330.00, 20),
+  D("DEMO.08.021", "Serramenti — Avvolgibile tapparella in PVC con cassonetto e comando a cinghia", "m²", 120.00, 25),
+  D("DEMO.09.001", "Coperture — Manto di copertura in tegole di laterizio portoghesi su listelli", "m²", 42.00, 44),
+  D("DEMO.09.002", "Coperture — Manto di copertura in coppi di laterizio", "m²", 58.00, 50),
+  D("DEMO.09.003", "Coperture — Copertura in lamiera grecata coibentata", "m²", 49.00, 33),
+  D("DEMO.10.001", "Opere in ferro — Ringhiera parapetto in ferro verniciato a disegno semplice h 100 cm", "m", 165.00, 35),
+  D("DEMO.10.002", "Opere in ferro — Parapetto in vetro stratificato con profilo in alluminio", "m", 310.00, 20),
+  D("DEMO.11.001", "Scale — Rivestimento di gradini in pietra, alzata e pedata", "n.", 145.00, 45),
+]};
+
+/* ---- ../shared/cme.js ---- */
+/* ============================================================
+   Computo metrico estimativo (CME) — funzioni pure
+   Voci da prezzario con righe di misura (come PriMus) e righe COLLEGATE alle quantità del modello
+   (computo() di 050-tavole.js): se il progetto cambia, le quantità si aggiornano da sole.
+   Quantità e importi li calcola il programma, mai un modello linguistico.
+   Riferimenti: art. 41 c. 13–14 D.Lgs. 36/2023 (prezzari, manodopera); All. I.14 (analisi prezzi: spese generali 13–17 %, utile 10 %).
+   ============================================================ */
+
+const CME_VER = 1;
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const str = (v, n) => String(v ?? "").slice(0, n);
+const numOr = (v, d = null) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+
+function cmeNew(){ return {v:CME_VER, prezzario:null, voci:[], sic:{pct:0, imp:null}, ribasso:0, seq:1}; }
+
+/** Pulizia di un CME arrivato da un file o da un link (tipi, lunghezze, quantità massime). */
+function cmeClean(c){
+  if (!c || typeof c !== "object") return cmeNew();
+  const out = cmeNew();
+  if (c.prezzario && typeof c.prezzario === "object") out.prezzario = {nome:str(c.prezzario.nome, 120), edizione:str(c.prezzario.edizione, 20), demo:!!c.prezzario.demo};
+  out.sic = {pct:Math.min(20, Math.max(0, numOr(c.sic?.pct, 0))), imp:c.sic?.imp == null ? null : Math.max(0, numOr(c.sic.imp, 0))};
+  out.ribasso = Math.min(80, Math.max(0, numOr(c.ribasso, 0)));
+  for (const v of (Array.isArray(c.voci) ? c.voci : []).slice(0, 3000)){
+    if (!v || typeof v !== "object") continue;
+    const voce = {id:str(v.id, 24) || "v" + out.seq, codice:str(v.codice, 40), des:str(v.des, 2000), breve:str(v.breve || v.des, 200), um:normUm(v.um), prezzo:r2(Math.max(0, numOr(v.prezzo, 0))), mo:v.mo == null ? null : Math.min(100, Math.max(0, numOr(v.mo, 0))), cap:str(v.cap, 80) || "Lavori", np:!!v.np,
+      link:(Array.isArray(v.link) ? v.link : []).slice(0, 50).filter(l => l && typeof l.key === "string").map(l => ({key:str(l.key, 160), coeff:numOr(l.coeff, 1)})),
+      misure:(Array.isArray(v.misure) ? v.misure : []).slice(0, 500).map(m => ({des:str(m?.des, 200), n:numOr(m?.n), a:numOr(m?.a), b:numOr(m?.b), h:numOr(m?.h)}))};
+    if (v.analisi && typeof v.analisi === "object") voce.analisi = {sg:Math.min(30, Math.max(0, numOr(v.analisi.sg, 15))), ut:Math.min(30, Math.max(0, numOr(v.analisi.ut, 10))),
+      righe:(Array.isArray(v.analisi.righe) ? v.analisi.righe : []).slice(0, 100).map(x => ({tipo:["mat", "mo", "nolo", "tra"].includes(x?.tipo) ? x.tipo : "mat", des:str(x?.des, 200), um:str(x?.um, 12), q:numOr(x?.q, 0), pu:numOr(x?.pu, 0)}))};
+    out.voci.push(voce); out.seq++;
+  }
+  out.seq = Math.max(out.seq, numOr(c.seq, 1));
+  return out;
+}
+
+/** Quantità di una riga di misura: prodotto dei campi scritti (parti uguali × lunghezza × larghezza × altezza/peso). Vuota = 0. */
+function misuraQ(m){
+  const f = [m.n, m.a, m.b, m.h].filter(x => x != null && x !== "");
+  return f.length ? f.reduce((p, x) => p * x, 1) : 0;
+}
+/** Quantità della voce: righe di misura + righe collegate al modello (quantità del modello × coefficiente). */
+function voceQ(v, qMap){
+  let q = 0; for (const m of v.misure) q += misuraQ(m);
+  for (const l of v.link){ const x = qMap?.get?.(l.key); if (x) q += x.q * (l.coeff ?? 1); }
+  return r2(q);
+}
+/** Collegamenti a quantità che il modello non ha più (es. un muro eliminato): da segnalare, non da nascondere. */
+function linkMancanti(v, qMap){ return v.link.filter(l => !qMap?.has?.(l.key)); }
+
+/** Prezzo da analisi: costo (materiali + manodopera + noli + trasporti) + spese generali + utile sul totale. */
+function analisiPrezzo(a){
+  const tot = t => a.righe.filter(x => x.tipo === t).reduce((s, x) => s + (x.q || 0) * (x.pu || 0), 0);
+  const costo = ["mat", "mo", "nolo", "tra"].reduce((s, t) => s + tot(t), 0), sg = costo * (a.sg ?? 15) / 100, ut = (costo + sg) * (a.ut ?? 10) / 100, prezzo = r2(costo + sg + ut);
+  return {mat:r2(tot("mat")), mo:r2(tot("mo")), nolo:r2(tot("nolo")), tra:r2(tot("tra")), costo:r2(costo), sg:r2(sg), ut:r2(ut), prezzo, moPct:prezzo ? r2(tot("mo") / prezzo * 100) : 0};
+}
+
+/** Quadro economico: importi per voce e per capitolo, lavori, manodopera (art. 41 c. 14), sicurezza, ribasso sui soli lavori. */
+function quadro(c, qMap){
+  const caps = new Map(), righe = [];
+  let lavori = 0, mo = 0;
+  for (const v of c.voci){
+    const q = voceQ(v, qMap), imp = r2(q * v.prezzo), m = v.mo != null ? r2(imp * v.mo / 100) : 0;
+    righe.push({v, q, imp, mo:m}); lavori += imp; mo += m;
+    const k = v.cap || "Lavori", cp = caps.get(k) || {cap:k, imp:0, mo:0, n:0}; cp.imp += imp; cp.mo += m; cp.n++; caps.set(k, cp);
+  }
+  lavori = r2(lavori); mo = r2(mo);
+  const sic = r2(c.sic?.imp != null ? c.sic.imp : lavori * (c.sic?.pct || 0) / 100);
+  // il ribasso d'asta non tocca sicurezza e manodopera (art. 41 c. 14): si applica a lavori − manodopera
+  const ribassabile = r2(lavori - mo), ribasso = r2(ribassabile * (c.ribasso || 0) / 100);
+  return {righe, capitoli:[...caps.values()].map(x => ({...x, imp:r2(x.imp), mo:r2(x.mo)})), lavori, mo, moPct:lavori ? r2(mo / lavori * 100) : 0, sic, ribassabile, ribasso, totale:r2(lavori + sic), aggiudicato:r2(lavori - ribasso + sic)};
+}
+
+/** Nuova voce dal prezzario (copia dei dati: il computo resta valido anche senza il file del prezzario). */
+function voceDaPrezzario(c, p, cap){
+  const v = {id:"v" + (c.seq++), codice:p.codice, des:p.des, breve:p.breve || p.des.slice(0, 200), um:p.um, prezzo:p.prezzo, mo:p.mo ?? null, cap:cap || capDaDes(p.des), np:false, link:[], misure:[]};
+  c.voci.push(v); return v;
+}
+const capDaDes = d => (String(d).split(" — ")[0] || "Lavori").slice(0, 80);
+/** Nuovo prezzo (NP) con analisi: codice NP.nn. */
+function nuovoPrezzo(c, {des, um, cap, righe = [], sg = 15, ut = 10}){
+  const n = c.voci.filter(v => v.np).length + 1, a = {sg, ut, righe}, ap = analisiPrezzo(a);
+  const v = {id:"v" + (c.seq++), codice:`NP.${String(n).padStart(2, "0")}`, des, breve:des.slice(0, 200), um:normUm(um), prezzo:ap.prezzo, mo:ap.moPct, cap:cap || "Nuovi prezzi", np:true, analisi:a, link:[], misure:[]};
+  c.voci.push(v); return v;
+}
+
+/** Collega le quantità del modello alle voci proposte. «scelte»: [{row, voce}] → una voce per codice, con più collegamenti. */
+function collegaModello(c, scelte){
+  let nuove = 0, link = 0;
+  for (const {row, voce} of scelte){
+    let v = c.voci.find(x => x.codice === voce.codice && !x.np);
+    if (!v){ v = voceDaPrezzario(c, voce, row.cat); nuove++; }
+    if (!v.link.some(l => l.key === row.key)){ v.link.push({key:row.key, coeff:1}); link++; }
+  }
+  return {nuove, link};
+}
+
+/** Aggiornamento a un'altra edizione del prezzario: stesso codice → prezzo, descrizione e manodopera nuovi. I nuovi prezzi (NP) restano. */
+function aggiornaEdizione(c, nuovo){
+  const by = new Map(nuovo.voci.map(v => [v.codice, v])), diff = [];
+  for (const v of c.voci){ if (v.np) continue; const n = by.get(v.codice);
+    if (!n){ diff.push({codice:v.codice, breve:v.breve, prima:v.prezzo, dopo:null, stato:"assente"}); continue; }
+    if (n.prezzo !== v.prezzo || n.um !== v.um) diff.push({codice:v.codice, breve:v.breve, prima:v.prezzo, dopo:n.prezzo, stato:n.um !== v.um ? "unità cambiata" : "prezzo cambiato"});
+    Object.assign(v, {prezzo:n.prezzo, des:n.des, breve:n.breve || v.breve, mo:n.mo ?? v.mo, um:n.um});
+  }
+  c.prezzario = {nome:nuovo.nome, edizione:nuovo.edizione, demo:!!nuovo.demo};
+  return diff;
+}
+
+/* ---------- esportazioni ---------- */
+const q2 = v => v.toLocaleString("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2});
+/** Righe del computo per tabella (CSV, XLSX): una riga per voce, poi le righe di misura e i collegamenti. */
+function tabella(c, qMap, voceModello = k => k){
+  const Q = quadro(c, qMap), out = [["N.", "Codice", "Descrizione", "u.m.", "Quantità", "Prezzo €", "Importo €", "Manodopera %", "Manodopera €"]];
+  let n = 0, cap = null;
+  for (const r of Q.righe.slice().sort((a, b) => a.v.cap.localeCompare(b.v.cap, "it"))){
+    if (r.v.cap !== cap){ cap = r.v.cap; out.push(["", "", cap.toUpperCase(), "", "", "", "", "", ""]); }
+    out.push([++n, r.v.codice, r.v.des, r.v.um, r.q, r.v.prezzo, r.imp, r.v.mo ?? "", r.mo]);
+    for (const m of r.v.misure) out.push(["", "", "   " + (m.des || "misura") + ` (${[m.n, m.a, m.b, m.h].map(x => x ?? "").join(" × ")})`, "", r2(misuraQ(m)), "", "", "", ""]);
+    for (const l of r.v.link){ const x = qMap?.get?.(l.key); out.push(["", "", "   dal modello: " + (x ? voceModello(x) : "quantità non più presente") + (l.coeff !== 1 ? ` × ${l.coeff}` : ""), "", x ? r2(x.q * l.coeff) : 0, "", "", "", ""]); }
+  }
+  out.push([], ["", "", "Totale lavori", "", "", "", Q.lavori, "", Q.mo], ["", "", "Oneri della sicurezza (non soggetti a ribasso)", "", "", "", Q.sic, "", ""], ["", "", "TOTALE", "", "", "", Q.totale, "", ""]);
+  return out;
+}
+function toCSV(rows){
+  const cell = v => typeof v === "number" ? q2(v).replace(/\./g, "") : `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return "﻿" + rows.map(r => r.map(cell).join(";")).join("\r\n");
+}
+/** XLSX minimo (un foglio, numeri veri, testo inline): «zip» comprime (fflate.zipSync), «enc» codifica (fflate.strToU8). */
+function toXLSX(rows, zip, enc, sheet = "Computo"){
+  const col = i => { let s = ""; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; };
+  const data = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => v === "" || v == null ? "" : typeof v === "number" ? `<c r="${col(ci)}${ri + 1}"${ri === 0 ? ' s="1"' : ""}><v>${v}</v></c>` : `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ""}><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`).join("")}</row>`).join("");
+  const files = {
+    "[Content_Types].xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    "_rels/.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(sheet.slice(0, 31))}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/styles.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" applyFont="1"/></cellXfs></styleSheet>`,
+    "xl/worksheets/sheet1.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="16" customWidth="1"/><col min="3" max="3" width="80" customWidth="1"/><col min="4" max="9" width="13" customWidth="1"/></cols><sheetData>${data}</sheetData></worksheet>`,
+  };
+  const enc2 = {}; for (const [k, v] of Object.entries(files)) enc2[k] = enc(v);
+  return zip(enc2);
+}
+/** PriMus (.xpwe): elenco prezzi (EPItem), voci del computo (VCItem) con le righe di misura (RGItem).
+ *  Le righe collegate al modello diventano righe di misura con la quantità scritta («dal modello: …»). */
+function toXPWE(c, qMap, {titolo = "Computo", voceModello = k => k} = {}){
+  const ep = [], vc = [], idOf = new Map(); let id = 1;
+  for (const v of c.voci){ idOf.set(v.id, id);
+    ep.push(`<EPItem ID="${id}"><TipoEP>0</TipoEP><Tariffa>${xmlEsc(v.codice)}</Tariffa><Articolo></Articolo><DesRidotta>${xmlEsc(v.breve)}</DesRidotta><DesEstesa>${xmlEsc(v.des)}</DesEstesa><DesBreve>${xmlEsc(v.breve.slice(0, 60))}</DesBreve><UnMisura>${xmlEsc(v.um)}</UnMisura><Prezzo1>${v.prezzo.toFixed(2)}</Prezzo1><IncSIC>0</IncSIC><IncMDO>${v.mo ?? 0}</IncMDO><IncMAT>0</IncMAT><IncATTR>0</IncATTR><Flags>0</Flags><Data>${new Date().toISOString().slice(0, 10)}</Data></EPItem>`); id++; }
+  let n = 1;
+  for (const v of c.voci){
+    const rg = [];
+    for (const m of v.misure) rg.push(`<RGItem ID="${rg.length + 1}"><Descrizione>${xmlEsc(m.des)}</Descrizione><PartiUguali>${m.n ?? ""}</PartiUguali><Lunghezza>${m.a ?? ""}</Lunghezza><Larghezza>${m.b ?? ""}</Larghezza><HPeso>${m.h ?? ""}</HPeso><Quantita>${r2(misuraQ(m))}</Quantita><Flags>0</Flags></RGItem>`);
+    for (const l of v.link){ const x = qMap?.get?.(l.key); if (!x) continue; rg.push(`<RGItem ID="${rg.length + 1}"><Descrizione>${xmlEsc("dal modello: " + voceModello(x))}</Descrizione><PartiUguali>${l.coeff !== 1 ? l.coeff : ""}</PartiUguali><Lunghezza></Lunghezza><Larghezza></Larghezza><HPeso>${r2(x.q)}</HPeso><Quantita>${r2(x.q * l.coeff)}</Quantita><Flags>0</Flags></RGItem>`); }
+    vc.push(`<VCItem ID="${n++}"><IDEP>${idOf.get(v.id)}</IDEP><Quantita>${voceQ(v, qMap)}</Quantita><DataMis>${new Date().toISOString().slice(0, 10)}</DataMis><Flags>0</Flags><PweVCMisure>${rg.join("")}</PweVCMisure></VCItem>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<PweDocumento><CopyRight>Pianta Libera</CopyRight><TipoDocumento>1</TipoDocumento><TipoFormato>XMLPwe</TipoFormato><Versione>1</Versione><PweDatiGenerali><PweDGProgetto><PweDGDatiGenerali><Oggetto>${xmlEsc(titolo)}</Oggetto><Comune></Comune><Provincia></Provincia><Committente></Committente><Impresa></Impresa><ParteOpera></ParteOpera></PweDGDatiGenerali></PweDGProgetto></PweDatiGenerali><PweMisurazioni><PweElencoPrezzi>${ep.join("")}</PweElencoPrezzi><PweVociComputo>${vc.join("")}</PweVociComputo></PweMisurazioni></PweDocumento>\n`;
+}
+
+/* ---- 079-cme.js ---- */
+/* ============================================================
+   Computo metrico estimativo — pannello nella scheda Elenco (dopo «Computo delle quantità»)
+   Motore: shared/prezzario.js (prezzari, ricerca, proposte) e shared/cme.js (voci, misure, quadro, export).
+   Rispetto agli assistenti di computo (es. Computy): le quantità vengono dal modello e restano collegate,
+   il prezzario ufficiale si legge nel dispositivo, export anche PriMus (.xpwe).
+   ============================================================ */
+const CMS = {pz:null, ix:null, saved:[], q:"", hits:null, qty:null, props:null, open:new Set(), np:null, msg:""};
+const cmeP = () => (P.cme = P.cme || cmeNew());
+const cmeModel = () => new Map(computo().map(r => [r.key, r]));
+
+/* --- prezzari salvati nel dispositivo (IndexedDB a parte, per non toccare l'archivio dei progetti) --- */
+let cmeDbP = null;
+function cmeDb(){ return cmeDbP || (cmeDbP = new Promise((res, rej) => { const r = indexedDB.open("pianta-libera-prezzari", 1); r.onupgradeneeded = () => r.result.createObjectStore("prezzari", {keyPath:"id"}); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
+async function cmeDbDo(mode, fn){ const db = await cmeDb(); return new Promise((res, rej) => { const tx = db.transaction("prezzari", mode), rq = fn(tx.objectStore("prezzari")); tx.oncomplete = () => res(rq?.result); tx.onerror = () => rej(tx.error); }); }
+async function cmeListSaved(){ try { CMS.saved = ((await cmeDbDo("readonly", s => s.getAll())) || []).map(p => ({id:p.id, nome:p.nome, edizione:p.edizione, n:p.voci.length})); } catch(_){ CMS.saved = []; } }
+function cmeUse(pz){ CMS.pz = pz; CMS.ix = buildIndex(pz.voci); CMS.hits = null; CMS.props = null; }
+async function cmeSelect(id){
+  if (id === "demo") cmeUse(PREZZARIO_DEMO);
+  else { const p = await cmeDbDo("readonly", s => s.get(id)); if (p) cmeUse(p); }
+  try { localStorage.setItem("pl-prezzario", id); } catch(_){}
+  renderList();
+}
+async function cmeLoadFile(f){
+  busy("Leggo il prezzario…"); await sleep(30);
+  try {
+    const pz = readPrezzario(f.name, new Uint8Array(await readAs(f, "readAsArrayBuffer")), b => fflate.unzipSync(b));
+    pz.id = (pz.nome + "-" + pz.edizione).toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 80);
+    try { await cmeDbDo("readwrite", s => s.put(pz)); await cmeListSaved(); } catch(_){ toast("Prezzario letto ma non salvato nel dispositivo: andrà ricaricato.", true); }
+    cmeUse(pz); try { localStorage.setItem("pl-prezzario", pz.id); } catch(_){}
+    CMS.msg = `${pz.nome}: ${pz.voci.length.toLocaleString("it-IT")} voci lette.`;
+  } catch(e){ console.error(e); toast("Prezzario: " + (e.message || e), true); }
+  finally { busy(""); renderList(); }
+}
+
+/* --- interfaccia --- */
+function cmeHTML(){
+  const c = cmeP(), qm = cmeModel(), Q = quadro(c, qm), pz = CMS.pz;
+  const sel = `<select id="cmePz" class="inp" aria-label="Prezzario"><option value="">Scegli il prezzario…</option><option value="demo" ${pz?.demo ? "selected" : ""}>Dimostrativo (codici e prezzi inventati)</option>${CMS.saved.map(s => `<option value="${esc(s.id)}" ${pz?.id === s.id ? "selected" : ""}>${esc(s.nome)} ${esc(s.edizione)} · ${s.n} voci</option>`).join("")}</select>`;
+  const hits = CMS.hits ? `<div class="tblwrap"><table class="olist cmeHits"><tbody>${CMS.hits.length ? CMS.hits.map((h, i) => `<tr><td><b>${esc(h.v.codice)}</b><br><span class="note" title="${esc(h.v.des)}">${esc(h.v.breve)}</span></td><td>${esc(h.v.um)}</td><td class="num">${eur(h.v.prezzo)}</td><td><button class="btn" data-cme-add="${i}">Aggiungi</button></td></tr>`).join("") : `<tr><td class="note">Nessuna voce trovata: prova altre parole o un codice.</td></tr>`}</tbody></table></div>${CMS.qty ? `<p class="note">Quantità trovata nel testo: ${fmt(CMS.qty.q)} ${esc(CMS.qty.um)} (diventa la prima riga di misura).</p>` : ""}` : "";
+  const props = CMS.props ? cmePropsHTML() : "";
+  let cap = "", n = 0;
+  const voci = Q.righe.slice().sort((a, b) => a.v.cap.localeCompare(b.v.cap, "it")).map(r => {
+    const v = r.v, open = CMS.open.has(v.id), miss = linkMancanti(v, qm).length;
+    const head = v.cap !== cap ? `<tr class="cat"><td colspan="4">${esc(cap = v.cap)}</td></tr>` : "";
+    return head + `<tr data-vid="${esc(v.id)}"><td><span class="note">${++n}.</span> <b>${esc(v.codice)}</b>${v.np ? ' <span class="tag">NP</span>' : ""}<br><span class="note" title="${esc(v.des)}">${esc(v.breve)}</span>${miss ? `<br><span class="warn">${miss} quantità del modello non c'è più</span>` : ""}<br><button class="btn mini" data-cme-open="${esc(v.id)}" aria-expanded="${open}">${open ? "Chiudi le misure" : `Misure (${v.misure.length + v.link.length})`}</button></td><td class="num">${fmt(r.q)}<br><span class="note">${esc(v.um)}</span></td><td><input class="inp price" data-cme-pr="${esc(v.id)}" value="${fmt(v.prezzo, 2)}" inputmode="decimal" aria-label="Prezzo ${esc(v.codice)}"></td><td class="num">${eur(r.imp)}</td></tr>` + (open ? cmeMisureHTML(v, qm) : "");
+  }).join("");
+  return `<div class="sec" id="cmeBox"><h3>Computo metrico estimativo</h3>
+    <p class="note">Voci dal prezzario ufficiale della Regione, quantità <b>misurate dal modello e collegate</b>: se cambi il progetto, il computo si aggiorna da solo. Il prezzario si legge nel tuo dispositivo e non viene inviato a nessuno.</p>
+    <div class="row"><div class="f"><span class="lbl">Prezzario</span>${sel}</div><div class="f"><span class="lbl">&nbsp;</span><button class="btn" id="cmeLoad">Carica il file della Regione</button></div></div>
+    <p class="note">Formati: XLSX (es. Emilia-Romagna, Lombardia), ODS e XML (es. Veneto), CSV, elenco prezzi PriMus (.xpwe).${pz?.demo ? ' <b class="warn">Prezzario dimostrativo: codici e prezzi sono inventati, solo per provare.</b>' : ""}${c.prezzario && pz && !pz.demo && (c.prezzario.nome !== pz.nome || c.prezzario.edizione !== pz.edizione) && c.voci.length ? ` Il computo usa «${esc(c.prezzario.nome)} ${esc(c.prezzario.edizione)}».` : ""}</p>
+    ${CMS.msg ? `<p class="status">${esc(CMS.msg)}</p>` : ""}
+    ${pz ? `<div class="row"><div class="f" style="grid-column:1/-1"><label class="lbl" for="cmeQ">Descrivi il lavoro o scrivi il codice</label><input id="cmeQ" class="inp" value="${esc(CMS.q)}" placeholder="es. rifare il pavimento del bagno in gres, 6 mq" enterkeyhint="search"></div></div>
+    <div class="btns"><button class="btn" id="cmeFind">Cerca le voci</button><button class="btn primary" id="cmeProps">Collega il modello</button>${c.voci.length && c.prezzario && (c.prezzario.nome !== pz.nome || c.prezzario.edizione !== pz.edizione) ? `<button class="btn" id="cmeUpd">Aggiorna i prezzi a questo prezzario</button>` : ""}</div>${hits}${props}` : ""}
+    ${c.voci.length ? `<div class="tblwrap" tabindex="0" role="region" aria-label="Computo metrico estimativo"><table class="olist comp"><thead><tr><th>Voce</th><th>Quantità</th><th>€/u.m.</th><th>Importo €</th></tr></thead><tbody>${voci}</tbody></table></div>
+    <div class="tblwrap"><table class="olist comp cmeQuadro"><tbody>
+      ${Q.capitoli.map(x => `<tr><td>${esc(x.cap)}</td><td class="num">${eur(x.imp)}</td></tr>`).join("")}
+      <tr class="tot"><td>Totale lavori</td><td class="num">${eur(Q.lavori)}</td></tr>
+      <tr><td>di cui manodopera (art. 41 c. 14 D.Lgs. 36/2023): ${fmt(Q.moPct, 1)} %</td><td class="num">${eur(Q.mo)}</td></tr>
+      <tr><td>Oneri della sicurezza (non soggetti a ribasso) <input class="inp mini" id="cmeSic" value="${fmt(c.sic.pct, 2)}" inputmode="decimal" aria-label="Sicurezza in percentuale"> %</td><td class="num">${eur(Q.sic)}</td></tr>
+      <tr class="tot"><td>Importo complessivo</td><td class="num">${eur(Q.totale)}</td></tr>
+      <tr><td>Ribasso d'asta <input class="inp mini" id="cmeRib" value="${fmt(c.ribasso, 2)}" inputmode="decimal" aria-label="Ribasso in percentuale"> % (su lavori meno manodopera)</td><td class="num">− ${eur(Q.ribasso)}</td></tr>
+      <tr><td>Importo dopo il ribasso</td><td class="num">${eur(Q.aggiudicato)}</td></tr></tbody></table></div>
+    <div class="btns"><button class="btn" id="cmeXlsx">Excel</button><button class="btn" id="cmeXpwe">PriMus (.xpwe)</button><button class="btn" id="cmeCsv">CSV</button><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : (pz ? `<div class="btns"><button class="btn" id="cmeNp">Nuovo prezzo con analisi</button></div>` : "")}
+    ${CMS.np ? cmeNpHTML() : ""}
+    <p class="note">Quantità e importi sono calcolati dal programma, non dall'intelligenza artificiale. Le voci proposte vanno controllate: la scelta resta tua.</p></div>`;
+}
+function cmeMisureHTML(v, qm){
+  const rows = v.misure.map((m, i) => `<tr class="sub"><td colspan="3"><div class="cmeMis"><input class="inp" data-cme-m="${i}" data-f="des" value="${esc(m.des)}" placeholder="descrizione" aria-label="Descrizione misura">${["n", "a", "b", "h"].map(f => `<input class="inp mini" data-cme-m="${i}" data-f="${f}" value="${m[f] == null ? "" : fmt(m[f], 3)}" inputmode="decimal" aria-label="${({n:"Parti uguali", a:"Lunghezza", b:"Larghezza", h:"Altezza o peso"})[f]}" placeholder="${({n:"par.ug.", a:"lung.", b:"larg.", h:"H/peso"})[f]}">`).join("")}<button class="btn mini" data-cme-mdel="${i}" aria-label="Togli la riga">×</button></div></td><td class="num">${fmt(misuraQ(m))}</td></tr>`).join("");
+  const links = v.link.map((l, i) => { const x = qm.get(l.key); return `<tr class="sub"><td colspan="3">${x ? `dal modello: ${esc(x.voce)} <span class="note">(${fmt(x.q)} ${esc(x.um)})</span>` : `<span class="warn">quantità non più nel modello</span>`} × <input class="inp mini" data-cme-c="${i}" value="${fmt(l.coeff, 4)}" inputmode="decimal" aria-label="Coefficiente"> <button class="btn mini" data-cme-ldel="${i}" aria-label="Togli il collegamento">×</button></td><td class="num">${x ? fmt(x.q * l.coeff) : "0"}</td></tr>`; }).join("");
+  return `${rows}${links}<tr class="sub"><td colspan="4"><div class="btns"><button class="btn" data-cme-madd="${esc(v.id)}">Aggiungi riga di misura</button><button class="btn" data-cme-vdel="${esc(v.id)}">Elimina la voce</button></div>${v.np && v.analisi ? `<p class="note">Analisi: ${(() => { const a = analisiPrezzo(v.analisi); return `materiali ${eur(a.mat)} · manodopera ${eur(a.mo)} · noli ${eur(a.nolo)} · trasporti ${eur(a.tra)} · spese generali ${fmt(v.analisi.sg)} % ${eur(a.sg)} · utile ${fmt(v.analisi.ut)} % ${eur(a.ut)} = ${eur(a.prezzo)} €/${esc(v.um)}`; })()}</p>` : `<p class="note" title="${esc(v.des)}">${esc(v.des)}</p>`}</td></tr>`;
+}
+/** Collegamento al modello: per le finestre (n.) a prezzo m² il coefficiente è la superficie del vano. */
+function cmeCoeff(row, voce){
+  if (row.um === voce.um) return 1;
+  const m = String(row.key).match(/^ap:\w+:[^:]*:(\d+):(\d+)$/);
+  if (row.um === "n." && voce.um === "m²" && m) return +(m[1] * m[2] / 1e4).toFixed(4);
+  return null;   // unità diverse: niente collegamento automatico
+}
+function cmeCompute(){
+  const rows = computo().filter(r => queryForRow(r)), c = cmeP(), linked = new Set(c.voci.flatMap(v => v.link.map(l => l.key)));
+  CMS.props = rows.map(r => { const ps = proposte(CMS.ix, r, 3).filter(p => cmeCoeff(r, p.v) != null); return {r, ps, pick:linked.has(r.key) || !ps.length ? -1 : 0, linked:linked.has(r.key)}; });
+}
+function cmePropsHTML(){
+  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.voce)}"></td><td>${esc(p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
+    <div class="btns"><button class="btn primary" id="cmeLink">Collega le voci scelte</button><button class="btn" id="cmePropsClose">Chiudi</button></div>`;
+}
+function cmeNpHTML(){
+  const a = CMS.np, ap = analisiPrezzo(a), T = {mat:"Materiale", mo:"Manodopera", nolo:"Nolo", tra:"Trasporto"};
+  return `<div class="exp" id="cmeNpBox"><header><h4>Nuovo prezzo con analisi</h4><span class="tag">All. I.14</span></header>
+    <div class="row">${F("cmeNpDes", "Descrizione della lavorazione", a.des, 'maxlength="400"')}${F("cmeNpUm", "u.m.", a.um, 'maxlength="12"')}</div>
+    <div class="tblwrap"><table class="olist"><thead><tr><th>Tipo</th><th>Descrizione</th><th>u.m.</th><th>Quantità</th><th>€/u.m.</th><th>Importo</th></tr></thead><tbody>${a.righe.map((x, i) => `<tr><td><select class="inp" data-np="${i}" data-f="tipo">${Object.entries(T).map(([k, n]) => `<option value="${k}" ${x.tipo === k ? "selected" : ""}>${n}</option>`).join("")}</select></td><td><input class="inp" data-np="${i}" data-f="des" value="${esc(x.des)}"></td><td><input class="inp mini" data-np="${i}" data-f="um" value="${esc(x.um)}"></td><td><input class="inp mini" data-np="${i}" data-f="q" value="${fmt(x.q, 3)}" inputmode="decimal"></td><td><input class="inp mini" data-np="${i}" data-f="pu" value="${fmt(x.pu, 2)}" inputmode="decimal"></td><td class="num">${eur((x.q || 0) * (x.pu || 0))}</td></tr>`).join("")}</tbody></table></div>
+    <div class="row">${F("cmeNpSg", "Spese generali %", fmt(a.sg), 'inputmode="decimal"')}${F("cmeNpUt", "Utile d'impresa %", fmt(a.ut), 'inputmode="decimal"')}</div>
+    <p class="note">Costo ${eur(ap.costo)} + spese generali ${eur(ap.sg)} + utile ${eur(ap.ut)} = <b>${eur(ap.prezzo)} €</b> · manodopera ${fmt(ap.moPct, 1)} %</p>
+    <div class="btns"><button class="btn" id="cmeNpRow">Aggiungi componente</button><button class="btn primary" id="cmeNpOk" ${a.des.trim() && ap.prezzo > 0 ? "" : "disabled"}>Crea il nuovo prezzo</button><button class="btn" id="cmeNpNo">Annulla</button></div></div>`;
+}
+
+/* --- eventi --- */
+function cmeSearch(){ const q = $("#cmeQ")?.value || ""; CMS.q = q; const a = assistente(CMS.ix, q, {limit:10}); CMS.hits = a.hits; CMS.qty = a.quantita; renderList(); $("#cmeQ")?.focus(); }
+function cmeMeta(){ const c = cmeP(); if (CMS.pz && (!c.prezzario || !c.voci.length)) c.prezzario = {nome:CMS.pz.nome, edizione:CMS.pz.edizione, demo:!!CMS.pz.demo}; }
+const cmeVoce = id => cmeP().voci.find(v => v.id === id);
+$("#panel-list").addEventListener("keydown", e => { if (e.target.id === "cmeQ" && e.key === "Enter"){ e.preventDefault(); cmeSearch(); } });
+$("#panel-list").addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b || !b.closest("#cmeBox")) return;
+  const c = cmeP(), d = b.dataset;
+  if (b.id === "cmeLoad") return $("#fPrez").click();
+  if (b.id === "cmeFind") return cmeSearch();
+  if (b.id === "cmeProps"){ cmeCompute(); return renderList(); }
+  if (b.id === "cmePropsClose"){ CMS.props = null; return renderList(); }
+  if (b.id === "cmeLink"){
+    const scelte = [];
+    for (const p of CMS.props) if (p.pick >= 0 && p.ps[p.pick]){ const voce = p.ps[p.pick].v; scelte.push({row:p.r, voce, coeff:cmeCoeff(p.r, voce)}); }
+    cmeMeta(); const r = collegaModello(c, scelte);
+    for (const s of scelte){ const v = c.voci.find(x => x.codice === s.voce.codice && !x.np), l = v?.link.find(x => x.key === s.row.key); if (l) l.coeff = s.coeff; }
+    CMS.props = null; CMS.msg = `Collegate ${r.link} quantità del modello (${r.nuove} voci nuove).`; return commit();
+  }
+  if (d.cmeAdd != null){ const h = CMS.hits?.[+d.cmeAdd]; if (!h) return; cmeMeta(); const v = voceDaPrezzario(c, h.v);
+    if (CMS.qty && CMS.qty.um === v.um) v.misure.push({des:"dalla descrizione", n:null, a:CMS.qty.q, b:null, h:null});
+    CMS.open.add(v.id); CMS.msg = `Aggiunta ${v.codice}.`; return commit(); }
+  if (d.cmeOpen){ CMS.open.has(d.cmeOpen) ? CMS.open.delete(d.cmeOpen) : CMS.open.add(d.cmeOpen); return renderList(); }
+  const host = (() => { let t = b.closest("tr"); while (t && !t.dataset.vid) t = t.previousElementSibling; return t ? cmeVoce(t.dataset.vid) : null; })();
+  if (d.cmeMadd){ cmeVoce(d.cmeMadd)?.misure.push({des:"", n:null, a:null, b:null, h:null}); return commit(); }
+  if (d.cmeVdel){ c.voci = c.voci.filter(v => v.id !== d.cmeVdel); CMS.open.delete(d.cmeVdel); return commit(); }
+  if (d.cmeMdel != null && host){ host.misure.splice(+d.cmeMdel, 1); return commit(); }
+  if (d.cmeLdel != null && host){ host.link.splice(+d.cmeLdel, 1); return commit(); }
+  if (b.id === "cmeUpd"){ if (!confirm(`Aggiornare prezzi e descrizioni delle voci a «${CMS.pz.nome} ${CMS.pz.edizione}»? I nuovi prezzi (NP) restano come sono.`)) return;
+    const diff = aggiornaEdizione(c, CMS.pz); CMS.msg = diff.length ? `Aggiornate: ${diff.filter(x => x.dopo != null).length} voci cambiate${diff.some(x => x.stato === "assente") ? `, ${diff.filter(x => x.stato === "assente").length} non presenti nel nuovo prezzario (prezzo lasciato com'era): ${diff.filter(x => x.stato === "assente").map(x => x.codice).join(", ")}` : ""}.` : "Nessun prezzo cambiato."; return commit(); }
+  if (b.id === "cmeNp"){ CMS.np = {des:"", um:"m²", sg:15, ut:10, righe:[{tipo:"mat", des:"", um:"", q:1, pu:0}, {tipo:"mo", des:"Operaio qualificato", um:"h", q:0, pu:0}]}; return renderList(); }
+  if (b.id === "cmeNpRow"){ CMS.np.righe.push({tipo:"mat", des:"", um:"", q:1, pu:0}); return renderList(); }
+  if (b.id === "cmeNpNo"){ CMS.np = null; return renderList(); }
+  if (b.id === "cmeNpOk"){ const v = nuovoPrezzo(c, CMS.np); CMS.np = null; CMS.open.add(v.id); CMS.msg = `Creato ${v.codice}: ${eur(v.prezzo)} €/${v.um}.`; return commit(); }
+  if (["cmeXlsx", "cmeXpwe", "cmeCsv"].includes(b.id)){
+    const qm = cmeModel(), lab = x => x.voce, base = slug() + "-computo-estimativo";
+    if (b.id === "cmeXpwe") return saveFile(base + ".xpwe", toXPWE(c, qm, {titolo:P.name || "Computo", voceModello:lab}));
+    const rows = tabella(c, qm, lab);
+    if (b.id === "cmeCsv") return saveFile(base + ".csv", toCSV(rows));
+    return saveFile(base + ".xlsx", new Blob([toXLSX(rows, fflate.zipSync, fflate.strToU8)], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  }
+});
+$("#panel-list").addEventListener("change", e => {
+  const t = e.target; if (!t.closest("#cmeBox")) return;
+  const c = cmeP(), d = t.dataset, v = num(t.value);
+  if (t.id === "cmePz") return cmeSelect(t.value);
+  if (t.id === "cmeQ"){ CMS.q = t.value; return; }
+  if (t.id === "cmeSic"){ c.sic.pct = clamp(v ?? 0, 0, 20); return commit(); }
+  if (t.id === "cmeRib"){ c.ribasso = clamp(v ?? 0, 0, 80); return commit(); }
+  if (d.cmePr){ const x = cmeVoce(d.cmePr); if (x && v != null && v >= 0){ x.prezzo = Math.round(v * 100) / 100; return commit(); } return renderList(); }
+  if (d.cmePk != null){ const p = CMS.props[+d.cmePk]; p.pick = t.checked ? Math.max(0, +($(`[data-cme-ps="${d.cmePk}"]`)?.value || 0)) : -1; return; }
+  if (d.cmePs != null){ const p = CMS.props[+d.cmePs]; p.pick = +t.value; const ck = $(`[data-cme-pk="${d.cmePs}"]`); if (ck) ck.checked = true; return renderList(); }
+  let tr = t.closest("tr"); while (tr && !tr.dataset.vid) tr = tr.previousElementSibling; const host = tr ? cmeVoce(tr.dataset.vid) : null;
+  if (d.cmeM != null && host){ const m = host.misure[+d.cmeM]; if (!m) return; if (d.f === "des") m.des = t.value.slice(0, 200); else m[d.f] = t.value.trim() === "" ? null : v; return commit(); }
+  if (d.cmeC != null && host){ const l = host.link[+d.cmeC]; if (l && v != null) l.coeff = v; return commit(); }
+  if (d.np != null){ const r = CMS.np.righe[+d.np]; if (d.f === "q" || d.f === "pu") r[d.f] = v ?? 0; else r[d.f] = t.value; return renderList(); }
+  if (t.id === "cmeNpDes"){ CMS.np.des = t.value; return renderList(); }
+  if (t.id === "cmeNpUm"){ CMS.np.um = t.value; return; }
+  if (t.id === "cmeNpSg"){ CMS.np.sg = clamp(v ?? 15, 0, 30); return renderList(); }
+  if (t.id === "cmeNpUt"){ CMS.np.ut = clamp(v ?? 10, 0, 30); return renderList(); }
+});
+$("#fPrez").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) cmeLoadFile(f); });
+// all'avvio: l'ultimo prezzario scelto
+(async () => { await cmeListSaved(); let id = null; try { id = localStorage.getItem("pl-prezzario"); } catch(_){} if (id) await cmeSelect(id).catch(() => {}); else if (CMS.saved.length) renderList(); })();
+
 /* ---- 09-init.js ---- */
 /* ============================================================
    Progetto di esempio, migrazione, avvio
@@ -8181,6 +8809,7 @@ function sanitizeProject(p){
   if (p.sun) p.sun = {az:N(p.sun.az, 245), el:N(p.sun.el, 36)};
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
+  if (p.cme) p.cme = cmeClean(p.cme);   // computo metrico estimativo (shared/cme.js)
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";

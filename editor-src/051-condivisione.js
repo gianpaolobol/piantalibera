@@ -26,7 +26,7 @@ async function shareFetch(path, init = {}){
   if (!r.ok) throw new Error(d?.error?.message || `il server ha risposto ${r.status}`); return d;
 }
 /* progetto da condividere: senza prezzi, senza file dei modelli importati, senza dati di condivisione */
-function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
+function sharePayload(){ const d = projectData(); delete d.prices; delete d.cme; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
 async function mountShareTs(box){
   const key = SH.cfg?.site_key || backendCfg.data?.turnstile_site_key; if (!box) return;
   if (!key){ box.textContent = "Verifica anti-bot richiesta ma chiave non disponibile: apri la scheda Render AI e riprova."; return; }
@@ -183,7 +183,7 @@ document.addEventListener("keydown", e => { if (!S.viewer || e.target.closest("i
 
 /* ---------- proposta del cliente: il progettista la apre nel proprio progetto ---------- */
 function applyProposal(pr, what){
-  const keep = {pid:P.pid, name:P.name, share:P.share, ...(P.prices ? {prices:P.prices} : {})}, imports = P.objects.filter(o => o.kind === "import");
+  const keep = {pid:P.pid, name:P.name, share:P.share, ...(P.prices ? {prices:P.prices} : {}), ...(P.cme ? {cme:P.cme} : {})}, imports = P.objects.filter(o => o.kind === "import");
   const np = migrate(JSON.parse(JSON.stringify(pr.project))); Object.assign(np, keep);
   for (const o of imports) if (!np.objects.some(x => x.id === o.id)) np.objects.push(o);   // i modelli importati non viaggiano con il link
   P = np; if (!level(S.level)) S.level = P.levels[0].id; setSel([]); $("#projName").value = P.name; commit(); renderLevels();

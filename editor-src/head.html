@@ -220,6 +220,9 @@ body.walking .walkpad{display:grid}@media (pointer:fine){body.walking .walkpad{d
 .olist{width:100%;border-collapse:collapse;font-size:12px}.olist th{position:sticky;top:0;background:var(--panel);text-align:left;padding:4px 6px;font:600 10.5px var(--f-data);color:var(--muted);border-bottom:1px solid var(--line)}
 .olist th button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;padding:0}.olist td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.olist td.num{font-family:var(--f-data);text-align:right}
 .olist tr[data-oid],.olist tr[data-rid]{cursor:pointer}.olist tr.on td{background:var(--accent-soft)}.olist tr.off td{opacity:.5}.olist tr.tot td{font-weight:600}
+/* computo metrico estimativo (079-cme.js) */
+#cmeBox .olist td{white-space:normal;vertical-align:top}#cmeBox .olist td .note{display:inline-block;max-width:34ch}#cmeBox .inp.mini{width:6.5em;min-height:28px;padding:2px 6px}#cmeBox .inp.price{width:6em}#cmeBox .cmeMis{display:flex;flex-wrap:wrap;gap:4px}#cmeBox .cmeMis .inp:first-child{flex:1 1 12em}
+#cmeBox tr.sub td{background:var(--bg,transparent);border-bottom-style:dashed}#cmeBox .warn{color:var(--warn)}#cmeBox .cmeQuadro td:first-child{white-space:normal}
 .olist .ic{border:0;background:none;cursor:pointer;color:var(--muted);font-size:12px;padding:0 4px}.olist .ic[aria-pressed="true"]{color:var(--ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .camsel{width:auto;padding:4px 6px;font-size:12px}.cam .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
@@ -412,6 +415,7 @@ body:not(.compact) .statusbar .sb-left#hud2d span{background:color-mix(in srgb, 
   <div id="toast" role="status" aria-live="polite"></div>
   <input type="file" id="fPlan" accept=".dxf,.dwg,.pdf,.png,.jpg,.jpeg,.webp" hidden>
   <input type="file" id="fA3" accept=".dxf,.dwg" multiple hidden>
+  <input type="file" id="fPrez" accept=".xlsx,.xlsm,.ods,.xml,.csv,.txt,.xpwe,.pwe,.xls" hidden>
   <input type="file" id="fF3" accept="image/*" hidden>
   <input type="file" id="fF3c" accept="image/*" capture="environment" hidden>
   <input type="file" id="fModel" accept=".dae,.zip,.glb,.gltf,.bin,.obj,.mtl,.fbx,.3ds,.stl,.png,.jpg,.jpeg,.tga,.bmp,.webp" multiple hidden>
