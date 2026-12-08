@@ -159,3 +159,26 @@ test("fascicolo dell'immobile: dati, voce a mano, voce automatica, fuori dal lin
   const dl = page.waitForEvent("download"); await page.locator("#fzTxtExp").click(); expect((await dl).suggestedFilename()).toMatch(/fascicolo\.txt$/);
   expect(errors).toEqual([]);
 });
+
+test("fascicolo: documenti, RTI letta, APE da APE Italia, stato dell'immobile", async ({ page }) => {
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/"); await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="export"]');
+  const rti = "RELAZIONE TECNICA INTEGRATA (prova)\n- Licenza edilizia n. 1234 del 12/05/1962;\n- Certificato di abitabilità n. 88 del 03/02/1964;\n- SCIA n. 77/2019 del 14/03/2019 per frazionamento.";
+  let fc = page.waitForEvent("filechooser"); await page.locator("#fzRti").click();
+  await (await fc).setFiles({ name: "rti.txt", mimeType: "text/plain", buffer: Buffer.from(rti) });
+  await expect(page.locator(".fzStato")).toContainText("verificare se serve aggiornarla");
+  await page.locator("#fzDocNuovo summary").click();
+  await page.selectOption("#fzDTipo", "diri"); await expect(page.locator('#fzDocNuovo [data-fzk="diri"]')).toBeVisible();
+  await page.locator("#fzDData").fill("2019-10-02"); await page.selectOption("#fzDImp", "gas"); await page.locator("#fzDDImp").fill("2010-05-01");
+  await page.locator("#fzDAdd").click();
+  await expect(page.locator(".fzStato")).toContainText("27/03/2008");
+  fc = page.waitForEvent("filechooser"); await page.locator("#fzApe").click();
+  await (await fc).setFiles({ name: "ape.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({schema:"ape-italia/certificate", version:"1", regionalId:"ER-TEST-1", energyClass:"C", depositedAt:"2025-01-10T10:00:00Z", validUntil:"2035-01-10"})) });
+  await expect(page.locator(".fzStato")).toContainText("APE classe C valido fino al 10/01/2035");
+  const r = await page.evaluate(() => ({ n:P.fascicolo.documenti.length, ver:P.fascicolo.documenti.filter(d => d.daVerificare).length, share:"fascicolo" in sharePayload() }));
+  expect(r).toEqual({ n:5, ver:3, share:false });
+  await page.locator("[data-fzok]").first().click();
+  expect(await page.evaluate(() => P.fascicolo.documenti.filter(d => d.daVerificare).length)).toBe(2);
+  expect(errors).toEqual([]);
+});

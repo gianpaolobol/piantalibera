@@ -164,3 +164,42 @@ Sono elencate nel quesito. Quelle che decidono lo schema:
 - Per quanto tempo si conservano eventi, allegati e registro?
 - La piattaforma è titolare o contitolare del trattamento, insieme al proprietario?
 - Il modello ridisegnato può entrare nel fascicolo condiviso?
+
+---
+
+# [Claude] Documenti e stato dell'immobile — fascicolo v2 (2026-12-08)
+
+Implementato nel progetto locale (fase F1).
+
+**Modulo e documenti gestiti.** Il codice è in `shared/fascicolo.js` (`documenti`, `fascStato`, `fascPraticheDaTesto`, `fascDaApeItalia`). Tipi di documento:
+- pratiche edilizie precedenti: licenza, concessione, autorizzazione, condono, DIA, SCIA, sanatoria, PdC, CILA, CIL;
+- RTI;
+- agibilità: abitabilità, certificato di conformità edilizia e agibilità, SCA, SCEA;
+- DiCo e DiRi per ognuno dei 7 impianti del D.M. 37/2008;
+- APE, con classe e scadenza;
+- AQE;
+- variazioni catastali.
+
+**Stato calcolato.** Sono promemoria, non attestazioni:
+- **Agibilità:** presente, non risulta, oppure da verificare se dopo l'agibilità ci sono titoli edilizi che possono richiederne l'aggiornamento.
+- **APE:** valido, in scadenza (entro 180 giorni), scaduto, assente, oppure da verificare se ci sono lavori successivi. La scadenza vale 10 anni dal rilascio (D.Lgs. 192/2005, art. 6 c. 5), salvo data indicata.
+- **Impianti:** l'ultima DiCo o DiRi per tipo di impianto.
+
+**Avvisi:**
+- DiRi su un impianto realizzato dal 27/03/2008 in poi (la DiRi vale solo per impianti precedenti);
+- titolo dal 1/10/2015 seguito da agibilità senza AQE;
+- documenti ancora da verificare.
+
+**RTI esistente.** Si carica in PDF o testo; la lettura avviene nel dispositivo. Il software riconosce titoli, numeri o P.G. e date. Ogni documento letto è segnato «da verificare» finché il tecnico non preme «Verificato».
+
+**Contratto con APE Italia.** File JSON `{"schema":"ape-italia/certificate","version":"1","regionalId","energyClass","depositedAt","validUntil","sha256","region","certifier"}`. Sono gli stessi campi del certificato depositato nell'API di APE Italia (`certificate.controller.ts`). L'esportazione dal lato APE Italia è ancora da aggiungere.
+
+**Prove:**
+- `tests/fascicolo.test.mjs`: 5 prove, con una RTI di prova;
+- e2e «fascicolo: documenti, RTI letta, APE da APE Italia, stato dell'immobile».
+
+## Prossimo: redazione della RTI da Pianta Libera (proposta del 8/12)
+- **Bozza dal fascicolo.** La RTI si imposta con titoli, agibilità, impianti, APE e dati catastali, più il confronto tra stato legittimo e modello rilevato. Le difformità si segnalano, non si correggono.
+- **Fonte dei titoli: accesso agli atti.** Si usano i documenti ricevuti dal Comune e caricati dal tecnico. Un agente AI ne estrae i riferimenti, che restano «da verificare».
+- **Responsabilità.** La relazione la firma il tecnico. Il software prepara, non assevera.
+- **Copia della RTI nel fascicolo condiviso.** Rientra nella fase F3: va online solo dopo il parere legale. Restano anche gli altri vincoli: accesso per titolo, nessuna planimetria catastale, consenso del proprietario.
