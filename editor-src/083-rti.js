@@ -5,13 +5,18 @@
    Uscite: Word (.docx), PDF, DXF con i layer separati.
    ============================================================ */
 const RT = {legittimo:null, nomeLeg:"", conf:null};
-const rti = () => (P.rti = P.rti || {immobile:{}, catasto:{}, committente:{}, enti:{}, verifiche:{}, entro2024:true});
+const rti = () => (P.rti = P.rti || {immobile:{}, catasto:{}, committente:{}, enti:{}, verifiche:{}, interventi:""});
 const rtiTec = () => { try { return JSON.parse(localStorage.getItem("pl-tecnico") || "{}"); } catch(_){ return {}; } };
 function rtiPulisci(r){ if (!r || typeof r !== "object") return undefined; const o = {}, S = (v, n = 300) => String(v ?? "").slice(0, n);
   for (const k of ["sopralluogo", "accessoData", "elaboratiData", "elaboratiTitolo", "luogo", "data", "descrizione", "note", "inCorso", "agibAllegato", "legLevel"]) if (r[k] != null) o[k] = S(r[k], k === "descrizione" || k === "note" ? 4000 : 300);
   for (const g of ["immobile", "catasto", "committente", "enti"]) o[g] = Object.fromEntries(Object.entries(r[g] || {}).filter(([, v]) => typeof v === "string" || typeof v === "boolean" || v === null).map(([k, v]) => [S(k, 40), typeof v === "string" ? S(v, 400) : v]));
   o.verifiche = Object.fromEntries(Object.entries(r.verifiche || {}).filter(([k]) => RTI_VERIFICHE.some(([x]) => x === k)).map(([k, v]) => [k, typeof v === "string" ? S(v, 300) : !!v]));
-  o.entro2024 = r.entro2024 !== false; if (r.corrispondente === true || r.corrispondente === false) o.corrispondente = r.corrispondente; return o; }
+  // data degli interventi: solo se scelta esplicitamente (il vecchio entro2024 era una presunzione e non si migra)
+  o.interventi = r.interventi === "entro" || r.interventi === "dopo" ? r.interventi : "";
+  const su = +r.suAssentita; if (su > 0 && su <= 100000) o.suAssentita = su;
+  if (r.allinea && typeof r.allinea === "object"){ const a = {}; for (const k of ["rot", "dx", "dy"]){ const v = +r.allinea[k]; if (isFinite(v) && Math.abs(v) <= 1e5) a[k] = v; } if (Object.keys(a).length) o.allinea = a; }
+  if (r.corrispondente === true || r.corrispondente === false) o.corrispondente = r.corrispondente; return o; }
+const rtiEntro = () => ({entro:true, dopo:false})[rti().interventi] ?? null;
 /** Dati per rtiDocumento: progetto, fascicolo, tecnico, confronto. */
 function rtiDati(){
   const r = rti(), f = P.fascicolo || fascNuovo(), im = {...r.immobile}, fi = f.immobile;
@@ -54,11 +59,16 @@ function rtiHTML(){
       <div class="row"><div class="f"><label class="lbl" for="rtLegLev">Stato legittimo</label><select class="inp" id="rtLegLev"><option value="">${RT.legittimo ? esc(RT.nomeLeg) : "— scegli —"}</option>${P.levels.filter(l => l.id !== S.level).map(l => `<option value="${l.id}"${r.legLevel === l.id ? " selected" : ""}>piano «${esc(l.name)}»</option>`).join("")}</select></div>
         <div class="f"><span class="lbl">Rilievo</span><div class="note">piano corrente «${esc(level().name)}»</div></div></div>
       <div class="row">${inp("enti", "comune", "Accesso agli atti: Comune di", r.enti.comune || im.comune)}${inp("r", "accessoData", "Accesso eseguito il", r.accessoData, {type:"date"})}${inp("r", "elaboratiData", "Elaborati estratti il", r.elaboratiData, {type:"date"})}</div>
-      <label class="chk"><input type="checkbox" id="rtEntro"${r.entro2024 !== false ? " checked" : ""}> Interventi realizzati entro il 24/05/2024 (tolleranze dal 2% al 6% secondo la superficie utile)</label>
+      <div class="row"><div class="f"><label class="lbl" for="rtInterventi">Differenze realizzate</label><select class="inp" id="rtInterventi"><option value=""${!r.interventi ? " selected" : ""}>data non nota</option><option value="entro"${r.interventi === "entro" ? " selected" : ""}>entro il 24/05/2024 (comma 1-bis)</option><option value="dopo"${r.interventi === "dopo" ? " selected" : ""}>dopo il 24/05/2024 (2%)</option></select></div>
+        <div class="f"><label class="lbl" for="rtSu">Superficie utile assentita dal titolo (m²)</label><input class="inp" id="rtSu" type="number" min="0" step="0.01" value="${r.suAssentita ?? ""}" placeholder="dal titolo che ha abilitato la realizzazione"></div></div>
+      <p class="note">Comma 1-ter: conta la sola superficie assentita dal titolo che ha abilitato la realizzazione, senza frazionamenti successivi; non quella rilevata né la somma dei locali disegnati. Senza data o superficie la soglia resta indeterminata.</p>
+      <details><summary>Allineamento a mano (facoltativo)</summary><p class="note">Rotazione in gradi attorno all'origine dello stato legittimo e spostamento in metri; vuoto = automatico.</p>
+        <div class="row">${["rot", "dx", "dy"].map(k => `<div class="f"><label class="lbl" for="rtAl_${k}">${{rot:"Rotazione (°)", dx:"Spostamento X (m)", dy:"Spostamento Y (m)"}[k]}</label><input class="inp" id="rtAl_${k}" data-rtal="${k}" type="number" step="any" value="${r.allinea?.[k] ?? ""}"></div>`).join("")}</div></details>
       <div class="btns"><button class="btn" id="rtLegFile">Apri lo stato legittimo da un progetto (.json)</button><button class="btn primary" id="rtConfronta"${leg ? "" : " disabled"}>Confronta con il rilievo</button></div>
-      ${conf ? `<p class="note">Superficie utile rilevata ${fmt(conf.superficieUtile)} m² · tolleranza ${conf.tolleranzaPerc}% · ${conf.corrispondente ? "<b>corrispondente</b> (differenze entro le tolleranze)" : `<b>${conf.difformita.filter(x => !x.tolleranza).length} difformità da valutare</b>`}</p>
-        <ol class="fzVoci">${conf.difformita.map(x => `<li>${esc(x.titolo)} — ${x.tolleranza ? "entro tolleranza" : "da valutare"}</li>`).join("") || "<li>Nessuna differenza</li>"}</ol>` : ""}
-      ${tri("r", "corrispondente", "D. Corrispondenza agli elaborati (vuoto = dal confronto)", r.corrispondente, "è corrispondente", "non è corrispondente")}
+      ${conf ? `<p class="note">Esito: <b>${conf.esito}</b> · soglia numerica ${conf.soglia.perc != null ? conf.soglia.perc + "%" : `non determinata (${conf.soglia.min}–${conf.soglia.max}%)`} · ${conf.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${conf.difformita.filter(x => x.tolleranza === null).length} da valutare. Il confronto non attesta la corrispondenza: la sceglie il tecnico qui sotto.</p>
+        ${conf.avvisi.length ? `<ul class="fzStato">${conf.avvisi.map(a => `<li class="warn">${esc(a)}</li>`).join("")}</ul>` : ""}
+        <ol class="fzVoci">${conf.difformita.map((x, i) => `<li>${esc(rtiEtichetta(x, i))}</li>`).join("") || "<li>Nessuna differenza</li>"}</ol>` : ""}
+      ${tri("r", "corrispondente", "D. Corrispondenza agli elaborati (vuoto = non attestata)", r.corrispondente, "è corrispondente", "non è corrispondente")}
       <div class="f"><label class="lbl" for="rt_r_note">C. Altre note e osservazioni</label><textarea class="inp" id="rt_r_note" data-rt="r.note" rows="2" maxlength="4000">${esc(r.note || "")}</textarea></div></details>
     <details><summary>Nota: verifiche eseguite</summary><p class="note">Spunta le verifiche che hai eseguito; le altre restano escluse dalla relazione.</p>
       ${RTI_VERIFICHE.map(([k, n]) => `<label class="chk"><input type="checkbox" data-rtver="${k}"${r.verifiche[k] ? " checked" : ""}> ${esc(n)}</label>`).join("")}</details>
@@ -72,12 +82,14 @@ function rtiSet(path, val){ const [g, k] = path.split(".");
 $("#panel-export").addEventListener("change", e => { const t = e.target;
   if (t.dataset?.rt){ const v = t.dataset.tri ? (t.value === "" ? null : t.value === "1") : t.value.trim(); rtiSet(t.dataset.rt, v); if (t.dataset.tri && t.dataset.rt === "r.corrispondente") renderExport(); return; }
   if (t.dataset?.rtver){ rti().verifiche[t.dataset.rtver] = t.checked; commit(); return; }
-  if (t.id === "rtEntro"){ rti().entro2024 = t.checked; commit(); if (RT.conf) rtiConfronta(); return; }
+  if (t.id === "rtInterventi"){ rti().interventi = t.value; commit(); if (RT.conf) rtiConfronta(); else renderExport(); return; }
+  if (t.id === "rtSu"){ const v = +t.value; if (v > 0) rti().suAssentita = v; else delete rti().suAssentita; commit(); if (RT.conf) rtiConfronta(); return; }
+  if (t.dataset?.rtal){ const r = rti(), v = t.value === "" ? null : +t.value; r.allinea = r.allinea || {}; if (v == null || !isFinite(v)) delete r.allinea[t.dataset.rtal]; else r.allinea[t.dataset.rtal] = v; if (!Object.keys(r.allinea).length) delete r.allinea; commit(); if (RT.conf) rtiConfronta(); return; }
   if (t.id === "rtLegLev"){ rti().legLevel = t.value || undefined; RT.conf = null; commit(); renderExport(); }
 });
 function rtiConfronta(){ const leg = rtiLegittimo(); if (!leg){ toast("Scegli lo stato legittimo", true); return; }
-  RT.conf = rtiConfronto(leg.stato, rtiStato(P, S.level), {entro24maggio2024:rti().entro2024 !== false}); renderExport();
-  toast(RT.conf.corrispondente ? "Rilievo corrispondente agli elaborati (entro le tolleranze)" : `${RT.conf.difformita.filter(x => !x.tolleranza).length} difformità da valutare`); }
+  const r = rti(); RT.conf = rtiConfronto(leg.stato, rtiStato(P, S.level), {entro24maggio2024:rtiEntro(), superficieAssentita:r.suAssentita, ...(r.allinea ? {allinea:r.allinea} : {})}); renderExport();
+  const c = RT.conf; toast(c.esito === "indeterminato" ? "Confronto indeterminato: vedi gli avvisi" : `${c.difformita.length} differenze: ${c.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${c.difformita.filter(x => x.tolleranza === null).length} da valutare`, c.esito === "indeterminato"); }
 $("#panel-export").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || !b.id?.startsWith("rt")) return;
   if (b.id === "rtConfronta") rtiConfronta();
   if (b.id === "rtLegFile"){ const file = await fzScegli(".json,application/json"); if (!file) return;
@@ -91,4 +103,4 @@ $("#panel-export").addEventListener("click", async e => { const b = e.target.clo
   if (b.id === "rtPdf"){ await saveFile(base + ".pdf", new Blob([pagesPDF(rtiPagine(B(), RT.conf), "Relazione tecnica integrata")], {type:"application/pdf"})); rtiTraccia("PDF"); }
   if (b.id === "rtDxf" && RT.conf) await saveFile(base + "-confronto.dxf", rtiDXF(RT.conf, "Confronto stato legittimo / rilievo — " + (P.name || "")));
 });
-function rtiTraccia(fmt){ fascAuto("pratica", `Bozza di relazione tecnica integrata (${fmt})${RT.conf ? `: ${RT.conf.difformita.filter(x => !x.tolleranza).length} difformità da valutare` : ""}`, "", "Architetto"); }
+function rtiTraccia(fmt){ fascAuto("pratica", `Bozza di relazione tecnica integrata (${fmt})${RT.conf ? `: ${RT.conf.difformita.filter(x => x.tolleranza !== true).length} difformità da valutare` : ""}`, "", "Architetto"); }

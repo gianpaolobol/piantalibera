@@ -199,15 +199,35 @@ test("RTI: confronto stato legittimo / rilievo e bozza in Word, PDF e DXF a laye
   await page.click('[data-tab="export"]');
   await page.locator("#rtiBox summary", {hasText:"B. Titoli e confronto"}).click();
   await page.selectOption("#rtLegLev", "LEG");
+  // senza data e superficie assentita la soglia resta indeterminata; poi si indicano
   await page.locator("#rtConfronta").click();
   await expect(page.locator("#rtiBox")).toContainText("Muro del titolo non presente nel rilievo");
+  await expect(page.locator("#rtiBox")).toContainText("non determinata (2–6%)");
+  await page.selectOption("#rtInterventi", "entro"); await page.fill("#rtSu", "102"); await page.locator("#rtSu").dispatchEvent("change");
+  await expect(page.locator("#rtiBox")).toContainText("soglia numerica 4%");
+  // la corrispondenza non è dedotta dal confronto
+  let testo = await page.evaluate(() => rtiTesto(rtiDocumento(rtiDati())));
+  expect(testo).toContain("NON ATTESTATA"); expect(testo).toContain("è corrispondente / non è corrispondente");
+  await page.selectOption("#rt_r_corrispondente", "0");
   let dl = page.waitForEvent("download"); await page.locator("#rtDocx").click(); let f = await dl; expect(f.suggestedFilename()).toMatch(/RTI\.docx$/);
-  const docx = (await import("node:fs")).readFileSync(await f.path()); expect(docx.subarray(0, 2).toString()).toBe("PK");
+  const fs = await import("node:fs"), docx = fs.readFileSync(await f.path()); expect(docx.subarray(0, 2).toString()).toBe("PK");
+  // apertura reale del Word: pacchetto zip decompresso e XML ben formato, con le stesse etichette del confronto
+  const w = await page.evaluate(b64 => { const z = fflate.unzipSync(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), parts = Object.keys(z).sort();
+    const xml = fflate.strFromU8(z["word/document.xml"]), bad = parts.filter(k => k.endsWith(".xml") || k.endsWith(".rels")).filter(k => new DOMParser().parseFromString(fflate.strFromU8(z[k]), "application/xml").querySelector("parsererror"));
+    const doc = new DOMParser().parseFromString(xml, "application/xml"), txt = [...doc.getElementsByTagName("w:t")].map(t => t.textContent).join("\n");
+    return {parts, bad, txt, etich:RT.conf.difformita.map(rtiEtichetta), etichDxf:RT.conf.difformita.map((d, i) => rtiDxfTesto(rtiEtichetta(d, i)))}; }, docx.toString("base64"));
+  expect(w.bad).toEqual([]); expect(w.parts).toContain("word/document.xml"); expect(w.txt).toContain("sopralluogo non è corrispondente"); expect(w.txt).not.toContain("NON ATTESTATA");
+  for (const e of w.etich) expect(w.txt).toContain(e);
   dl = page.waitForEvent("download"); await page.locator("#rtPdf").click(); f = await dl;
-  expect((await import("node:fs")).readFileSync(await f.path()).subarray(0, 5).toString()).toBe("%PDF-");
+  const pdf = fs.readFileSync(await f.path()); expect(pdf.subarray(0, 5).toString()).toBe("%PDF-"); expect(pdf.subarray(-8).toString()).toContain("%%EOF");
+  const pdfs = pdf.toString("latin1"), m = /startxref\s+(\d+)/.exec(pdfs); expect(m).not.toBeNull(); expect(pdfs.slice(+m[1], +m[1] + 4)).toBe("xref");
+  expect((pdfs.match(/\/Type\s*\/Page\b/g) || []).length).toBeGreaterThanOrEqual(3);
   dl = page.waitForEvent("download"); await page.locator("#rtDxf").click(); f = await dl;
-  const dxf = (await import("node:fs")).readFileSync(await f.path(), "utf8"); for (const l of ["LEGITTIMO_MURI", "RILIEVO_MURI", "DIFF_DEMOLITO"]) expect(dxf).toContain(l);
-  const r = await page.evaluate(() => ({ share:"rti" in sharePayload(), voce:P.fascicolo.voci.some(v => v.titolo.startsWith("Bozza di relazione tecnica integrata")), testo:rtiTesto(rtiDocumento(rtiDati())) }));
-  expect(r.share).toBe(false); expect(r.voce).toBe(true); expect(r.testo).toContain("Licenza edilizia: n. 1234"); expect(r.testo).toContain("non è corrispondente");
+  const dxf = fs.readFileSync(await f.path(), "utf8"); for (const l of ["LEGITTIMO_MURI", "RILIEVO_MURI", "DIFF_DEMOLITO"]) expect(dxf).toContain(l);
+  for (const e of w.etichDxf) expect(dxf).toContain("\n1\n" + e + "\n");
+  const r = await page.evaluate(() => ({ share:"rti" in sharePayload(), voce:P.fascicolo.voci.some(v => v.titolo.startsWith("Bozza di relazione tecnica integrata")), testo:rtiTesto(rtiDocumento(rtiDati())), rti:JSON.parse(JSON.stringify(rtiPulisci(P.rti))) }));
+  expect(r.share).toBe(false); expect(r.voce).toBe(true); expect(r.testo).toContain("Licenza edilizia: n. 1234"); expect(r.testo).toContain("sopralluogo non è corrispondente");
+  expect(r.rti.interventi).toBe("entro"); expect(r.rti.suAssentita).toBe(102); expect(r.rti.corrispondente).toBe(false);
+  expect(await page.evaluate(() => rtiPulisci({entro2024:true}).interventi)).toBe("");
   expect(errors).toEqual([]);
 });

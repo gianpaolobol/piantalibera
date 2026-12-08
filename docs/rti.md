@@ -36,28 +36,39 @@ Il protocollo d'intesa è del 12/7/2017. Lo schema è pubblicato da [Collegio Ge
 - Stato legittimo: un piano del progetto con gli elaborati del titolo (importati da DXF, DWG o PDF), oppure un progetto `.json`.
 - Rilievo: il piano corrente.
 
-**Allineamento.** Se i due disegni coincidono già, si confrontano così come sono. Altrimenti si allineano i centri del riquadro dei muri e si prova a ruotare di 0/90/180/270°.
+**Allineamento** (revisione RV-01, 8/12/2026).
+- Con **punti omologhi** (almeno 2 coppie stato legittimo → rilievo): rototraslazione ai minimi quadrati, con lo scarto di ogni punto.
+- **Dato a mano** o ripreso da un altro piano della stessa tavola: rotazione in gradi qualsiasi (anche 45°, seno e coseno non arrotondati) e spostamento.
+- **Automatico:** se i disegni coincidono si confrontano così; altrimenti centri del riquadro dei muri e rotazioni a 0/90/180/270°. Se due soluzioni si equivalgono (piante simmetriche) l'allineamento è **ambiguo** e l'esito resta indeterminato.
 
 **Cosa trova.**
-- Locali, per sovrapposizione: superficie diversa, locali accorpati o divisi, nuovi o assenti.
-- Muri demoliti o nuovi.
-- Aperture chiuse, nuove o di larghezza diversa.
+- Locali, con l'area esatta di sovrapposizione dei poligoni (anche concavi): superficie diversa, accorpati o divisi, nuovi o assenti.
+- Muri per copertura lungo l'asse: tolti, nuovi, accorciati o allungati (anche di pochi centimetri), spessore diverso. Una parete divisa in più tratti, o con gli estremi disegnati al filo invece che all'asse, non è una differenza.
+- Aperture abbinate per vicinanza (entro 1 m): porta trasformata in finestra e viceversa, spostamento di almeno 3 cm, larghezza diversa; chiuse o nuove.
 
-**Tolleranze costruttive (art. 34-bis D.P.R. 380/2001, dopo il D.L. 69/2024).** Per gli interventi successivi al 24/5/2024 vale il 2%. Per quelli realizzati entro quella data dipende dalla superficie utile:
+**Geometrie non valide.** Coordinate non numeriche, muri di lunghezza nulla, locali con contorno che si incrocia: esclusi con un avviso. Se uno dei due stati resta senza muri né locali, l'esito è **indeterminato** e non si elencano differenze.
 
-| Superficie utile | Tolleranza |
+**Soglia numerica (art. 34-bis D.P.R. 380/2001, testo dopo il D.L. 69/2024 conv. L. 105/2024).** Comma 1: 2% delle misure del titolo. Comma 1-bis, interventi realizzati entro il 24/05/2024:
+
+| Superficie utile assentita | Soglia |
 | --- | --- |
-| meno di 60 m² | 6% |
+| inferiore a 60 m² | 6% |
 | da 60 a meno di 100 m² | 5% |
-| da 100 a meno di 300 m² | 4% |
-| da 300 a 500 m² | 3% |
-| oltre 500 m² | 2% |
+| da 100 a 300 m² | 4% |
+| da 300 a 500 m² (500 compreso) | 3% |
+| superiore a 500 m² | 2% |
 
-Si applicano solo alle misure: superfici dei locali e larghezze delle aperture. Muri, aperture e locali nuovi o tolti sono sempre «da valutare».
+- 300 m² è in entrambe le fasce «tra 300 e 500» e «tra 100 e 300»: si applica la più restrittiva (3%) e la nota lo segnala.
+- **Superficie:** quella assentita dal titolo che ha abilitato la realizzazione, senza frazionamenti successivi (comma 1-ter). La inserisce il tecnico; non è mai la superficie rilevata né la somma dei locali disegnati. Esempio: 102 m² assentiti, 97,41 rilevati → −4,5%, oltre la soglia del 4%.
+- **Data:** se non è indicato se gli interventi sono anteriori o successivi al 24/05/2024, non si presume nulla: la soglia resta un intervallo (2–6% o 2% fino alla percentuale della superficie). Entro il 2% una misura è comunque entro soglia; oltre il massimo possibile è oltre; nel mezzo è «da valutare dal tecnico».
+- **Soglia, non applicabilità.** Il programma calcola solo la soglia numerica. Se le tolleranze si applichino (immobili tutelati, tolleranze esecutive dei commi 2 e 2-bis, disciplina regionale: in Emilia-Romagna art. 19-bis L.R. 23/2004 come modificato dalla L.R. 5/2025) lo valuta il tecnico; la relazione lo scrive.
+- Muri, aperture e locali nuovi o tolti, e le porte trasformate in finestre, sono sempre oltre soglia; gli spostamenti di aperture sono «da valutare».
+
+**Attestazione.** La corrispondenza agli elaborati (sezione D) non si ricava mai dal confronto: resta il modulo da compilare, con l'avviso «non attestata», finché il tecnico non sceglie «è corrispondente» o «non è corrispondente».
 
 ## Uscite
 - **Word (`.docx`):** stili Titolo, Titolo 1 e Titolo 2; si apre in Word e LibreOffice, verificato con LibreOffice e python-docx.
-- **PDF A4:** con la tavola del confronto in A4 orizzontale e le difformità numerate D1, D2…
+- **PDF A4:** con la tavola del confronto in A4 orizzontale e le difformità numerate D1, D2…; con molte differenze la legenda continua in altre tavole. Numeri ed etichette sono gli stessi in Word, PDF e DXF.
 - **DXF R12 con layer separati:** si apre in AutoCAD e si salva in DWG. Il DWG diretto non si genera: è un formato chiuso. Layer:
   - LEGITTIMO_MURI, LEGITTIMO_APERTURE;
   - RILIEVO_MURI, RILIEVO_APERTURE, RILIEVO_LOCALI, RILIEVO_TESTI;
