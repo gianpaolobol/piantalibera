@@ -75,3 +75,11 @@ Scheda Esporta → «Arredo automatico» (`shared/arredo-auto.js`, funzione pura
   - `tests/arredo-auto.test.mjs`: dentro il locale, porta libera, armadio non davanti alla finestra, 6 sedie col tavolo girato, ripiego degli stili;
   - e2e in `catasto.spec.mjs`: dalla scheda sintetica all'arredo, alla rimozione, all'annulla;
   - villetta di prova: 22–25 pezzi nei 4 stili, nessuna nota.
+
+### Spaccato come nelle planimetrie 3D per le agenzie [Claude, 2026-12-08]
+
+Su indicazione di Gian, dopo il confronto con i servizi del settore (RoomSketcher, Cedreo):
+- **Taglio dei muri.** Predefinito a 1,90 m, così le finestre si leggono intere. In alternativa 1,30 m o il muro intero senza soffitto. Le campiture seguono il taglio scelto. Il taglio a 1,20 m della vista 3D normale non cambia (`S.cutH`).
+- **Vista.** Prospettiva leggera con campo visivo di 15°, inclinazione predefinita 55° (oppure 40° o 70°). L'assonometria parallela resta come opzione: dà l'effetto «deformato», perché le parti lontane sembrano più grandi.
+- **Luce dello scatto.** Diffusa e uniforme: niente chiazze di sole, lampade spente. Una luce dall'alto, morbida, lascia solo l'ombra sotto gli arredi; si aggiunge la luce del cielo. Al termine la luce del progetto torna com'era.
+- **Cosa resta fuori.** Il verde e le persone non entrano nello scatto.
