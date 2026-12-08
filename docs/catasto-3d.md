@@ -128,3 +128,11 @@ Scelta: migliorare i modelli di Pianta Libera (02-lib.js), dove si vedono nello 
 - Stili contemporaneo e minimal: sedia in legno ritinta (struttura nera, seduta scura o bianca) al posto della sedia a scocca, che dall'alto sembrava una palla.
 - Spaccato predefinito come scelto da Gian: teste dei muri bianche, sfondo azzurro chiaro.
 - Le anteprime della libreria (`assets/anteprime`) vanno rigenerate con `scripts/build-thumbs.mjs`.
+
+### Modelli realistici: selezione e ottimizzazione [Claude, 2026-12-08]
+
+Analisi delle tre fonti indicate da Gian. Si usano solo modelli gratuiti anche per uso commerciale.
+- **KayKit** (CC0): stile cartone animato, scartato per le agenzie.
+- **Khronos** (CC0 / CC-BY 4.0): presi il divano in pelle e legno (SheenWoodLeatherSofa, CC-BY, da 10,1 a 2,3 MB) e il vaso di vetro con fiori (GlassVaseFlowers, CC0, da 1,8 MB a 0,5 MB). Ottimizzati anche i 4 modelli già inclusi: la cartella `assets/arredi` passa da circa 15 a 8 MB con 2 modelli in più.
+- **Poly Haven** (CC0: uso commerciale e ridistribuzione liberi, attribuzione non obbligatoria): 16 modelli moderni selezionati (divano, pouf, poltrone, tavolini, mobili bassi, librerie, cassettiera, sedia da pranzo, piante). Non raggiungibili dall'ambiente di Claude: si scaricano con `scripts/arredi-polyhaven.mjs`, lanciato a mano da un computer (API ufficiale, pochi file, uno alla volta), e compaiono nel catalogo da `assets/arredi/ph/indice.json` (`loadPhIndex`).
+- **Stile classico:** divano in pelle (ripiego: velluto, poi divano disegnato); sedie in noce con seduta blu al posto delle capitonné, troppo larghe per 6 al tavolo.

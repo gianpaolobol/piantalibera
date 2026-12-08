@@ -157,7 +157,7 @@ async function svgToPng(svg, w, h, k = 2){
 }
 
 /* ---------- arredo automatico per stile (shared/arredo-auto.js) ---------- */
-const ARR_REFS = ["divano3", "divano_ang", "velluto", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
+const ARR_REFS = ["divano3", "divano_ang", "velluto", "divano_pelle", "vaso_fiori", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
 /** Ingombri del catalogo; i pezzi da file si caricano prima (se non arrivano, l'arredo usa l'equivalente disegnato). */
 async function arrDims(stile){
   const ST = STILI_ARREDO[stile], dalFile = ARR_REFS.filter(r => LIBMAP[r]?.load && Object.values(ST).flat().includes(r));
@@ -182,7 +182,7 @@ async function arredaPiano(){
     if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
     P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
     const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
-    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:p.z || 0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
     if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
     if (res.pezzi.length){ n += res.pezzi.length; k++; }
     for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);

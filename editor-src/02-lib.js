@@ -266,6 +266,7 @@ const LIB = [
   {cat:"Soggiorno", ref:"divano3", nome:"Divano 3 posti", dim:"220×92", build:()=>furn("divano3")},
   {cat:"Soggiorno", ref:"divano_ang", nome:"Divano angolare", dim:"280×190", build:()=>furn("divano_ang")},
   {cat:"Soggiorno", ref:"velluto", nome:"Divano in velluto", dim:"218×100", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("GlamVelvetSofa.glb")},
+  {cat:"Soggiorno", ref:"divano_pelle", nome:"Divano in pelle e legno", dim:"273×92", real:true, credit:"Darmstadt Graphics Group · CC-BY 4.0", load:()=>loadKhronos("SheenWoodLeatherSofa.glb")},
   {cat:"Soggiorno", ref:"poltrona", nome:"Poltrona", dim:"86×84", build:()=>furn("poltrona")},
   {cat:"Soggiorno", ref:"poltroncina", nome:"Poltroncina imbottita", dim:"82×57", real:true, credit:"Wayfair · CC0", load:()=>loadKhronos("SheenChair.glb")},
   {cat:"Soggiorno", ref:"pouf", nome:"Pouf in pelle", dim:"Ø 54", build:()=>furn("pouf")},
@@ -280,6 +281,7 @@ const LIB = [
   {cat:"Pranzo", ref:"sedia", nome:"Sedia in legno", dim:"45×45", build:()=>furn("sedia")},
   {cat:"Pranzo", ref:"sedia_design", nome:"Sedia a scocca", dim:"47×52", build:()=>furn("sedia_design")},
   {cat:"Pranzo", ref:"sedia_capitonne", nome:"Sedia capitonné", dim:"68×52", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("ChairDamaskPurplegold.glb")},
+  {cat:"Pranzo", ref:"vaso_fiori", nome:"Vaso di vetro con fiori", dim:"Ø 20", real:true, credit:"Khronos (E. Chadwick, R. Cilliers) · CC0", load:()=>loadKhronos("GlassVaseFlowers.glb")},
   {cat:"Pranzo", ref:"madia", nome:"Madia", dim:"180×45", build:()=>furn("madia")},
   {cat:"Cucina", ref:"cucina", nome:"Cucina lineare 3 m", dim:"300×60", build:()=>furn("cucina")},
   {cat:"Cucina", ref:"isola", nome:"Isola con 3 sgabelli", dim:"210×100", build:()=>furn("isola")},
@@ -383,6 +385,16 @@ function objFootprint(o){
 }
 
 /* Libreria personale: assets/personale/indice.json entra nel catalogo interno */
+/* Arredi realistici Poly Haven (CC0), se presenti: assets/arredi/ph/indice.json, prodotto da scripts/arredi-polyhaven.mjs */
+async function loadPhIndex(){
+  let idx; try { idx = await fetchJSON(ASSET + "arredi/ph/indice.json", 6000); } catch(e){ return; }
+  if (!Array.isArray(idx)) return;
+  for (const it of idx){ if (!it.file) continue; const ref = "ph_" + slugify(it.file.replace(/^ph\//, "").replace(/\.glb$/, "")); if (LIBMAP[ref]) continue;
+    const entry = {cat:it.categoria || "Soggiorno", ref, nome:it.nome || ref, dim:"", real:true, credit:it.crediti || "Poly Haven · CC0", plan:it.categoria === "Verde" ? "tree" : undefined, load:() => loadKhronos(it.file)};
+    LIB.push(entry); LIBMAP[ref] = entry; }
+  LIB_CATS = [...new Set(LIB.map(x => x.cat))];
+  if (S.tool === "furn") renderInspector();
+}
 async function loadPersonalIndex(){
   let idx; try { idx = await fetchJSON(ASSET + "personale/indice.json", 6000); } catch(e){ return; }
   if (!Array.isArray(idx) || !idx.length) return;

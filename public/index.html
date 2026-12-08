@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TbyUsjVH+PmsiECj3ObHmdpAm5RLqx4U7TyJxgmDW04=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YdKDfA5qCU/Fa2zTHah7F50UrW+fQD3zJrA446gDATQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1089,6 +1089,7 @@ const LIB = [
   {cat:"Soggiorno", ref:"divano3", nome:"Divano 3 posti", dim:"220×92", build:()=>furn("divano3")},
   {cat:"Soggiorno", ref:"divano_ang", nome:"Divano angolare", dim:"280×190", build:()=>furn("divano_ang")},
   {cat:"Soggiorno", ref:"velluto", nome:"Divano in velluto", dim:"218×100", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("GlamVelvetSofa.glb")},
+  {cat:"Soggiorno", ref:"divano_pelle", nome:"Divano in pelle e legno", dim:"273×92", real:true, credit:"Darmstadt Graphics Group · CC-BY 4.0", load:()=>loadKhronos("SheenWoodLeatherSofa.glb")},
   {cat:"Soggiorno", ref:"poltrona", nome:"Poltrona", dim:"86×84", build:()=>furn("poltrona")},
   {cat:"Soggiorno", ref:"poltroncina", nome:"Poltroncina imbottita", dim:"82×57", real:true, credit:"Wayfair · CC0", load:()=>loadKhronos("SheenChair.glb")},
   {cat:"Soggiorno", ref:"pouf", nome:"Pouf in pelle", dim:"Ø 54", build:()=>furn("pouf")},
@@ -1103,6 +1104,7 @@ const LIB = [
   {cat:"Pranzo", ref:"sedia", nome:"Sedia in legno", dim:"45×45", build:()=>furn("sedia")},
   {cat:"Pranzo", ref:"sedia_design", nome:"Sedia a scocca", dim:"47×52", build:()=>furn("sedia_design")},
   {cat:"Pranzo", ref:"sedia_capitonne", nome:"Sedia capitonné", dim:"68×52", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("ChairDamaskPurplegold.glb")},
+  {cat:"Pranzo", ref:"vaso_fiori", nome:"Vaso di vetro con fiori", dim:"Ø 20", real:true, credit:"Khronos (E. Chadwick, R. Cilliers) · CC0", load:()=>loadKhronos("GlassVaseFlowers.glb")},
   {cat:"Pranzo", ref:"madia", nome:"Madia", dim:"180×45", build:()=>furn("madia")},
   {cat:"Cucina", ref:"cucina", nome:"Cucina lineare 3 m", dim:"300×60", build:()=>furn("cucina")},
   {cat:"Cucina", ref:"isola", nome:"Isola con 3 sgabelli", dim:"210×100", build:()=>furn("isola")},
@@ -1206,6 +1208,16 @@ function objFootprint(o){
 }
 
 /* Libreria personale: assets/personale/indice.json entra nel catalogo interno */
+/* Arredi realistici Poly Haven (CC0), se presenti: assets/arredi/ph/indice.json, prodotto da scripts/arredi-polyhaven.mjs */
+async function loadPhIndex(){
+  let idx; try { idx = await fetchJSON(ASSET + "arredi/ph/indice.json", 6000); } catch(e){ return; }
+  if (!Array.isArray(idx)) return;
+  for (const it of idx){ if (!it.file) continue; const ref = "ph_" + slugify(it.file.replace(/^ph\//, "").replace(/\.glb$/, "")); if (LIBMAP[ref]) continue;
+    const entry = {cat:it.categoria || "Soggiorno", ref, nome:it.nome || ref, dim:"", real:true, credit:it.crediti || "Poly Haven · CC0", plan:it.categoria === "Verde" ? "tree" : undefined, load:() => loadKhronos(it.file)};
+    LIB.push(entry); LIBMAP[ref] = entry; }
+  LIB_CATS = [...new Set(LIB.map(x => x.cat))];
+  if (S.tool === "furn") renderInspector();
+}
 async function loadPersonalIndex(){
   let idx; try { idx = await fetchJSON(ASSET + "personale/indice.json", 6000); } catch(e){ return; }
   if (!Array.isArray(idx) || !idx.length) return;
@@ -8573,9 +8585,9 @@ const STILI_ARREDO = {
   contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
     tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"tessuto_terracotta"}, divano_ang:{tessuto_beige:"tessuto_antracite", cuscino:"tessuto_terracotta"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"tessuto_antracite"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite", cuscino:"tessuto_terracotta"}}},
-  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+  classico:{nome:"Classico", divano:["divano_pelle", "velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
-    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
+    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, sedia:{legno_chiaro:"legno_scuro", tessuto_beige:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
   scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
     tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},   // cuscini senape (colore di base)
@@ -8584,7 +8596,7 @@ const STILI_ARREDO = {
     tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"lenzuola"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"lenzuola"}, letto2:{tessuto_beige:"tessuto_antracite", cuscino:"lenzuola"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
-const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
+const RIPIEGO = {divano_pelle:"velluto", vaso_fiori:null, velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
 const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"cucina", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
 
 /* ---------- geometria nel riferimento del locale ---------- */
@@ -8688,6 +8700,7 @@ function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     if (!best) return null;
     const {u, v, ruota, tw, td} = best, ax = ruota ? [0, 1] : [1, 0], nx = ruota ? [-1, 0] : [0, 1];
     metti(tr, [u, v], nx, [u - tw / 2, v - td / 2, u + tw / 2, v + td / 2], null);
+    if (ST.fiori && dims.vaso_fiori){ metti("vaso_fiori", [u, v], nx, null, null); pezzi[pezzi.length - 1].z = +((T.h || .76) - .01).toFixed(3); }   // fiori sul tavolo
     const posti = tondo ? [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([a, b]) => ({p:[u + a * (T.w / 2 + .2), v + b * (T.w / 2 + .2)], f:[-a, -b]}))
       : [-.6, 0, .6].filter(k => Math.abs(k) * 2 + S.w <= T.w + .1 || k === 0).flatMap(k => [1, -1].map(sg => ({p:[u + ax[0] * k + nx[0] * sg * (td / 2 + .18), v + ax[1] * k + nx[1] * sg * (td / 2 + .18)], f:[-nx[0] * sg, -nx[1] * sg]})));
     for (const q of posti){ const z = [q.p[0] - S.w / 2, q.p[1] - S.w / 2, q.p[0] + S.w / 2, q.p[1] + S.w / 2]; metti(sr, q.p, q.f, null, null); solidi.push(z); }
@@ -8912,7 +8925,7 @@ async function svgToPng(svg, w, h, k = 2){
 }
 
 /* ---------- arredo automatico per stile (shared/arredo-auto.js) ---------- */
-const ARR_REFS = ["divano3", "divano_ang", "velluto", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
+const ARR_REFS = ["divano3", "divano_ang", "velluto", "divano_pelle", "vaso_fiori", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
 /** Ingombri del catalogo; i pezzi da file si caricano prima (se non arrivano, l'arredo usa l'equivalente disegnato). */
 async function arrDims(stile){
   const ST = STILI_ARREDO[stile], dalFile = ARR_REFS.filter(r => LIBMAP[r]?.load && Object.values(ST).flat().includes(r));
@@ -8937,7 +8950,7 @@ async function arredaPiano(){
     if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
     P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
     const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
-    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:p.z || 0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
     if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
     if (res.pezzi.length){ n += res.pezzi.length; k++; }
     for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);
@@ -9164,7 +9177,7 @@ function init(){
   new MutationObserver(() => { readCanvasColors(); applySky(); }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
   if (document.fonts?.ready) document.fonts.ready.then(draw2D);
   capReady.then(() => { if (S.tab === "export") renderExport(); });
-  loadPersonalIndex();
+  loadPersonalIndex(); loadPhIndex();
   const shareId = new URLSearchParams(location.search).get("condividi");
   const editKey = (location.hash.match(/(?:^#|&)modifica=([a-f0-9]{48})/) || [])[1];
   if (shareId && editKey) enterGuest(shareId, editKey); else if (shareId) enterViewer(shareId);

@@ -12,9 +12,9 @@ export const STILI_ARREDO = {
   contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
     tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"tessuto_terracotta"}, divano_ang:{tessuto_beige:"tessuto_antracite", cuscino:"tessuto_terracotta"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"tessuto_antracite"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite", cuscino:"tessuto_terracotta"}}},
-  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+  classico:{nome:"Classico", divano:["divano_pelle", "velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
-    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
+    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, sedia:{legno_chiaro:"legno_scuro", tessuto_beige:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
   scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
     tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},   // cuscini senape (colore di base)
@@ -23,7 +23,7 @@ export const STILI_ARREDO = {
     tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"lenzuola"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"lenzuola"}, letto2:{tessuto_beige:"tessuto_antracite", cuscino:"lenzuola"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
-export const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
+export const RIPIEGO = {divano_pelle:"velluto", vaso_fiori:null, velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
 const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"cucina", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
 
 /* ---------- geometria nel riferimento del locale ---------- */
@@ -127,6 +127,7 @@ export function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     if (!best) return null;
     const {u, v, ruota, tw, td} = best, ax = ruota ? [0, 1] : [1, 0], nx = ruota ? [-1, 0] : [0, 1];
     metti(tr, [u, v], nx, [u - tw / 2, v - td / 2, u + tw / 2, v + td / 2], null);
+    if (ST.fiori && dims.vaso_fiori){ metti("vaso_fiori", [u, v], nx, null, null); pezzi[pezzi.length - 1].z = +((T.h || .76) - .01).toFixed(3); }   // fiori sul tavolo
     const posti = tondo ? [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([a, b]) => ({p:[u + a * (T.w / 2 + .2), v + b * (T.w / 2 + .2)], f:[-a, -b]}))
       : [-.6, 0, .6].filter(k => Math.abs(k) * 2 + S.w <= T.w + .1 || k === 0).flatMap(k => [1, -1].map(sg => ({p:[u + ax[0] * k + nx[0] * sg * (td / 2 + .18), v + ax[1] * k + nx[1] * sg * (td / 2 + .18)], f:[-nx[0] * sg, -nx[1] * sg]})));
     for (const q of posti){ const z = [q.p[0] - S.w / 2, q.p[1] - S.w / 2, q.p[0] + S.w / 2, q.p[1] + S.w / 2]; metti(sr, q.p, q.f, null, null); solidi.push(z); }
