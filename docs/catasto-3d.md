@@ -136,3 +136,15 @@ Analisi delle tre fonti indicate da Gian. Si usano solo modelli gratuiti anche p
 - **Khronos** (CC0 / CC-BY 4.0): presi il divano in pelle e legno (SheenWoodLeatherSofa, CC-BY, da 10,1 a 2,3 MB) e il vaso di vetro con fiori (GlassVaseFlowers, CC0, da 1,8 MB a 0,5 MB). Ottimizzati anche i 4 modelli già inclusi: la cartella `assets/arredi` passa da circa 15 a 8 MB con 2 modelli in più.
 - **Poly Haven** (CC0: uso commerciale e ridistribuzione liberi, attribuzione non obbligatoria): 16 modelli moderni selezionati (divano, pouf, poltrone, tavolini, mobili bassi, librerie, cassettiera, sedia da pranzo, piante). Non raggiungibili dall'ambiente di Claude: si scaricano con `scripts/arredi-polyhaven.mjs`, lanciato a mano da un computer (API ufficiale, pochi file, uno alla volta), e compaiono nel catalogo da `assets/arredi/ph/indice.json` (`loadPhIndex`).
 - **Stile classico:** divano in pelle (ripiego: velluto, poi divano disegnato); sedie in noce con seduta blu al posto delle capitonné, troppo larghe per 6 al tavolo.
+
+### Pacchetto per l'annuncio in un clic (PL-13) [Claude, 2026-12-08]
+
+Scheda Esporta → «Pacchetto per l'annuncio». Crea un `.zip` con:
+- `01 Spaccato 3D.jpg` e `02 Vista dall'alto.jpg`: formato 4:3, 2400×1800, sul fondo scelto, per immobiliare.it, idealista e gli altri portali;
+- `03 Spaccato (sfondo trasparente).png`;
+- `04 Pianta a colori.png` e `05 Pianta in bianco e nero.png`;
+- `Leggimi.txt`: superfici nette per locale e totale, link per il cliente se creato, avviso.
+
+**Vista dall'alto:** inclinazione 88°, camera allineata alla direzione prevalente dei muri (`annAsseMuri`), così le stanze sono in squadra con la pagina, come nelle planimetrie per i portali. Si può scegliere anche nell'inclinazione dello spaccato.
+
+Prova e2e: `catasto.spec.mjs`, «pacchetto per l'annuncio».

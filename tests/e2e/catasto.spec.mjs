@@ -101,3 +101,21 @@ test("dalla scheda all'arredo automatico: pezzi nei locali, annullabile", async 
   expect(await page.evaluate(() => P.objects.filter(o => o.auto).length)).toBe(r.n);
   expect(errors).toEqual([]);
 });
+
+test("pacchetto per l'annuncio: immagini per i portali, piante e testo con superfici", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await page.click('[data-tab="export"]');
+  const nomi = await page.evaluate(async () => { const f = await annPacchetto(); const out = {}; for (const [k, v] of Object.entries(f)) out[k] = v.length;
+    const t = new TextDecoder().decode(f["Leggimi.txt"]); out._leggimi = t; return out; });
+  for (const k of ["01 Spaccato 3D.jpg", "02 Vista dall'alto.jpg", "03 Spaccato (sfondo trasparente).png", "04 Pianta a colori.png", "05 Pianta in bianco e nero.png", "Leggimi.txt"]) expect(nomi[k], k).toBeGreaterThan(100);
+  expect(nomi._leggimi).toMatch(/Soggiorno\s+[\d.,]+ m²/); expect(nomi._leggimi).toMatch(/Totale\s+[\d.,]+ m²/);
+  const dl = page.waitForEvent("download"); await page.locator("#annPack").click(); expect((await dl).suggestedFilename()).toMatch(/-annuncio\.zip$/);
+  expect(errors).toEqual([]);
+});

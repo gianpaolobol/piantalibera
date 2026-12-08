@@ -48,12 +48,20 @@ function annCapMesh(L, cutH){
   m.userData = {cat:"cap", level:L.id}; m.name = "Campitura del taglio"; return m;
 }
 
+/** Direzione prevalente dei muri del piano (radianti, modulo 90°), pesata sulla lunghezza. */
+function annAsseMuri(L){
+  let sx = 0, sy = 0;
+  for (const w of wallsOf(L.id)){ const f = wallFrame(w), a = Math.atan2(f.uy, f.ux) * 4; sx += Math.cos(a) * f.len; sy += Math.sin(a) * f.len; }
+  return (sx || sy) ? -Math.atan2(sy, sx) / 4 : 0;
+}
 /** Lato da cui si guarda lo spaccato, tenendo conto del nord del progetto. */
 function annLato(az){ const a = THREE.MathUtils.degToRad(az); return facadeName(new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a))); }
 
 /** Spaccato assonometrico del piano corrente. Restituisce un canvas ritagliato sul disegno (trasparente se richiesto). */
 function spaccatoCanvas(opt = {}){
-  const L = level(), az = THREE.MathUtils.degToRad(ANN_AZ[opt.az || ANN.az] ?? 45), el = THREE.MathUtils.degToRad(opt.el || ANN.el), cutH = annCut(L), persp = (opt.proiezione || ANN.proiezione) !== "parallela";
+  const L = level(), el = THREE.MathUtils.degToRad(opt.el || ANN.el),
+    // dall'alto: stanze in squadra con la pagina (camera allineata alla direzione prevalente dei muri); altrimenti uno dei 4 angoli
+    az = (opt.el || ANN.el) >= 85 ? annAsseMuri(L) : THREE.MathUtils.degToRad(ANN_AZ[opt.az || ANN.az] ?? 45), cutH = annCut(L), persp = (opt.proiezione || ANN.proiezione) !== "parallela";
   const prev = {show:S.show3d, vcut:S.vcut, cutH:S.cutH}; S.show3d = "section"; S.vcut = null; S.cutH = cutH; applyVisibility();
   const gv = groundVis(false), cap = annCapMesh(L, cutH), nascosti = [], luci = annLuceDiffusa(); let camPrima = null; if (cap) modelGroup.add(cap);
   try {
@@ -196,6 +204,10 @@ function annuncioHTML(){
   const L = level(), nr = P.rooms.filter(r => r.level === L?.id && r.pts.length > 2).length, nw = L ? wallsOf(L.id).length : 0;
   const opt = (v, cur, t) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${t}</option>`;
   return `<h5 class="exp-sec">Per l'annuncio immobiliare</h5>
+  <div class="exp" id="packBox"><header><h4>Pacchetto per l'annuncio</h4><span class="tag">un clic · .zip</span></header>
+    <p class="note">Spaccato 3D e vista dall'alto in formato 4:3 per i portali (immobiliare.it, idealista…), spaccato su fondo trasparente, pianta a colori e in bianco e nero, e un testo con le superfici dei locali e il link per il cliente. Usa lo stile e le scelte qui sotto.</p>
+    <div class="btns"><button class="btn primary" id="annPack"${nw ? "" : " disabled"}>Prepara il pacchetto (.zip)</button></div>
+    ${ANN.packRep ? `<p class="note" role="status">${esc(ANN.packRep)}</p>` : ""}</div>
   <div class="exp" id="arrBox"><header><h4>Arredo automatico</h4><span class="tag">${Object.keys(STILI_ARREDO).length} stili</span></header>
     <p class="note">Arreda i locali del piano «${esc(L?.name || "")}» dal loro nome (camere, bagni, soggiorno, cucina…). Ogni pezzo va contro un muro, lascia libere porte e passaggi; i pezzi alti non coprono le finestre. Tutto resta modificabile e si annulla con ⌘Z / Ctrl+Z.</p>
     <div class="row"><div class="f"><label class="lbl" for="arrStile">Stile</label><select id="arrStile" class="inp">${Object.entries(STILI_ARREDO).map(([k, s]) => opt(k, ANN.stileArredo, s.nome)).join("")}</select></div>
@@ -205,7 +217,7 @@ function annuncioHTML(){
   <div class="exp" id="annBox"><header><h4>Spaccato assonometrico</h4><span class="tag">PNG · sfondo trasparente</span></header>
     <p class="note">Il piano «${esc(L?.name || "")}» senza soffitto e copertura, visto dall'alto, con i muri tagliati campiti in scuro. Luce diffusa e uniforme, senza sole né lampade accese. Pronto da mettere nell'annuncio.</p>
     <div class="row"><div class="f"><label class="lbl" for="annAz">Visto da</label><select id="annAz" class="inp">${Object.keys(ANN_AZ).map(k => opt(k, ANN.az, annLato(ANN_AZ[k]))).join("")}</select></div>
-      <div class="f"><label class="lbl" for="annEl">Inclinazione</label><select id="annEl" class="inp">${opt(40, ANN.el, "40° (più profondità)")}${opt(55, ANN.el, "55° (equilibrata)")}${opt(70, ANN.el, "70° (più pianta)")}</select></div></div>
+      <div class="f"><label class="lbl" for="annEl">Inclinazione</label><select id="annEl" class="inp">${opt(40, ANN.el, "40° (più profondità)")}${opt(55, ANN.el, "55° (equilibrata)")}${opt(70, ANN.el, "70° (più pianta)")}${opt(88, ANN.el, "Dall'alto (per i portali)")}</select></div></div>
     <div class="row"><div class="f"><label class="lbl" for="annTaglio">Muri tagliati a</label><select id="annTaglio" class="inp">${opt("1.3", ANN.taglio, "1,30 m (come le planimetrie 3D)")}${opt("1.9", ANN.taglio, "1,90 m (finestre più leggibili)")}${opt("intero", ANN.taglio, "Muro intero, senza soffitto")}</select></div>
       <div class="f"><label class="lbl" for="annTesta">Testa dei muri</label><select id="annTesta" class="inp">${opt("scura", ANN.testa, "Scura (più contrasto)")}${opt("bianca", ANN.testa, "Bianca (come gli studi per agenzie)")}</select></div></div>
     <div class="row"><div class="f"><label class="lbl" for="annSfondo">Sfondo</label><select id="annSfondo" class="inp">${opt("trasparente", ANN.sfondo, "Trasparente (PNG)")}${opt("bianco", ANN.sfondo, "Bianco (per i portali)")}${opt("azzurro", ANN.sfondo, "Azzurro chiaro")}</select></div>
@@ -225,6 +237,7 @@ async function annuncioClick(b){
   if (ANN.busy) return; const base = slug() + (P.levels.length > 1 ? "-" + slugify(level().name) : "");
   try {
     ANN.busy = true;
+    if (b.id === "annPack"){ const files = await annPacchetto(); await saveFile(`${base}-annuncio.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); ANN.packRep = `Pacchetto pronto: ${Object.keys(files).length} file.`; renderExport(); toast("Pacchetto per l'annuncio pronto"); }
     if (b.id === "arrVai"){ busy("Arredo i locali…"); await sleep(20); await arredaPiano(); }
     if (b.id === "arrTogli"){ const L = level(); P.objects = P.objects.filter(o => !(o.auto && o.level === L.id)); ANN.arrRep = "Arredo automatico tolto."; commit(); rebuild3D(); renderExport(); }
     if (b.id === "annSpac" || b.id === "annSpacTutti"){
@@ -241,6 +254,32 @@ async function annuncioClick(b){
       await saveFile(`${base}-piante.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); }
   } catch(e){ console.error(e); toast("Annuncio: " + (e.message || e), true); }
   finally { ANN.busy = false; busy(""); }
+}
+/** Immagine per i portali: il disegno centrato in un 4:3 (2400×1800) su fondo pieno, con margine. */
+function annPortale(c, fondo = "#ffffff", W = 2400, H = 1800){
+  const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d"); g.fillStyle = fondo; g.fillRect(0, 0, W, H);
+  const k = Math.min(W * .9 / c.width, H * .9 / c.height); g.imageSmoothingQuality = "high"; g.drawImage(c, (W - c.width * k) / 2, (H - c.height * k) / 2, c.width * k, c.height * k); return o;
+}
+/** Testo d'accompagnamento del pacchetto: superfici dei locali, avviso, link per il cliente. */
+function annLeggimi(){
+  const L = level(), rooms = P.rooms.filter(r => r.level === L.id && r.pts.length > 2), tot = rooms.reduce((s0, r) => s0 + roomAreas(r).net, 0), f2 = v => v.toLocaleString("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const link = typeof myShareLink === "function" ? myShareLink() : "";
+  return [`${P.name || "Progetto"}${P.levels.length > 1 ? " — " + L.name : ""}`, `Pacchetto per l'annuncio preparato con Pianta Libera il ${new Date().toLocaleDateString("it-IT")}.`, "",
+    "Superfici nette dei locali:", ...rooms.map(r => `  ${(r.name || "Locale").padEnd(24)} ${f2(roomAreas(r).net).padStart(8)} m²`), `  ${"Totale".padEnd(24)} ${f2(tot).padStart(8)} m²`, "",
+    link ? `Modello 3D da esplorare (link per il cliente): ${link}` : "Link per il cliente: non ancora creato (Esporta → Condividi con il cliente).", "",
+    P.avviso?.on ? P.avviso.testo || AVVISO_DEF : "Immagini e superfici illustrative: misure, arredi e finiture da verificare.",
+    "", "File: 01 spaccato 3D e 02 vista dall'alto in formato 4:3 per i portali; 03 spaccato su fondo trasparente; 04 e 05 pianta a colori e in bianco e nero."].join("\r\n");
+}
+/** Tutto per l'annuncio in un file: spaccato e vista dall'alto per i portali, PNG trasparente, piante, testo con superfici e link. */
+async function annPacchetto(){
+  const fondo = ANN_SFONDO[ANN.sfondo] || "#ffffff", f = {}, jpg = async c => canvasBytes(c, "image/jpeg");
+  busy("Spaccato 3D…"); await sleep(20); f["01 Spaccato 3D.jpg"] = await jpg(annPortale(spaccatoCanvas({sfondo:"trasparente"}), fondo));
+  busy("Vista dall'alto…"); await sleep(20); f["02 Vista dall'alto.jpg"] = await jpg(annPortale(spaccatoCanvas({sfondo:"trasparente", el:88}), fondo));
+  busy("Spaccato trasparente…"); await sleep(20); f["03 Spaccato (sfondo trasparente).png"] = await canvasBytes(spaccatoCanvas({sfondo:"trasparente"}));
+  if (P.rooms.some(r => r.level === level().id && r.pts.length > 2)){ busy("Piante…"); await sleep(20);
+    for (const [k, nome] of [["colori", "04 Pianta a colori.png"], ["bn", "05 Pianta in bianco e nero.png"]]){ const {svg, w, h} = annPiantaSVG(k); f[nome] = await canvasBytes(await svgToPng(svg, w, h)); } }
+  f["Leggimi.txt"] = fflate.strToU8(annLeggimi());
+  return f;
 }
 function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }
 
