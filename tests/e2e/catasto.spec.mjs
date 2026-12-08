@@ -119,3 +119,23 @@ test("pacchetto per l'annuncio: immagini per i portali, piante e testo con super
   const dl = page.waitForEvent("download"); await page.locator("#annPack").click(); expect((await dl).suggestedFilename()).toMatch(/-annuncio\.zip$/);
   expect(errors).toEqual([]);
 });
+
+test("modalità agenzia: dalla scheda al pacchetto senza modellare", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/?agenzia");
+  await page.evaluate(() => { localStorage.clear(); });
+  await expect(page.locator("#agenzia .agCard")).toBeVisible();
+  await page.locator("#agenzia .agStile", { hasText: "Scandinavo" }).click();
+  const fc = page.waitForEvent("filechooser"); await page.locator("#agScegli").click();
+  await (await fc).setFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#agenzia .agOk")).toContainText(/locali, [\d.,]+ m² netti/, { timeout: 180_000 });
+  await expect(page.locator("#agenzia .agImg img")).toHaveCount(3);
+  if (process.env.PL_SCREEN) await page.screenshot({ path: process.env.PL_SCREEN, fullPage: true });
+  const st = await page.evaluate(() => ({ auto:P.objects.filter(o => o.auto).length, walls:P.walls.length, stile:ANN.stileArredo, nome:P.name }));
+  expect(st.auto).toBeGreaterThan(3); expect(st.walls).toBeGreaterThan(3); expect(st.stile).toBe("scandinavo"); expect(st.nome).toBe("scheda-sintetica");
+  const dl = page.waitForEvent("download"); await page.locator("#agPack").click(); expect((await dl).suggestedFilename()).toMatch(/annuncio\.zip$/);
+  await page.locator("#agChiudi3").click(); await expect(page.locator("#agenzia")).toBeHidden();
+  expect(errors).toEqual([]);
+});

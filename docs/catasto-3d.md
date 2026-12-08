@@ -148,3 +148,17 @@ Scheda Esporta → «Pacchetto per l'annuncio». Crea un `.zip` con:
 **Vista dall'alto:** inclinazione 88°, camera allineata alla direzione prevalente dei muri (`annAsseMuri`), così le stanze sono in squadra con la pagina, come nelle planimetrie per i portali. Si può scegliere anche nell'inclinazione dello spaccato.
 
 Prova e2e: `catasto.spec.mjs`, «pacchetto per l'annuncio».
+
+### Modalità agenzia [Claude, 2026-12-08]
+
+Si apre con `index.html?agenzia` o dal pannello della planimetria catastale («Modalità agenzia: tutto in automatico») (`editor-src/081-agenzia.js`). L'agente:
+1. sceglie lo stile;
+2. carica la scheda, in PDF o immagine;
+3. in automatico partono: nuovo progetto col nome del file → lettura, con copertura dei dati personali, scala e raddrizzamento → riconoscimento di muri, porte, finestre e locali → modello BIM → arredo nello stile → spaccato, vista dall'alto e pianta a colori;
+4. nella schermata dei risultati: anteprime, «Scarica il pacchetto per l'annuncio», cambio di stile, «Correggi nell'editor».
+
+Dei locali con il tipo dedotto (nessun nome scritto nella scheda) si chiede solo il tipo, con un menu; poi «Aggiorna le immagini» rifà arredo e immagini.
+
+Prova e2e: `catasto.spec.mjs`, «modalità agenzia». Scheda sintetica → pacchetto in circa 40 s.
+
+**Da misurare:** la riuscita su schede vere (scansioni dell'Agenzia delle Entrate, foto) con un banco privato come `docs/banco-cad.md`: schede fuori dal repository, solo i numeri nel documento.

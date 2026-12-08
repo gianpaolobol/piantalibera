@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SGPk2zZ7AJQylYqtKY2spPJhTDjwCixDo+ho+KqpPTg=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yg2ehDJ3d9utpJBBz8aCysiySCk6S/q45RYuUEmZD1k=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -155,6 +155,28 @@ body.viewer .main{grid-template-columns:1fr var(--side-w,320px)}
 .viewtag{margin-left:8px;padding:1px 6px;border-radius:3px;background:#d0462c;color:#fff;font-size:10.5px}
 .viewtag.avv{background:#b07a12}
 .sec.avviso{border-left:3px solid #b07a12;background:rgba(176,122,18,.09);padding:8px 10px;font-size:12.5px;line-height:1.45}
+#agenzia{position:fixed;inset:0;z-index:60;background:rgba(236,241,245,.97);overflow:auto;padding:24px 16px}
+#agenzia[hidden]{display:none}
+.agCard{max-width:980px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(20,30,50,.12);padding:22px 24px;color:#1d2330;font-size:14px}
+.agCard header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.agCard h2{font-size:21px;margin:0}
+.agCard h3{font-size:15px;margin:0 0 4px}
+.agCard .btn.big{font-size:15px;padding:10px 18px}
+.agStili{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agStile{border:1px solid #cfd6de;border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:500}
+.agStile.on{border-color:#1f5f4f;background:#e7f0ed;color:#1f5f4f}
+.agStile input{position:absolute;opacity:0;pointer-events:none}
+.agFasi{margin:14px 0;padding-left:20px;line-height:1.9;color:#7a818c}
+.agFasi .ok{color:#1f5f4f}.agFasi .ok::marker{content:"✓  "}
+.agFasi .now{color:#1d2330;font-weight:600}
+.agErr{color:#a3301b;background:#fbece8;border-radius:6px;padding:10px 12px}
+.agOk{background:#e7f0ed;border-radius:6px;padding:10px 12px;color:#1f5f4f}
+.agImg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.agImg figure{margin:0}.agImg img{width:100%;border-radius:8px;border:1px solid #e3e7ec;display:block}
+.agImg figcaption{font-size:12px;color:#646b77;margin-top:4px}
+.agDubbi{border-left:3px solid #b07a12;background:rgba(176,122,18,.07);padding:10px 12px;border-radius:0 6px 6px 0;margin:12px 0}
+.agDubbio{display:flex;align-items:center;gap:10px;margin:6px 0}.agDubbio span{min-width:170px}
+body.agOn{overflow:hidden}
 .annPrev{display:block;max-width:100%;margin-top:8px;border:1px solid var(--line,#ddd);border-radius:4px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
 .cmts{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px}.cmts li{border:1px solid var(--line);border-radius:5px;padding:6px 8px}.cmts li.done{opacity:.6}.cmts p{margin:4px 0;white-space:pre-wrap}.cmts small{color:var(--muted)}.cmts .btns .btn{padding:2px 8px;font-size:12px}
 .comp tr.cat td{font-weight:600;background:var(--bg);font-size:11.5px}.comp .price{width:72px;padding:2px 4px;font-size:12px;text-align:right}
@@ -5362,7 +5384,7 @@ function catPanelHTML(){
     <div class="row"><div class="f"><label class="lbl" for="catScale">Scala</label><select id="catScale" class="inp">${opt("auto", "Automatica", CATS.scale)}${CAT_SCALES.map(d => opt(d, "1:" + d, CATS.scale)).join("")}</select></div>
       <div class="f"><label class="lbl" for="catSheet">Foglio (per le immagini)</label><select id="catSheet" class="inp">${opt("A4", "A4", CATS.sheet)}${opt("A3", "A3", CATS.sheet)}</select></div></div>
     ${CATS.pages > 1 ? `<div class="row"><div class="f"><label class="lbl" for="catPage">Pagina (un piano per pagina)</label><select id="catPage" class="inp">${Array.from({length:CATS.pages}, (_, i) => opt(i + 1, `Pagina ${i + 1} di ${CATS.pages}`, CATS.page)).join("")}</select></div><div></div></div>` : ""}
-    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
+    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button><button class="btn" id="catAgenzia" title="Per le agenzie: scheda → modello arredato → immagini e pacchetto, senza modellare">Modalità agenzia: tutto in automatico</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
     ${I ? `<div class="a3rep"><b>${esc(I.title)}</b><ul>${I.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
     ${isImg ? `<p class="note">Da un'immagine la scala dipende dal formato del foglio: se l'hai ritagliata, controlla una misura nota dopo aver creato il modello.</p>` : ""}
     <p class="note">Più piani: crea il modello di questa pagina, aggiungi un piano dalla barra dei piani, poi scegli la pagina successiva. Le misure vengono dalla scheda: per un uso tecnico vanno verificate con un rilievo.</p>
@@ -5459,6 +5481,7 @@ function catPostRecognize(m){
 PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.id === "catFile") $("#fCat").click();
   if (b.id === "catAgain") catLoad();
+  if (b.id === "catAgenzia") agRender();
 });
 PI.addEventListener("change", e => { const t = e.target;
   if (t.id === "catScale"){ CATS.scale = t.value; if (CATS.file) catLoad(); }
@@ -9069,6 +9092,88 @@ function avvisoOwnerHTML(){ const a = P.avviso;
   ${a?.on ? `<div class="f"><label class="lbl" for="shAvvisoTxt">Testo dell'avviso</label><textarea id="shAvvisoTxt" class="inp" maxlength="300">${esc(a.testo || AVVISO_DEF)}</textarea></div>
   <p class="note">Consigliato quando il modello nasce da una planimetria catastale. Il cliente lo vede dopo «Pubblica questa versione».</p>` : ""}`; }
 function avvisoViewerHTML(){ const a = P.avviso; return a?.on ? `<div class="sec avviso" role="note"><b>Avviso</b> ${esc(a.testo || AVVISO_DEF)}</div>` : ""; }
+
+/* ---- 081-agenzia.js ---- */
+/* ============================================================
+   Modalità agenzia (PL-13): dalla planimetria catastale all'annuncio, senza modellare.
+   Scheda (PDF o immagine) → lettura e riconoscimento (078/076) → modello BIM → arredo per stile (080)
+   → spaccato, vista dall'alto, pianta → pacchetto. All'agente resta solo da confermare i locali dubbi.
+   Si apre con ?agenzia nell'indirizzo o dal pannello della planimetria catastale.
+   ============================================================ */
+const AG = {stile:"contemporaneo", fase:0, err:"", res:null, busy:false, dubbi:[], file:null};
+const AG_FASI = ["Leggo la scheda e copro i dati personali", "Riconosco muri, porte, finestre e locali", "Creo il modello 3D", "Arredo i locali", "Preparo spaccato, vista dall'alto e pianta"];
+const AG_TIPI = [["Soggiorno", "soggiorno"], ["Soggiorno e cucina", "soggiorno"], ["Cucina", "cucina"], ["Camera", "camera"], ["Cameretta", "cameretta"], ["Bagno", "bagno"], ["Disimpegno", "disimpegno"], ["Ripostiglio", "ripostiglio"], ["Studio", "altro"], ["Balcone", "balcone"]];
+
+function agHTML(){
+  const r = AG.res, fasi = AG_FASI.map((t, i) => `<li class="${AG.busy && i === AG.fase ? "now" : (AG.busy ? i < AG.fase : r) ? "ok" : ""}">${esc(t)}</li>`).join("");
+  const stili = Object.entries(STILI_ARREDO).map(([k, s]) => `<label class="agStile${AG.stile === k ? " on" : ""}"><input type="radio" name="agStile" value="${k}"${AG.stile === k ? " checked" : ""}> ${esc(s.nome)}</label>`).join("");
+  return `<div class="agCard" role="dialog" aria-modal="true" aria-labelledby="agTit">
+    <header><h2 id="agTit">Dalla planimetria catastale all'annuncio</h2><button class="btn" id="agChiudi" title="Apri l'editor completo">Editor completo</button></header>
+    ${r ? "" : `<p class="note">Carica la scheda catastale (PDF dell'Agenzia delle Entrate, scansione o foto dritta). Pianta Libera ricostruisce la pianta, la arreda e prepara le immagini per i portali. La scheda resta su questo dispositivo: i dati personali vengono coperti prima di tutto.</p>
+    <div class="agStili" role="radiogroup" aria-label="Stile dell'arredo">${stili}</div>
+    <div class="btns"><button class="btn primary big" id="agScegli"${AG.busy ? " disabled" : ""}>Carica la planimetria catastale</button></div>`}
+    ${AG.busy || AG.err ? `<ol class="agFasi">${fasi}</ol>` : ""}
+    ${AG.err ? `<p class="agErr" role="alert">${esc(AG.err)}</p><div class="btns"><button class="btn" id="agScegli">Prova con un'altra scheda</button><button class="btn" id="agChiudi2">Apri nell'editor</button></div>` : ""}
+    ${r ? `<p class="agOk" role="status"><b>${esc(r.titolo)}</b> · ${esc(r.sup)}</p>
+      ${AG.dubbi.length ? `<div class="agDubbi"><h3>Controlla ${AG.dubbi.length === 1 ? "questo locale" : `questi ${AG.dubbi.length} locali`}</h3><p class="note">Il tipo è stato dedotto da superficie e forma: correggilo se serve, l'arredo si aggiorna.</p>
+        ${AG.dubbi.map(d => `<label class="agDubbio"><span>${esc(d.etichetta)}</span><select class="inp" data-agroom="${esc(d.id)}">${AG_TIPI.map(([n]) => `<option${n === d.nome ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`).join("")}
+        <div class="btns"><button class="btn" id="agAggiorna"${AG.busy ? " disabled" : ""}>Aggiorna le immagini</button></div></div>` : ""}
+      <div class="agImg">${r.img.map(([t, u]) => `<figure><img src="${u}" alt="${esc(t)}"><figcaption>${esc(t)}</figcaption></figure>`).join("")}</div>
+      <div class="agStili" role="radiogroup" aria-label="Cambia stile">${stili}</div>
+      <div class="btns"><button class="btn primary big" id="agPack"${AG.busy ? " disabled" : ""}>Scarica il pacchetto per l'annuncio (.zip)</button>
+        <button class="btn" id="agRestyle"${AG.busy ? " disabled" : ""}>Rifai con lo stile scelto</button><button class="btn" id="agScegli2">Nuova scheda</button><button class="btn" id="agChiudi3">Correggi nell'editor</button></div>
+      <p class="note">Immagini illustrative ricostruite dalla planimetria catastale: misure, arredi e finiture sono da verificare. Il link 3D per il cliente si crea dall'editor (Esporta → Condividi).</p>` : ""}
+  </div>`;
+}
+function agRender(){ let el = $("#agenzia"); if (!el){ el = document.createElement("div"); el.id = "agenzia"; document.body.appendChild(el); } el.innerHTML = agHTML(); el.hidden = false; document.body.classList.add("agOn"); }
+function agClose(){ const el = $("#agenzia"); if (el) el.hidden = true; document.body.classList.remove("agOn"); refresh(); }
+const agStep = async i => { AG.fase = i; agRender(); await sleep(40); };
+
+/** Tutta la catena sulla scheda scelta. */
+async function agDaScheda(file){
+  Object.assign(AG, {busy:true, err:"", res:null, dubbi:[], file});
+  try {
+    newBlankProject(); P.name = file.name.replace(/\.[^.]+$/, ""); if ($("#projName")) $("#projName").value = P.name;
+    await agStep(0);
+    Object.assign(CATS, {file, page:1, pages:0, info:null, scale:"auto"}); await catLoad();
+    await agStep(1);
+    if (!A3S.preview) throw new Error(CATS.info?.lines?.slice(-1)[0] || "Non riesco a riconoscere la pianta: prova una scansione più nitida e dritta, o apri l'editor.");
+    const guessed = A3S.preview.m.rooms.map(r => r.conf?.ok === false);
+    await agStep(2); a3Generate();
+    const L = level(), rooms = P.rooms.filter(r => r.level === L.id);
+    if (!wallsOf(L.id).length) throw new Error("Il modello non ha muri: la scheda va controllata nell'editor.");
+    AG.dubbi = rooms.map((r, i) => guessed[i] ? {id:r.id, nome:AG_TIPI.find(([n]) => n.toLowerCase() === String(r.name).toLowerCase())?.[0] || "Camera", etichetta:`${r.name} · ${fmt(roomAreas(r).net, 1)} m²`} : null).filter(Boolean);
+    for (const d of AG.dubbi){ const r = P.rooms.find(x => x.id === d.id); if (r) r.name = d.nome; }
+    AG.titolo = A3S.report?.title || "Pianta ricostruita";
+    await agImmagini();
+  } catch(e){ console.error(e); AG.err = e.message || String(e); }
+  finally { AG.busy = false; agRender(); }
+}
+/** Arredo nello stile scelto e immagini d'anteprima (le stesse che vanno nel pacchetto). */
+async function agImmagini(){
+  await agStep(3); Object.assign(ANN, {stileArredo:AG.stile, soloVuoti:false, pavimenti:true}); await arredaPiano();
+  await agStep(4);
+  const L = level(), rooms = P.rooms.filter(r => r.level === L.id), tot = rooms.reduce((s0, r) => s0 + roomAreas(r).net, 0);
+  const anteprima = c => annThumb2(c, 900), fondo = ANN_SFONDO[ANN.sfondo] || "#ffffff";
+  const img = [["Spaccato 3D", anteprima(annPortale(spaccatoCanvas({sfondo:"trasparente", res:1600}), fondo))], ["Vista dall'alto", anteprima(annPortale(spaccatoCanvas({sfondo:"trasparente", el:88, res:1600}), fondo))]];
+  if (rooms.length){ const {svg, w, h} = annPiantaSVG("colori"); img.push(["Pianta a colori", anteprima(await svgToPng(svg, w, h, 1))]); }
+  AG.res = {titolo:AG.titolo, sup:`${rooms.length} locali, ${tot.toLocaleString("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2})} m² netti`, img};
+}
+function annThumb2(c, max){ const k = Math.min(1, max / Math.max(c.width, c.height)), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .88); }
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#agenzia button"); if (!b || AG.busy && !/agChiudi/.test(b.id)) return;
+  if (b.id === "agScegli" || b.id === "agScegli2"){ const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".pdf,image/*"; inp.onchange = () => { const f = inp.files[0]; if (f) agDaScheda(f); }; inp.click(); }
+  if (/^agChiudi/.test(b.id)) agClose();
+  if (b.id === "agPack"){ AG.busy = true; agRender(); try { const files = await annPacchetto(); await saveFile(`${slug()}-annuncio.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); toast("Pacchetto per l'annuncio pronto"); } catch(err){ toast("Pacchetto: " + (err.message || err), true); } finally { AG.busy = false; busy(""); agRender(); } }
+  if (b.id === "agRestyle" || b.id === "agAggiorna"){ AG.busy = true; try { await agImmagini(); } catch(err){ AG.err = err.message || String(err); } finally { AG.busy = false; busy(""); agRender(); } }
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (!t.closest?.("#agenzia")) return;
+  if (t.name === "agStile"){ AG.stile = t.value; if (!AG.busy) agRender(); }
+  if (t.dataset.agroom){ const r = P.rooms.find(x => x.id === t.dataset.agroom), d = AG.dubbi.find(x => x.id === t.dataset.agroom); if (r){ r.name = t.value; if (d) d.nome = t.value; commit(); } }
+});
+if (new URLSearchParams(location.search).has("agenzia")) setTimeout(agRender, 0);
 
 /* ---- 09-init.js ---- */
 /* ============================================================
