@@ -182,3 +182,32 @@ test("fascicolo: documenti, RTI letta, APE da APE Italia, stato dell'immobile", 
   expect(await page.evaluate(() => P.fascicolo.documenti.filter(d => d.daVerificare).length)).toBe(2);
   expect(errors).toEqual([]);
 });
+
+test("RTI: confronto stato legittimo / rilievo e bozza in Word, PDF e DXF a layer", async ({ page }) => {
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/"); await page.evaluate(() => { localStorage.clear(); });
+  // stato legittimo: copia del piano corrente in un piano a parte, con un tramezzo in più (demolito nel rilievo)
+  await page.evaluate(() => { const L = level(), id = "LEG", map = {};
+    P.levels.push({...JSON.parse(JSON.stringify(L)), id, name:"Stato legittimo"});
+    for (const w of P.walls.filter(w => w.level === L.id)){ const n = {...JSON.parse(JSON.stringify(w)), id:uid(), level:id}; map[w.id] = n.id; P.walls.push(n); }
+    for (const o of P.openings.filter(o => map[o.wall])) P.openings.push({...JSON.parse(JSON.stringify(o)), id:uid(), wall:map[o.wall]});
+    for (const r of P.rooms.filter(r => r.level === L.id)) P.rooms.push({...JSON.parse(JSON.stringify(r)), id:uid(), level:id});
+    const r0 = P.rooms.find(r => r.level === id), xs = r0.pts.map(p => p[0]), ys = r0.pts.map(p => p[1]), xm = (Math.min(...xs) + Math.max(...xs)) / 2;
+    P.walls.push({id:uid(), level:id, a:[xm, Math.min(...ys)], b:[xm, Math.max(...ys)], thick:.1, height:L.height});
+    P.fascicolo = fascNuovo(); fascDocAggiungi(P.fascicolo, {tipo:"pratica", titolo:"licenza", data:"1960-05-12", numero:"1234"}); fascDocAggiungi(P.fascicolo, {tipo:"agibilita", titolo:"abitabilita", data:"1961-02-03", numero:"88"});
+    commit(); });
+  await page.click('[data-tab="export"]');
+  await page.locator("#rtiBox summary", {hasText:"B. Titoli e confronto"}).click();
+  await page.selectOption("#rtLegLev", "LEG");
+  await page.locator("#rtConfronta").click();
+  await expect(page.locator("#rtiBox")).toContainText("Muro del titolo non presente nel rilievo");
+  let dl = page.waitForEvent("download"); await page.locator("#rtDocx").click(); let f = await dl; expect(f.suggestedFilename()).toMatch(/RTI\.docx$/);
+  const docx = (await import("node:fs")).readFileSync(await f.path()); expect(docx.subarray(0, 2).toString()).toBe("PK");
+  dl = page.waitForEvent("download"); await page.locator("#rtPdf").click(); f = await dl;
+  expect((await import("node:fs")).readFileSync(await f.path()).subarray(0, 5).toString()).toBe("%PDF-");
+  dl = page.waitForEvent("download"); await page.locator("#rtDxf").click(); f = await dl;
+  const dxf = (await import("node:fs")).readFileSync(await f.path(), "utf8"); for (const l of ["LEGITTIMO_MURI", "RILIEVO_MURI", "DIFF_DEMOLITO"]) expect(dxf).toContain(l);
+  const r = await page.evaluate(() => ({ share:"rti" in sharePayload(), voce:P.fascicolo.voci.some(v => v.titolo.startsWith("Bozza di relazione tecnica integrata")), testo:rtiTesto(rtiDocumento(rtiDati())) }));
+  expect(r.share).toBe(false); expect(r.voce).toBe(true); expect(r.testo).toContain("Licenza edilizia: n. 1234"); expect(r.testo).toContain("non è corrispondente");
+  expect(errors).toEqual([]);
+});
