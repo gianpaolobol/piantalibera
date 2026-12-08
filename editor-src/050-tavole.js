@@ -299,6 +299,13 @@ function secMark(g){
 /* ---------- computo delle quantità ---------- */
 // superficie delle aperture di un muro, limitata al muro (larghezza fino alla lunghezza, altezza fino al muro)
 function openingArea(w){ return wallOpeningArea(w, P.openings, w.height || level(w.level).height); }   // shared/ifc.js
+/** La faccia del muro (sg = +1 lato A, −1 lato B) guarda fuori: davanti, in tre punti, non c'è nessun locale del piano.
+    Senza locali disegnati non si può sapere: la faccia resta interna. */
+function faceEsterna(w, sg){
+  const rs = P.rooms.filter(r => r.level === w.level && r.pts.length > 2); if (!rs.length) return false;
+  const len = wallFrame(w).len; if (len < .05) return false;
+  return [.2, .5, .8].every(t => { const q = ptOnWall(w, len * t, sg * (w.thick / 2 + .25)); return !rs.some(r => inPoly(q, r.pts)); });
+}
 const STYLE_NAME = Object.fromEntries([...DOOR_STYLES, ...WIN_STYLES.map(([k, n]) => ["w_" + k, n])]);
 function computo(){
   const R = new Map(), add = (key, cat, voce, um, q) => { if (!(q > 1e-6)) return; const r = R.get(key) || {key, cat, voce, um, q:0}; r.q += q; R.set(key, r); };
@@ -306,7 +313,9 @@ function computo(){
     add(`muro:${w.thick}:${w.mat}`, "Murature", `Muro sp. ${Math.round(w.thick * 100)} cm (${matName(w.mat).toLowerCase()})`, "m²", net);
     add(`muro_v:${w.thick}`, "Murature", `Volume muri sp. ${Math.round(w.thick * 100)} cm`, "m³", net * w.thick);
     const fl = wallFaceLengths(w, P.walls), op = openingArea(w);
-    for (const [k, side] of [["matA", "A"], ["matB", "B"]]) add(`fin:${w[k] || w.mat}`, "Finiture pareti", `Finitura ${matName(w[k] || w.mat).toLowerCase()}`, "m²", Math.max(0, fl[side] * h - op)); }
+    for (const [k, side] of [["matA", "A"], ["matB", "B"]]){ const m = w[k] || w.mat, q = Math.max(0, fl[side] * h - op);
+      if (faceEsterna(w, side === "A" ? 1 : -1)) add(`fin_e:${m}`, "Finiture esterne", `Finitura esterna ${matName(m).toLowerCase()}`, "m²", q);
+      else add(`fin:${m}`, "Finiture pareti", `Finitura ${matName(m).toLowerCase()}`, "m²", q); } }
   for (const r of P.rooms){ const L = level(r.level); if (!L) continue; const a = Math.abs(polyArea(r.pts));
     add(`pav:${r.mat}`, "Pavimenti", `Pavimento ${matName(r.mat).toLowerCase()}`, "m²", a);
     if (r.skirt){ let per = 0; for (let i = 0; i < r.pts.length; i++){ const p = r.pts[i], q = r.pts[(i + 1) % r.pts.length]; per += Math.hypot(q[0]-p[0], q[1]-p[1]); }
@@ -326,7 +335,7 @@ function computo(){
     if (it?.param?.kind === "rail") add("ringhiera", "Scale e parapetti", "Ringhiera / parapetto", "m", paramsOf(o, it).len * (o.scale || 1));
     else if (it?.param) add(`scala:${o.ref}`, "Scale e parapetti", it.nome, "n.", 1);
     else add(`ogg:${o.kind === "lib" ? o.ref : "imp:" + o.name}`, it?.cat === "Luci" ? "Impianto elettrico" : it?.cat === "Verde" ? "Sistemazioni esterne" : "Arredi", it?.nome || o.name || "Oggetto", "n.", 1); }
-  const order = ["Murature", "Finiture pareti", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
+  const order = ["Murature", "Finiture pareti", "Finiture esterne", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
   return [...R.values()].sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || a.voce.localeCompare(b.voce, "it"));
 }
 const prices = () => (P.prices = P.prices || {});

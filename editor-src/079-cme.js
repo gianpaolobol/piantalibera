@@ -74,14 +74,19 @@ function cmeMisureHTML(v, qm){
   return `${rows}${links}<tr class="sub"><td colspan="4"><div class="btns"><button class="btn" data-cme-madd="${esc(v.id)}">Aggiungi riga di misura</button><button class="btn" data-cme-vdel="${esc(v.id)}">Elimina la voce</button></div>${v.np && v.analisi ? `<p class="note">Analisi: ${(() => { const a = analisiPrezzo(v.analisi); return `materiali ${eur(a.mat)} · manodopera ${eur(a.mo)} · noli ${eur(a.nolo)} · trasporti ${eur(a.tra)} · spese generali ${fmt(v.analisi.sg)} % ${eur(a.sg)} · utile ${fmt(v.analisi.ut)} % ${eur(a.ut)} = ${eur(a.prezzo)} €/${esc(v.um)}`; })()}</p>` : `<p class="note" title="${esc(v.des)}">${esc(v.des)}</p>`}</td></tr>`;
 }
 /** Collegamento al modello: per le finestre (n.) a prezzo m² il coefficiente è la superficie del vano. */
+/** Peso medio di una ringhiera in ferro semplice (piatti e tondi), kg per metro: il coefficiente resta modificabile nel collegamento. */
+const RINGHIERA_KG_M = 25;
+const cmeCoeffUm = (row, voce) => row.key === "ringhiera" ? "kg/m" : voce.um;
 function cmeCoeff(row, voce){
   if (row.um === voce.um) return 1;
   const m = String(row.key).match(/^ap:\w+:[^:]*:(\d+):(\d+)$/);
   if (row.um === "n." && voce.um === "m²" && m) return +(m[1] * m[2] / 1e4).toFixed(4);
+  if (row.key === "ringhiera" && voce.um === "kg") return RINGHIERA_KG_M;   // ringhiere a peso: kg per metro, da verificare sul disegno
   return null;   // unità diverse: niente collegamento automatico
 }
 /** Lavorazioni in più sulla stessa quantità: una parete intonacata va anche tinteggiata (stessa superficie, seconda voce). */
-const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}] : [];
+const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}]
+  : /^fin_e:intonaco/.test(r.key) ? [{...r, key:"fin_e:tinta", voce:"Finitura esterna tinteggiata", label:`Tinteggiatura esterna su ${r.voce.toLowerCase().replace(/^finitura esterna /, "")}`, linkKey:r.key}] : [];
 function cmeCompute(){
   const rows = computo().filter(r => queryForRow(r)).flatMap(r => [r, ...cmeExtra(r)]), c = cmeP();
   const linkedTo = new Map(); for (const v of c.voci) for (const l of v.link) linkedTo.set(l.key, [...(linkedTo.get(l.key) || []), v.codice]);
@@ -92,7 +97,7 @@ function cmeCompute(){
     return {r, lk, ps, pick:linked || !ps.length ? -1 : 0, linked}; });
 }
 function cmePropsHTML(){
-  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
+  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} ${esc(cmeCoeffUm(p.r, x.v))})` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
     <div class="btns"><button class="btn primary" id="cmeLink">Collega le voci scelte</button><button class="btn" id="cmePropsClose">Chiudi</button></div>`;
 }
 function cmeNpHTML(){
