@@ -279,6 +279,7 @@ async function annPacchetto(){
   if (P.rooms.some(r => r.level === level().id && r.pts.length > 2)){ busy("Piante…"); await sleep(20);
     for (const [k, nome] of [["colori", "04 Pianta a colori.png"], ["bn", "05 Pianta in bianco e nero.png"]]){ const {svg, w, h} = annPiantaSVG(k); f[nome] = await canvasBytes(await svgToPng(svg, w, h)); } }
   f["Leggimi.txt"] = fflate.strToU8(annLeggimi());
+  if (typeof fascAuto === "function") fascAuto("annuncio", "Pacchetto per l'annuncio preparato", "Spaccato 3D, vista dall'alto, piante e superfici dei locali.");
   return f;
 }
 function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }

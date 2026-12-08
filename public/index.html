@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yg2ehDJ3d9utpJBBz8aCysiySCk6S/q45RYuUEmZD1k=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8hkPRWnzuT5onpcc4C/EWr+gbi9mAEnITERHJ+EfHFA=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -155,6 +155,7 @@ body.viewer .main{grid-template-columns:1fr var(--side-w,320px)}
 .viewtag{margin-left:8px;padding:1px 6px;border-radius:3px;background:#d0462c;color:#fff;font-size:10.5px}
 .viewtag.avv{background:#b07a12}
 .sec.avviso{border-left:3px solid #b07a12;background:rgba(176,122,18,.09);padding:8px 10px;font-size:12.5px;line-height:1.45}
+.fzSub{margin:12px 0 4px;font-size:13px}.fzStato{margin:4px 0;padding-left:0;list-style:none;font-size:12.5px;line-height:1.45}.fzStato li{margin:3px 0;padding:3px 8px;border-left:3px solid #9ab}.fzStato li.ok{border-color:#3a8a5a}.fzStato li.warn{border-color:#c9a227}.fzStato li.bad{border-color:#c0504d}.fzVoci{margin:8px 0;padding-left:20px;font-size:12.5px;line-height:1.45}.fzVoci li{margin:6px 0}.fzVoci .btn.sm{font-size:11px;padding:1px 6px;margin-left:6px}
 #agenzia{position:fixed;inset:0;z-index:60;background:rgba(236,241,245,.97);overflow:auto;padding:24px 16px}
 #agenzia[hidden]{display:none}
 .agCard{max-width:980px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(20,30,50,.12);padding:22px 24px;color:#1d2330;font-size:14px}
@@ -3650,7 +3651,7 @@ function renderExport(){
   $("#panel-export").innerHTML = `
   <div class="exp"><header><h4>Progetto</h4><span class="tag">.json</span></header>
     <p class="note">Contiene tutto, compresi modelli e materiali importati. I modelli delle librerie online vengono riscaricati all'apertura. Tutti i progetti di questo browser sono nel pulsante <b>Progetti</b> in alto.</p><button class="btn" id="exJson">Salva progetto</button></div>
-  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}
+  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}${fascicoloHTML()}${rtiHTML()}
   <h5 class="exp-sec">Per altri programmi</h5>
   <div class="exp"><header><h4>Per D5 Render e altri motori</h4><span class="tag">metri · Y in alto</span></header>
     <p class="note">Ogni materiale è un oggetto separato con un nome leggibile (es. <b>Muri · Intonaco bianco · Piano terra</b>), così in D5 lo sostituisci con un clic.</p>
@@ -7607,7 +7608,7 @@ async function shareFetch(path, init = {}){
   if (!r.ok) throw new Error(d?.error?.message || `il server ha risposto ${r.status}`); return d;
 }
 /* progetto da condividere: senza prezzi, senza file dei modelli importati, senza dati di condivisione */
-function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
+function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.fascicolo; delete d.rti; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
 async function mountShareTs(box){
   const key = SH.cfg?.site_key || backendCfg.data?.turnstile_site_key; if (!box) return;
   if (!key){ box.textContent = "Verifica anti-bot richiesta ma chiave non disponibile: apri la scheda Render AI e riprova."; return; }
@@ -9070,6 +9071,7 @@ async function annPacchetto(){
   if (P.rooms.some(r => r.level === level().id && r.pts.length > 2)){ busy("Piante…"); await sleep(20);
     for (const [k, nome] of [["colori", "04 Pianta a colori.png"], ["bn", "05 Pianta in bianco e nero.png"]]){ const {svg, w, h} = annPiantaSVG(k); f[nome] = await canvasBytes(await svgToPng(svg, w, h)); } }
   f["Leggimi.txt"] = fflate.strToU8(annLeggimi());
+  if (typeof fascAuto === "function") fascAuto("annuncio", "Pacchetto per l'annuncio preparato", "Spaccato 3D, vista dall'alto, piante e superfici dei locali.");
   return f;
 }
 function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }
@@ -9145,6 +9147,7 @@ async function agDaScheda(file){
     AG.dubbi = rooms.map((r, i) => guessed[i] ? {id:r.id, nome:AG_TIPI.find(([n]) => n.toLowerCase() === String(r.name).toLowerCase())?.[0] || "Camera", etichetta:`${r.name} · ${fmt(roomAreas(r).net, 1)} m²`} : null).filter(Boolean);
     for (const d of AG.dubbi){ const r = P.rooms.find(x => x.id === d.id); if (r) r.name = d.nome; }
     AG.titolo = A3S.report?.title || "Pianta ricostruita";
+    fascAuto("catasto", `Planimetria catastale importata: ${file.name}`, `${AG.titolo}. Ricostruzione illustrativa da verificare.`, "Agenzia immobiliare");
     await agImmagini();
   } catch(e){ console.error(e); AG.err = e.message || String(e); }
   finally { AG.busy = false; agRender(); }
@@ -9174,6 +9177,859 @@ document.addEventListener("change", e => {
   if (t.dataset.agroom){ const r = P.rooms.find(x => x.id === t.dataset.agroom), d = AG.dubbi.find(x => x.id === t.dataset.agroom); if (r){ r.name = t.value; if (d) d.nome = t.value; commit(); } }
 });
 if (new URLSearchParams(location.search).has("agenzia")) setTimeout(agRender, 0);
+
+/* ---- ../shared/fascicolo.js ---- */
+/* ============================================================
+   Fascicolo dell'immobile v0 (ecosistema, priorità 1): identità dell'immobile e storico datato degli interventi,
+   dentro il progetto. Ogni voce ha data, professione, tipo, titolo e testo. Funzioni pure (editor, Worker, test).
+   ============================================================ */
+const FASC_TIPI = {pratica:"Pratica edilizia o titolo", catasto:"Catasto", ape:"APE", impianti:"Impianti e conformità", perizia:"Perizia o stima", manutenzione:"Manutenzione", lavori:"Lavori e computi", annuncio:"Annuncio immobiliare", nota:"Nota"};
+const FASC_PROFESSIONI = ["Architetto", "Geometra", "Ingegnere", "Agenzia immobiliare", "Notaio", "Amministratore di condominio", "Avvocato / CTP", "Perito", "Impresa", "Impiantista", "Certificatore energetico", "Proprietario", "Altro"];
+const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const txt = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
+const giorno = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d) : new Date().toISOString().slice(0, 10);
+
+function fascNuovo(){ return {v:2, immobile:{indirizzo:"", comune:"", interno:"", piano:"", foglio:"", particella:"", sub:""}, voci:[], documenti:[]}; }
+/** Pulizia di un fascicolo arrivato da fuori (file, link): solo i campi noti, lunghezze limitate, al massimo 500 voci. */
+function fascPulisci(f){
+  if (!f || typeof f !== "object") return null;
+  const o = fascNuovo(), im = f.immobile || {};
+  for (const k of Object.keys(o.immobile)) o.immobile[k] = str(im[k], k === "indirizzo" || k === "comune" ? 160 : 20);
+  o.voci = (Array.isArray(f.voci) ? f.voci : []).slice(-500).map(x => ({id:str(x.id, 24) || Math.random().toString(36).slice(2, 10), data:giorno(x.data), professione:FASC_PROFESSIONI.includes(x.professione) ? x.professione : "Altro",
+    autore:str(x.autore, 80), tipo:FASC_TIPI[x.tipo] ? x.tipo : "nota", titolo:str(x.titolo, 160) || "Voce", testo:txt(x.testo, 4000), auto:!!x.auto})).filter(x => x.titolo);
+  o.documenti = (Array.isArray(f.documenti) ? f.documenti : []).slice(-500).map(fDocPulisci).filter(Boolean);
+  return o;
+}
+/** Aggiunge una voce (la data di oggi se non indicata) e restituisce la voce. Le voci automatiche uguali nello stesso giorno non si ripetono. */
+function fascAggiungi(f, v){
+  const x = fascPulisci({voci:[{...v, id:v.id || Math.random().toString(36).slice(2, 10)}]}).voci[0];
+  if (x.auto && f.voci.some(y => y.auto && y.data === x.data && y.tipo === x.tipo && y.titolo === x.titolo)) return null;
+  f.voci.push(x); f.voci.sort((a, b) => a.data.localeCompare(b.data)); return x;
+}
+/** Testo leggibile del fascicolo (da allegare, stampare, passare a un altro professionista). */
+function fascTesto(f, nomeProgetto = ""){
+  const im = f.immobile, cat = [im.foglio && `foglio ${im.foglio}`, im.particella && `particella ${im.particella}`, im.sub && `sub. ${im.sub}`].filter(Boolean).join(", ");
+  const righe = [`FASCICOLO DELL'IMMOBILE${nomeProgetto ? " — " + nomeProgetto : ""}`, "",
+    `Indirizzo: ${[im.indirizzo, im.comune].filter(Boolean).join(", ") || "—"}${im.interno ? ", interno " + im.interno : ""}${im.piano ? ", piano " + im.piano : ""}`,
+    `Catasto: ${cat || "—"}`, "", `Storico (${f.voci.length} voc${f.voci.length === 1 ? "e" : "i"}):`];
+  for (const v of f.voci){ righe.push("", `${v.data.split("-").reverse().join("/")} · ${FASC_TIPI[v.tipo]} · ${v.professione}${v.autore ? " (" + v.autore + ")" : ""}`, `  ${v.titolo}`); if (v.testo) righe.push(...v.testo.split("\n").map(l => "  " + l)); }
+  if ((f.documenti || []).length){ const st = fascStato(f);
+    righe.push("", "Stato (dai documenti del fascicolo):", "  " + st.agibilita.testo, "  " + st.ape.testo, ...st.impianti.map(i => `  Impianto ${FASC_IMPIANTI[i.impianto].toLowerCase()}: ${i.doc} del ${fIt(i.data)}`), ...st.avvisi.map(a => "  ! " + a));
+    righe.push("", `Documenti (${f.documenti.length}):`, ...f.documenti.map(d => "  " + fascDocRiga(d))); }
+  righe.push("", "Documento generato da Pianta Libera: le informazioni sono inserite dai professionisti indicati e vanno verificate sugli atti originali.");
+  return righe.join("\r\n");
+}
+
+
+/* ============================================================
+   Documenti dell'immobile (v2): pratiche edilizie precedenti, conformità degli impianti (DiCo, DiRi), APE, AQE,
+   agibilità, RTI. Lo stato (agibilità, APE valido o scaduto, impianti documentati) si calcola dai documenti:
+   è un promemoria per il professionista, non un'attestazione.
+   ============================================================ */
+const FASC_DOC = {pratica:"Pratica edilizia", rti:"Relazione tecnica integrata (RTI)", agibilita:"Agibilità", dico:"Dichiarazione di conformità (DiCo)",
+  diri:"Dichiarazione di rispondenza (DiRi)", ape:"Attestato di prestazione energetica (APE)", aqe:"Attestato di qualificazione energetica (AQE)", catasto:"Variazione catastale"};
+/** Titoli edilizi riconosciuti, dal più vecchio al più recente; `agib`: l'intervento può richiedere di aggiornare l'agibilità (da verificare caso per caso). */
+const FASC_PRATICHE = {licenza:{n:"Licenza edilizia", agib:true}, concessione:{n:"Concessione edilizia", agib:true}, autorizzazione:{n:"Autorizzazione edilizia", agib:false},
+  condono:{n:"Condono / concessione in sanatoria", agib:true}, dia:{n:"DIA", agib:true}, scia:{n:"SCIA", agib:true}, sanatoria:{n:"Sanatoria (PdC o SCIA)", agib:true},
+  pdc:{n:"Permesso di costruire", agib:true}, variante:{n:"Variante", agib:true}, cila:{n:"CILA", agib:false}, cil:{n:"CIL", agib:false}, altro:{n:"Altro titolo", agib:false}};
+const FASC_AGIBILITA = {abitabilita:"Abitabilità / agibilità (certificato)", conformita:"Certificato di conformità edilizia e agibilità", sca:"SCA (art. 24 DPR 380/2001)", scea:"SCEA (L.R. Emilia-Romagna 15/2013)"};
+/** Impianti del D.M. 37/2008, art. 1 comma 2. */
+const FASC_IMPIANTI = {elettrico:"Elettrico (a)", elettronico:"Radiotelevisivo ed elettronico (b)", climatizzazione:"Riscaldamento e climatizzazione (c)",
+  idrico:"Idrico e sanitario (d)", gas:"Gas (e)", sollevamento:"Ascensori e sollevamento (f)", antincendio:"Antincendio (g)"};
+const APE_CLASSI = ["A4", "A3", "A2", "A1", "B", "C", "D", "E", "F", "G"];
+const F_DM37 = "2008-03-27";   // entrata in vigore del D.M. 37/2008: la DiRi vale solo per impianti realizzati prima
+const fDataOk = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? "")) ? String(d) : "";
+const fPiuAnni = (d, n) => { const [y, m, g] = d.split("-").map(Number); const x = new Date(Date.UTC(y + n, m - 1, g)); return x.toISOString().slice(0, 10); };
+const fGiorni = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+
+function fDocPulisci(x){
+  if (!x || typeof x !== "object" || !FASC_DOC[x.tipo]) return null;
+  const d = {id:str(x.id, 24) || Math.random().toString(36).slice(2, 10), tipo:x.tipo, data:fDataOk(x.data), numero:str(x.numero, 60), ente:str(x.ente, 120),
+    oggetto:str(x.oggetto, 300), autore:str(x.autore, 120), fonte:["dichiarato", "documento", "rti", "ape-italia", "automatico"].includes(x.fonte) ? x.fonte : "dichiarato",
+    daVerificare:!!x.daVerificare, note:txt(x.note, 2000)};
+  if (x.tipo === "pratica") d.titolo = FASC_PRATICHE[x.titolo] ? x.titolo : "altro";
+  if (x.tipo === "agibilita") d.titolo = FASC_AGIBILITA[x.titolo] ? x.titolo : "abitabilita";
+  if (x.tipo === "dico" || x.tipo === "diri"){ d.impianto = FASC_IMPIANTI[x.impianto] ? x.impianto : "elettrico"; d.dataImpianto = fDataOk(x.dataImpianto); }
+  if (x.tipo === "ape"){ d.classe = APE_CLASSI.includes(x.classe) ? x.classe : ""; d.scadenza = fDataOk(x.scadenza); d.codice = str(x.codice, 60); }
+  if (x.tipo === "rti") d.pratiche = Array.isArray(x.pratiche) ? x.pratiche.slice(0, 200).map(i => str(i, 24)) : [];
+  return d;
+}
+/** Aggiunge un documento (pulito) e restituisce il documento; ordina per data. Un documento uguale (tipo, numero, data) non si ripete. */
+function fascDocAggiungi(f, x){
+  f.documenti = f.documenti || [];
+  const d = fDocPulisci(x); if (!d) return null;
+  if (d.numero && f.documenti.some(y => y.tipo === d.tipo && y.numero === d.numero && y.data === d.data)) return null;
+  f.documenti.push(d); f.documenti.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999")); return d;
+}
+
+/** Riconosce i titoli edilizi citati in una RTI o in una relazione (testo libero): titolo, numero o protocollo, data. Da rivedere sempre. */
+function fascPraticheDaTesto(testo){
+  const T = [[/licenza\s+(?:edilizia|di\s+costruzione|edile)/i, "licenza"], [/concessione\s+(?:edilizia\s+)?in\s+sanatoria|condono/i, "condono"], [/concessione\s+edilizia|concessione\s+n/i, "concessione"],
+    [/autorizzazione\s+edilizia/i, "autorizzazione"], [/permesso\s+di\s+costruire\s+in\s+sanatoria|s\.?c\.?i\.?a\.?\s+in\s+sanatoria|accertamento\s+di\s+conformit/i, "sanatoria"],
+    [/permesso\s+di\s+costruire|\bp\.?d\.?c\.?\b/i, "pdc"], [/\bs\.?c\.?i\.?a\.?\b/i, "scia"], [/\bd\.?i\.?a\.?\b|denuncia\s+di\s+inizio\s+attivit/i, "dia"], [/\bc\.?i\.?l\.?a\.?\b/i, "cila"], [/\bc\.?i\.?l\.?\b/i, "cil"]];
+  const AG = [[/s\.?c\.?e\.?a\.?\b|segnalazione\s+certificata\s+di\s+conformit\S*\s+edilizia/i, "scea"], [/\bs\.?c\.?a\.?\b|segnalazione\s+certificata\s+(?:per\s+l'|di\s+)agibilit/i, "sca"],
+    [/certificato\s+di\s+conformit\S*\s+edilizia/i, "conformita"], [/abitabilit|agibilit/i, "abitabilita"]];
+  const pezzi = String(testo || "").replace(/\r/g, "").split(/\n+|;\s+|(?<=\.)\s+(?=[A-ZÀ-Ý])/).map(s => s.trim()).filter(s => s.length > 4).slice(0, 2000), out = [];
+  for (const p of pezzi){
+    const ag = AG.find(([r]) => r.test(p)), pr = T.find(([r]) => r.test(p)); if (!ag && !pr) continue;
+    const num = (p.match(/\b(?:P\.?\s?G\.?|prot(?:ocollo)?\.?|n(?:um(?:ero)?)?\.?|nr\.?)\s*(?:n\.?\s*)?(\d{1,7}(?:\s?[\/\-]\s?\d{2,4})?)/i) || [])[1] || "";
+    const dm = p.match(/\b(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\b/), data = dm ? `${dm[3]}-${dm[2].padStart(2, "0")}-${dm[1].padStart(2, "0")}` : "";
+    const base = {data:fDataOk(data) && !isNaN(Date.parse(data)) ? data : "", numero:num.replace(/\s/g, ""), oggetto:p.slice(0, 300), fonte:"rti", daVerificare:true};
+    // «abitabilità» citata dentro una pratica (es. «PdC … e successiva agibilità») conta come pratica; da sola è un'agibilità
+    if (ag && (!pr || /^\W*(?:s\.?c\.?e\.?a|s\.?c\.?a|certificato|abitabilit|agibilit)/i.test(p))) out.push({...base, tipo:"agibilita", titolo:ag[1]});
+    else out.push({...base, tipo:"pratica", titolo:pr[1]});
+  }
+  const visti = new Set();
+  return out.filter(d => { const k = d.tipo + d.titolo + d.numero + d.data; if (visti.has(k)) return false; visti.add(k); return true; });
+}
+
+/** Certificato esportato dall'app APE Italia (schema «ape-italia/certificate») → documento APE del fascicolo. */
+function fascDaApeItalia(j){
+  if (!j || j.schema !== "ape-italia/certificate") throw new Error("non è un certificato esportato da APE Italia");
+  const dep = fDataOk(String(j.depositedAt || "").slice(0, 10)); if (!dep) throw new Error("manca la data di deposito");
+  return fDocPulisci({tipo:"ape", data:dep, codice:j.regionalId, numero:j.regionalId, classe:j.energyClass, scadenza:String(j.validUntil || "").slice(0, 10), ente:j.region ? "Regione " + j.region : "",
+    autore:j.certifier || "", fonte:"ape-italia", note:j.sha256 ? "Impronta SHA-256 del PDF: " + j.sha256 : ""});
+}
+
+/** Stato dell'immobile calcolato dai documenti, alla data `oggi` (AAAA-MM-GG). Ogni voce ha un testo leggibile. */
+function fascStato(f, oggi = new Date().toISOString().slice(0, 10)){
+  const D = (f.documenti || []).filter(d => d.data && d.data <= oggi), avvisi = [];
+  const pratiche = D.filter(d => d.tipo === "pratica"), ultima = t => D.filter(d => d.tipo === t).at(-1);
+  // Agibilità
+  const ag = ultima("agibilita");
+  const dopo = ag ? pratiche.filter(p => p.data > ag.data && FASC_PRATICHE[p.titolo]?.agib) : [];
+  const agibilita = !ag ? {stato:"non_risulta", testo:"Agibilità: non risulta nel fascicolo."}
+    : dopo.length ? {stato:"da_verificare", data:ag.data, testo:`Agibilità del ${fIt(ag.data)}; dopo ci sono ${dopo.length} titol${dopo.length === 1 ? "o" : "i"} (${dopo.map(p => FASC_PRATICHE[p.titolo].n).join(", ")}): verificare se serve aggiornarla.`}
+    : {stato:"presente", data:ag.data, testo:`Agibilità del ${fIt(ag.data)} (${FASC_AGIBILITA[ag.titolo]}), senza titoli edilizi successivi nel fascicolo.`};
+  // APE: validità massima 10 anni dal rilascio (D.Lgs. 192/2005, art. 6 c. 5)
+  const a = ultima("ape"); let ape;
+  if (!a) ape = {stato:"assente", testo:"APE: non risulta nel fascicolo."};
+  else {
+    const sc = a.scadenza || fPiuAnni(a.data, 10), cls = a.classe ? ` classe ${a.classe}` : "";
+    const dopoApe = pratiche.filter(p => p.data > a.data && p.titolo !== "altro");
+    if (sc < oggi) ape = {stato:"scaduto", scadenza:sc, classe:a.classe, testo:`APE${cls} scaduto il ${fIt(sc)}.`};
+    else if (dopoApe.length) ape = {stato:"da_verificare", scadenza:sc, classe:a.classe, testo:`APE${cls} valido fino al ${fIt(sc)}, ma dopo ci sono lavori (${dopoApe.map(p => FASC_PRATICHE[p.titolo].n).join(", ")}): va aggiornato se hanno cambiato la classe.`};
+    else if (fGiorni(oggi, sc) <= 180) ape = {stato:"in_scadenza", scadenza:sc, classe:a.classe, testo:`APE${cls} in scadenza il ${fIt(sc)}.`};
+    else ape = {stato:"valido", scadenza:sc, classe:a.classe, testo:`APE${cls} valido fino al ${fIt(sc)}, se i controlli di efficienza degli impianti termici sono in regola.`};
+  }
+  // Impianti: per ogni tipo, la dichiarazione più recente
+  const impianti = Object.keys(FASC_IMPIANTI).map(k => { const d = D.filter(x => (x.tipo === "dico" || x.tipo === "diri") && x.impianto === k).at(-1);
+    return d ? {impianto:k, doc:d.tipo === "dico" ? "DiCo" : "DiRi", data:d.data} : null; }).filter(Boolean);
+  for (const d of D.filter(x => x.tipo === "diri" && x.dataImpianto && x.dataImpianto >= F_DM37))
+    avvisi.push(`DiRi del ${fIt(d.data)} per un impianto ${FASC_IMPIANTI[d.impianto].toLowerCase()} realizzato il ${fIt(d.dataImpianto)}: la dichiarazione di rispondenza vale solo per impianti realizzati prima del 27/03/2008.`);
+  // AQE: con titoli dal 1/10/2015 (D.M. 26/6/2015) l'agibilità successiva di norma richiede l'AQE
+  if (ag) for (const p of pratiche.filter(p => p.data >= "2015-10-01" && p.data < ag.data && FASC_PRATICHE[p.titolo]?.agib))
+    if (!D.some(x => x.tipo === "aqe" && x.data >= p.data && x.data <= ag.data)) avvisi.push(`${FASC_PRATICHE[p.titolo].n} del ${fIt(p.data)} seguito da agibilità senza AQE nel fascicolo: verificare se era dovuto.`);
+  const daVer = (f.documenti || []).filter(d => d.daVerificare).length;
+  if (daVer) avvisi.push(`${daVer} document${daVer === 1 ? "o" : "i"} letti da una RTI o da un file esterno sono ancora da verificare sugli atti.`);
+  return {agibilita, ape, impianti, avvisi};
+}
+const fIt = d => d ? d.split("-").reverse().join("/") : "—";
+
+/** Riga leggibile di un documento. */
+function fascDocRiga(d){
+  const sub = d.tipo === "pratica" ? FASC_PRATICHE[d.titolo].n : d.tipo === "agibilita" ? FASC_AGIBILITA[d.titolo] : FASC_DOC[d.tipo];
+  const extra = [d.numero && "n. " + d.numero, d.ente, d.impianto && FASC_IMPIANTI[d.impianto], d.classe && "classe " + d.classe, d.scadenza && "scade il " + fIt(d.scadenza), d.autore].filter(Boolean).join(" · ");
+  return `${fIt(d.data)} · ${sub}${extra ? " · " + extra : ""}${d.daVerificare ? " (da verificare)" : ""}`;
+}
+
+/* ---- 082-fascicolo.js ---- */
+/* ============================================================
+   Fascicolo dell'immobile (ecosistema): pannello nella scheda Esporta. Dati in P.fascicolo (shared/fascicolo.js).
+   Non entra nel link per il cliente: lo scambio tra professionisti passa per il file (.json) finché non ci sono permessi per ruolo.
+   ============================================================ */
+const FZ = {apri:false, doc:false, dtipo:"pratica"};
+const fasc = () => (P.fascicolo = P.fascicolo || fascNuovo());
+/** Voce automatica dagli strumenti di Pianta Libera (planimetria catastale, pacchetto annuncio…). */
+function fascAuto(tipo, titolo, testo = "", professione = "Altro"){ const v = fascAggiungi(fasc(), {tipo, titolo, testo, professione, auto:true}); if (v) save(); return v; }
+
+/** Stato (agibilità, APE, impianti) e documenti: pratiche precedenti, RTI, DiCo, DiRi, APE, AQE. */
+function fzDocumentiHTML(f){
+  const D = f.documenti || [], st = fascStato(f), sel = (id, o, cur) => `<select class="inp" id="${id}">${Object.entries(o).map(([k, n]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
+  const lab = {presente:"ok", valido:"ok", da_verificare:"warn", in_scadenza:"warn", scaduto:"bad", non_risulta:"bad", assente:"bad"};
+  const fld = (k, html, tipi) => `<div class="f" data-fzk="${tipi}"${tipi.split(" ").includes(FZ.dtipo) || tipi === "*" ? "" : " hidden"}>${html}</div>`;
+  return `<h4 class="fzSub">Stato dell'immobile</h4>
+    <ul class="fzStato"><li class="${lab[st.agibilita.stato]}">${esc(st.agibilita.testo)}</li><li class="${lab[st.ape.stato]}">${esc(st.ape.testo)}</li>
+      ${st.impianti.length ? st.impianti.map(i => `<li class="ok">Impianto ${esc(FASC_IMPIANTI[i.impianto].toLowerCase())}: ${i.doc} del ${esc(i.data.split("-").reverse().join("/"))}</li>`).join("") : `<li class="warn">Impianti: nessuna DiCo o DiRi nel fascicolo.</li>`}
+      ${st.avvisi.map(a => `<li class="warn">${esc(a)}</li>`).join("")}</ul>
+    <p class="note">Promemoria calcolato dai documenti inseriti: va confermato sugli atti, non è un'attestazione.</p>
+    <h4 class="fzSub">Documenti <span class="tag">${D.length}</span></h4>
+    ${D.length ? `<ol class="fzVoci">${D.map(d => `<li>${esc(fascDocRiga(d))}${d.oggetto ? `<div class="note">${esc(d.oggetto)}</div>` : ""}${d.daVerificare ? `<button class="btn sm" data-fzok="${esc(d.id)}">Verificato</button>` : ""}<button class="btn sm" data-fzdoc="${esc(d.id)}" aria-label="Togli il documento">Togli</button></li>`).join("")}</ol>` : `<p class="note">Nessun documento ancora: inserisci le pratiche precedenti, le conformità degli impianti, APE e AQE, oppure leggi una RTI.</p>`}
+    <details${FZ.doc ? " open" : ""} id="fzDocNuovo"><summary>Aggiungi un documento</summary>
+      <div class="row"><div class="f"><label class="lbl" for="fzDTipo">Documento</label>${sel("fzDTipo", FASC_DOC, FZ.dtipo)}</div>
+        <div class="f"><label class="lbl" for="fzDData">Data</label><input class="inp" type="date" id="fzDData"></div></div>
+      <div class="row">${fld("tit", `<label class="lbl" for="fzDPr">Titolo edilizio</label>${sel("fzDPr", Object.fromEntries(Object.entries(FASC_PRATICHE).map(([k, v]) => [k, v.n])), "scia")}`, "pratica")}
+        ${fld("ag", `<label class="lbl" for="fzDAg">Tipo</label>${sel("fzDAg", FASC_AGIBILITA, "scea")}`, "agibilita")}
+        ${fld("imp", `<label class="lbl" for="fzDImp">Impianto</label>${sel("fzDImp", FASC_IMPIANTI, "elettrico")}`, "dico diri")}
+        ${fld("cl", `<label class="lbl" for="fzDCl">Classe</label>${sel("fzDCl", Object.fromEntries(APE_CLASSI.map(c => [c, c])), "D")}`, "ape")}</div>
+      <div class="row">${fld("num", `<label class="lbl" for="fzDNum">Numero o protocollo</label><input class="inp" id="fzDNum" maxlength="60" placeholder="es. P.G. 123456/2019">`, "*")}
+        ${fld("ente", `<label class="lbl" for="fzDEnte">Ente o impresa</label><input class="inp" id="fzDEnte" maxlength="120" placeholder="es. Comune di Bologna">`, "*")}</div>
+      <div class="row">${fld("dimp", `<label class="lbl" for="fzDDImp">Impianto realizzato il</label><input class="inp" type="date" id="fzDDImp">`, "diri")}
+        ${fld("sc", `<label class="lbl" for="fzDSc">Scadenza (vuota = 10 anni)</label><input class="inp" type="date" id="fzDSc">`, "ape")}
+        ${fld("aut", `<label class="lbl" for="fzDAut">Tecnico o impresa che firma</label><input class="inp" id="fzDAut" maxlength="120">`, "*")}</div>
+      <div class="f"><label class="lbl" for="fzDOgg">Oggetto</label><input class="inp" id="fzDOgg" maxlength="300" placeholder="es. diversa distribuzione interna, frazionamento, rifacimento impianto"></div>
+      <div class="btns"><button class="btn primary" id="fzDAdd">Aggiungi il documento</button></div></details>
+    <div class="btns"><button class="btn" id="fzRti">Leggi una RTI (PDF o testo)</button><button class="btn" id="fzApe">Importa APE da APE Italia</button></div>`;
+}
+/** Testo di un PDF (tutte le pagine) con pdf.js, nel dispositivo. */
+async function fzPdfTesto(file){
+  await loadScript("https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.min.js");
+  const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = new URL("https://cdn.jsdelivr.net/npm/pdfjs-dist@2.16.105/build/pdf.worker.min.js", location.href).href;
+  const doc = await lib.getDocument({data:new Uint8Array(await readAs(file, "readAsArrayBuffer"))}).promise, righe = [];
+  for (let i = 1; i <= Math.min(doc.numPages, 60); i++){ const tc = await (await doc.getPage(i)).getTextContent(); let y = null, r = [];
+    for (const it of tc.items){ const yy = Math.round(it.transform[5]); if (y !== null && Math.abs(yy - y) > 2){ righe.push(r.join(" ")); r = []; } y = yy; if (it.str.trim()) r.push(it.str.trim()); }
+    righe.push(r.join(" ")); }
+  return righe.join("\n");
+}
+const fzScegli = accept => new Promise(res => { const i = document.createElement("input"); i.type = "file"; i.accept = accept; i.onchange = () => res(i.files[0] || null); i.click(); });
+
+function fascicoloHTML(){
+  const f = P.fascicolo || fascNuovo(), im = f.immobile, inp = (id, lab, v, w = "") => `<div class="f"${w}><label class="lbl" for="fz_${id}">${lab}</label><input class="inp" id="fz_${id}" data-fz="${id}" value="${esc(v)}" maxlength="${id === "indirizzo" || id === "comune" ? 160 : 20}"></div>`;
+  const opts = (o, cur) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+  return `<h5 class="exp-sec">Fascicolo dell'immobile</h5>
+  <div class="exp" id="fzBox"><header><h4>Storico dell'immobile</h4><span class="tag">${f.voci.length} voc${f.voci.length === 1 ? "e" : "i"}</span></header>
+    <p class="note">Un archivio che resta con l'immobile: chi ci lavora (tecnico, agenzia, notaio, amministratore, impresa…) aggiunge cosa ha fatto e ritrova il lavoro degli altri. Le voci di Pianta Libera (scheda catastale, pacchetto annuncio) si aggiungono da sole. Non va nel link per il cliente.</p>
+    <div class="row">${inp("indirizzo", "Indirizzo", im.indirizzo)}${inp("comune", "Comune", im.comune)}</div>
+    <div class="row">${inp("interno", "Interno", im.interno)}${inp("piano", "Piano", im.piano)}</div>
+    <div class="row">${inp("foglio", "Foglio", im.foglio)}${inp("particella", "Particella", im.particella)}${inp("sub", "Sub.", im.sub)}</div>
+    ${fzDocumentiHTML(f)}
+    <h4 class="fzSub">Storico</h4>
+    ${f.voci.length ? `<ol class="fzVoci">${f.voci.slice().reverse().map(v => `<li><b>${esc(v.data.split("-").reverse().join("/"))}</b> · ${esc(FASC_TIPI[v.tipo])} · ${esc(v.professione)}${v.autore ? " · " + esc(v.autore) : ""}<br>${esc(v.titolo)}${v.testo ? `<div class="note">${esc(v.testo).replace(/\n/g, "<br>")}</div>` : ""}<button class="btn sm" data-fzdel="${esc(v.id)}" aria-label="Togli la voce ${esc(v.titolo)}">Togli</button></li>`).join("")}</ol>` : `<p class="note">Nessuna voce ancora.</p>`}
+    <details${FZ.apri ? " open" : ""} id="fzNuova"><summary>Aggiungi una voce</summary>
+      <div class="row"><div class="f"><label class="lbl" for="fzTipo">Tipo</label><select class="inp" id="fzTipo">${opts(FASC_TIPI, "nota")}</select></div>
+        <div class="f"><label class="lbl" for="fzProf">Professione</label><select class="inp" id="fzProf">${FASC_PROFESSIONI.map(p => `<option>${esc(p)}</option>`).join("")}</select></div></div>
+      <div class="row"><div class="f"><label class="lbl" for="fzData">Data</label><input class="inp" type="date" id="fzData" value="${new Date().toISOString().slice(0, 10)}"></div>
+        <div class="f"><label class="lbl" for="fzAut">Autore (facoltativo)</label><input class="inp" id="fzAut" maxlength="80"></div></div>
+      <div class="f"><label class="lbl" for="fzTit">Titolo</label><input class="inp" id="fzTit" maxlength="160" placeholder="es. SCIA in sanatoria n. …, APE classe C, rifacimento bagno"></div>
+      <div class="f"><label class="lbl" for="fzTxt">Descrizione</label><textarea class="inp" id="fzTxt" maxlength="4000" rows="3"></textarea></div>
+      <div class="btns"><button class="btn primary" id="fzAdd">Aggiungi al fascicolo</button></div></details>
+    <div class="btns"><button class="btn" id="fzTxtExp"${f.voci.length ? "" : " disabled"}>Scarica il fascicolo (testo)</button><button class="btn" id="fzJson">Passa a un collega (.json)</button><button class="btn" id="fzImp">Importa da un collega</button></div></div>`;
+}
+$("#panel-export").addEventListener("change", e => { const t = e.target;
+  if (t.id === "fzDTipo"){ FZ.dtipo = t.value; $$("#fzDocNuovo [data-fzk]").forEach(el => el.hidden = !(el.dataset.fzk === "*" || el.dataset.fzk.split(" ").includes(t.value))); return; }
+  if (t.dataset?.fz){ fasc().immobile[t.dataset.fz] = t.value.trim().slice(0, t.dataset.fz === "indirizzo" || t.dataset.fz === "comune" ? 160 : 20); commit(); } });
+$("#panel-export").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "fzAdd"){ const tit = $("#fzTit").value.trim(); if (!tit){ toast("Scrivi un titolo per la voce", true); return; }
+    fascAggiungi(fasc(), {tipo:$("#fzTipo").value, professione:$("#fzProf").value, data:$("#fzData").value, autore:$("#fzAut").value, titolo:tit, testo:$("#fzTxt").value}); FZ.apri = false; commit(); renderExport(); toast("Voce aggiunta al fascicolo"); }
+  if (b.id === "fzDAdd"){ const t = $("#fzDTipo").value, v = id => $(id)?.value.trim() || "";
+    if (!v("#fzDData")){ toast("Indica la data del documento", true); return; }
+    const d = fascDocAggiungi(fasc(), {tipo:t, data:v("#fzDData"), titolo:t === "pratica" ? v("#fzDPr") : v("#fzDAg"), impianto:v("#fzDImp"), classe:v("#fzDCl"), numero:v("#fzDNum"), ente:v("#fzDEnte"),
+      dataImpianto:v("#fzDDImp"), scadenza:v("#fzDSc"), autore:v("#fzDAut"), oggetto:v("#fzDOgg"), fonte:"dichiarato"});
+    if (!d){ toast("Documento già presente", true); return; }
+    fascAggiungi(fasc(), {tipo:t === "ape" || t === "aqe" ? "ape" : t === "dico" || t === "diri" ? "impianti" : t === "catasto" ? "catasto" : "pratica", data:d.data, titolo:fascDocRiga(d).split(" · ").slice(1).join(" · "), auto:true});
+    FZ.doc = false; commit(); renderExport(); toast("Documento aggiunto al fascicolo"); }
+  if (b.dataset.fzdoc){ const f = fasc(); f.documenti = (f.documenti || []).filter(d => d.id !== b.dataset.fzdoc); commit(); renderExport(); }
+  if (b.dataset.fzok){ const d = (fasc().documenti || []).find(d => d.id === b.dataset.fzok); if (d){ d.daVerificare = false; commit(); renderExport(); } }
+  if (b.id === "fzRti"){ const file = await fzScegli(".pdf,.txt,application/pdf,text/plain"); if (!file) return;
+    try { const testo = /\.pdf$/i.test(file.name) || file.type === "application/pdf" ? await fzPdfTesto(file) : await file.text();
+      const trovati = fascPraticheDaTesto(testo); let n = 0;
+      for (const d of trovati) if (fascDocAggiungi(fasc(), d)) n++;
+      if (n) fascAggiungi(fasc(), {tipo:"pratica", titolo:`RTI letta: ${n} titol${n === 1 ? "o" : "i"} edilizi${n === 1 ? "o" : ""} riportat${n === 1 ? "o" : "i"} nel fascicolo`, testo:file.name, auto:true});
+      commit(); renderExport(); toast(n ? `${n} document${n === 1 ? "o" : "i"} dalla RTI: controllali e segna «Verificato»` : "Nella RTI non ho trovato titoli edilizi con numero o data", !n);
+    } catch(err){ toast("RTI: " + (err.message || err), true); } }
+  if (b.id === "fzApe"){ const file = await fzScegli(".json,application/json"); if (!file) return;
+    try { const d = fascDocAggiungi(fasc(), fascDaApeItalia(JSON.parse(await file.text()))); if (!d){ toast("APE già presente nel fascicolo", true); return; }
+      fascAggiungi(fasc(), {tipo:"ape", data:d.data, titolo:`APE${d.classe ? " classe " + d.classe : ""} da APE Italia`, auto:true, professione:"Certificatore energetico"}); commit(); renderExport(); toast("APE aggiunto al fascicolo");
+    } catch(err){ toast("APE Italia: " + (err.message || err), true); } }
+  if (b.dataset.fzdel){ const f = fasc(); f.voci = f.voci.filter(v => v.id !== b.dataset.fzdel); commit(); renderExport(); }
+  if (b.id === "fzTxtExp") await saveFile(`${slug()}-fascicolo.txt`, new Blob([fascTesto(fasc(), P.name)], {type:"text/plain;charset=utf-8"}));
+  if (b.id === "fzJson") await saveFile(`${slug()}-fascicolo.json`, new Blob([JSON.stringify({tipo:"pianta-libera/fascicolo", ...fasc()}, null, 2)], {type:"application/json"}));
+  if (b.id === "fzImp"){ const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = async () => { try { const d = fascPulisci(JSON.parse(await inp.files[0].text())); if (!d) throw new Error("file non valido");
+      const f = fasc(), ids = new Set(f.voci.map(v => v.id)); let n = 0;
+      for (const v of d.voci) if (!ids.has(v.id)){ f.voci.push(v); n++; }
+      for (const [k, v] of Object.entries(d.immobile)) if (v && !f.immobile[k]) f.immobile[k] = v;
+      f.voci.sort((a, b) => a.data.localeCompare(b.data)); commit(); renderExport(); toast(`${n} voc${n === 1 ? "e" : "i"} aggiunt${n === 1 ? "a" : "e"} dal collega`);
+    } catch(err){ toast("Fascicolo: " + (err.message || err), true); } }; inp.click(); }
+});
+
+/* ---- ../shared/rti.js ---- */
+/* ============================================================
+   Relazione tecnica integrata (RTI) — bozza dal fascicolo dell'immobile, sullo schema condiviso dal Consiglio
+   Notarile di Bologna con Ordine degli Architetti, Ordine degli Ingegneri e Collegio dei Geometri (protocollo del
+   12/7/2017): A. Attestazione di conformità catastale; B. Relazione urbanistica edilizia (I titoli dichiarati,
+   II accesso agli atti con A titoli, B agibilità, C note, D corrispondenza) e nota sulle verifiche non eseguite.
+   Il software prepara la bozza: le dichiarazioni le rende e le firma il tecnico.
+   Funzioni pure: editor, test.
+   ============================================================ */
+
+const rS = (v, n = 200) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const rData = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d ?? "")) ? String(d).split("-").reverse().join("/") : "";
+const rNum = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString("it-IT", {minimumFractionDigits:d, maximumFractionDigits:d});
+const RTI_BLANK = "________";
+const rV = (v, w = RTI_BLANK) => rS(v) || w;
+
+/* ---------- tolleranze costruttive (art. 34-bis D.P.R. 380/2001, testo dopo il D.L. 69/2024 conv. L. 105/2024) ----------
+   Comma 1: 2% delle misure del titolo. Comma 1-bis (interventi realizzati entro il 24/05/2024): 2% oltre 500 m², 3% tra 300 e 500,
+   4% tra 100 e 300, 5% sotto 100, 6% sotto 60. Comma 1-ter: superficie utile = sola superficie assentita dal titolo che ha abilitato
+   la realizzazione, senza frazionamenti successivi. Qui si calcola solo la SOGLIA NUMERICA: l'applicabilità giuridica (immobili tutelati,
+   tolleranze esecutive dei commi 2 e 2-bis, disciplina regionale: in Emilia-Romagna art. 19-bis L.R. 23/2004 come modificato dalla
+   L.R. 5/2025) resta una valutazione del tecnico. */
+const RTI_DATA_SALVACASA = "2024-05-24";
+/** Percentuale del comma 1-bis per la superficie utile assentita; null se la superficie non è un numero positivo.
+ *  Confini: 500 → 3% (2% solo «superiore ai 500»); 100 → 4% (5% solo «inferiore ai 100»); 60 → 5% (6% solo «inferiore ai 60»);
+ *  300 è in entrambe le fasce «tra 300 e 500» e «tra 100 e 300»: si prende la più restrittiva (3%) e si segnala. */
+function rtiTolleranza(superficieAssentita, entro24maggio2024 = null){
+  if (entro24maggio2024 === false) return 2;
+  const s = +superficieAssentita; if (!(s > 0) || !isFinite(s)) return null;
+  if (entro24maggio2024 !== true) return null;
+  return s > 500 ? 2 : s >= 300 ? 3 : s >= 100 ? 4 : s >= 60 ? 5 : 6;
+}
+/** Soglia numerica con i casi aperti: perc solo se data e superficie assentita sono note; altrimenti l'intervallo possibile. */
+function rtiSoglia(superficieAssentita, entro24maggio2024 = null){
+  const s = +superficieAssentita, suOk = s > 0 && isFinite(s), entro = entro24maggio2024 === true ? true : entro24maggio2024 === false ? false : null;
+  const p1bis = suOk ? rtiTolleranza(s, true) : null, cand = entro === false ? [2] : entro === true ? (suOk ? [p1bis] : [2, 3, 4, 5, 6]) : (suOk ? [2, p1bis] : [2, 3, 4, 5, 6]);
+  const min = Math.min(...cand), max = Math.max(...cand), motivi = [];
+  if (entro === null) motivi.push("data di realizzazione degli interventi non indicata (prima o dopo il 24/05/2024)");
+  if (entro !== false && !suOk) motivi.push("superficie utile assentita dal titolo non indicata (art. 34-bis, comma 1-ter)");
+  return {perc:min === max ? min : null, min, max, superficieAssentita:suOk ? s : null, entro24maggio2024:entro, comma:entro === false ? "1" : entro === true ? "1-bis" : null,
+    confine300:suOk && s === 300 && entro !== false, motivi};
+}
+/** Esito numerico di uno scostamento percentuale: true entro la soglia, false oltre, null se dipende da dati mancanti. */
+function rtiValuta(perc, soglia){ if (perc == null || !isFinite(perc)) return null; const a = Math.abs(perc) - 1e-9;
+  return a <= soglia.min ? true : a > soglia.max ? false : null; }
+const RTI_ESITO = {true:"entro la soglia numerica", false:"oltre la soglia numerica", null:"da valutare dal tecnico"};
+/** Etichetta unica per Word, PDF e DXF: «D3 Muro …: oltre la soglia numerica». */
+const rtiEtichetta = (d, i) => `D${i + 1} ${d.titolo}: ${RTI_ESITO[d.tolleranza]}`;
+
+/* ---------- geometria ---------- */
+const rtiN = v => typeof v === "number" && isFinite(v), rtiFin = p => Array.isArray(p) && p.length >= 2 && rtiN(p[0]) && rtiN(p[1]);
+const rtiAreaS = pts => { if (!pts.length) return 0; const [ox, oy] = pts[0]; let a = 0; for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length]; a += (p[0] - ox) * (q[1] - oy) - (q[0] - ox) * (p[1] - oy); } return a / 2; };   // origine locale: precisione anche in coordinate Gauss-Boaga
+const rtiArea = pts => Math.abs(rtiAreaS(pts));
+const rtiC = pts0 => { const [ox, oy] = pts0[0], pts = pts0.map(p => [p[0] - ox, p[1] - oy]); let a = 0, x = 0, y = 0; for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length], c = p[0] * q[1] - q[0] * p[1]; a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; }
+  return Math.abs(a) < 1e-12 ? [ox + pts.reduce((s, p) => s + p[0], 0) / pts.length, oy + pts.reduce((s, p) => s + p[1], 0) / pts.length] : [ox + x / (3 * a), oy + y / (3 * a)]; };
+const rtiDist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const rtiCross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+/** Poligono semplice valido: almeno 3 vertici finiti, area non nulla, lati che non si intersecano. */
+function rtiPoligonoValido(pts){
+  if (!Array.isArray(pts) || pts.length < 3 || !pts.every(rtiFin) || rtiArea(pts) < 1e-6) return false;
+  const n = pts.length, inter = (a, b, c, d) => { const d1 = rtiCross(c, d, a), d2 = rtiCross(c, d, b), d3 = rtiCross(a, b, c), d4 = rtiCross(a, b, d); return ((d1 > 1e-12 && d2 < -1e-12) || (d1 < -1e-12 && d2 > 1e-12)) && ((d3 > 1e-12 && d4 < -1e-12) || (d3 < -1e-12 && d4 > 1e-12)); };
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){ if (j === i + 1 || (i === 0 && j === n - 1)) continue; if (inter(pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n])) return false; }
+  const scala = Math.max(1, ...pts.flatMap(p => [Math.abs(p[0] - pts[0][0]), Math.abs(p[1] - pts[0][1])])), eps = 1e-9 * scala;
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++){ if (i === k || (i + 1) % n === k) continue; const a = pts[i], b = pts[(i + 1) % n], p = pts[k];   // vertice che tocca un altro lato: due figure unite in un punto
+    if (rtiDSeg(p, {a, b}) <= eps) return false; }
+  return true;
+}
+/** Triangolazione per orecchie di un poligono semplice (anche concavo). */
+function rtiTriangoli(pts){
+  let P = rtiAreaS(pts) > 0 ? pts.slice() : pts.slice().reverse(); const T = []; let guard = 0;
+  P = P.filter((p, i) => rtiDist(p, P[(i + 1) % P.length]) > 1e-12);
+  while (P.length > 3 && guard++ < 10000){ let fatto = false;
+    for (let i = 0; i < P.length; i++){ const a = P[(i + P.length - 1) % P.length], b = P[i], c = P[(i + 1) % P.length];
+      if (rtiCross(a, b, c) <= 1e-12) continue;
+      if (P.some(p => p !== a && p !== b && p !== c && rtiCross(a, b, p) >= -1e-12 && rtiCross(b, c, p) >= -1e-12 && rtiCross(c, a, p) >= -1e-12)) continue;
+      T.push([a, b, c]); P.splice(i, 1); fatto = true; break; }
+    if (!fatto) break; }
+  if (P.length === 3) T.push(P); return T;
+}
+/** Area esatta di intersezione di due triangoli antiorari (Sutherland–Hodgman su ritaglio convesso). */
+function rtiInterTri(A, B){ let out = A.slice();
+  for (let i = 0; i < 3 && out.length; i++){ const c = B[i], d = B[(i + 1) % 3], inp = out; out = [];
+    for (let k = 0; k < inp.length; k++){ const p = inp[k], q = inp[(k + 1) % inp.length], dp = rtiCross(c, d, p), dq = rtiCross(c, d, q);
+      if (dp >= 0) out.push(p); if ((dp >= 0) !== (dq >= 0)){ const t = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } } }
+  return out.length >= 3 ? rtiArea(out) : 0; }
+/** Area esatta dell'intersezione di due poligoni semplici (somma sulle coppie di triangoli). */
+function rtiAreaIntersezione(A0, B0){ const [ox, oy] = A0[0], L = p => [p[0] - ox, p[1] - oy], A = A0.map(L), B = B0.map(L), ta = rtiTriangoli(A), tb = rtiTriangoli(B); let s = 0; for (const a of ta) for (const b of tb) s += rtiInterTri(a, b); return s; }
+
+/** Stato (pianta di un piano) in forma semplice: muri, aperture con centro e larghezza, locali. */
+function rtiStato(P, levelId){
+  P = P && typeof P === "object" ? P : {}; const arr = v => Array.isArray(v) ? v : [];
+  const L = levelId || arr(P.levels)[0]?.id, walls = arr(P.walls).filter(w => w && Array.isArray(w.a) && Array.isArray(w.b) && (!L || w.level === L));
+  const byId = Object.fromEntries(walls.map(w => [w.id, w]));
+  const tutte = arr(P.openings).filter(o => o && (!L || !o.level || o.level === L)), openings = tutte.filter(o => byId[o.wall]).map(o => { const w = byId[o.wall], len = rtiDist(w.a, w.b) || 1, t = (o.t ?? len / 2) / len;
+    return {c:[w.a[0] + (w.b[0] - w.a[0]) * t, w.a[1] + (w.b[1] - w.a[1]) * t], w:+o.w || 0, tipo:o.type === "window" ? "finestra" : "porta", muro:o.wall}; });
+  return {walls:walls.map(w => ({id:w.id, a:[...w.a], b:[...w.b], s:+w.thick || .1})), openings, rooms:arr(P.rooms).filter(r => r && (!L || r.level === L)).map(r => ({nome:r.name || "Locale", pts:arr(r.pts).map(p => Array.isArray(p) ? [...p] : p)})),
+    scartate:tutte.filter(o => !byId[o.wall] && arr(P.walls).every(w => w?.id !== o.wall)).length};
+}
+/** Elementi validi dello stato e avvisi sugli scartati. */
+function rtiValida(st, nome){
+  const avvisi = [], s = st && typeof st === "object" ? st : {}, arr = v => Array.isArray(v) ? v : [];
+  for (const k of ["walls", "openings", "rooms"]) if (s[k] != null && !Array.isArray(s[k])) avvisi.push(`${nome}: elenco «${k}» non valido, ignorato`);
+  const walls = [], openings = [], rooms = [];
+  for (const w of arr(s.walls)){ const sp = typeof w?.s === "number" ? w.s : NaN;
+    if (w && rtiFin(w.a) && rtiFin(w.b) && rtiDist(w.a, w.b) > .01 && sp > 0 && isFinite(sp)) walls.push({...w, a:[w.a[0], w.a[1]], b:[w.b[0], w.b[1]], s:sp}); else avvisi.push(`${nome}: muro con geometria non valida escluso`); }
+  for (const o of arr(s.openings)){ if (o && rtiFin(o.c) && rtiN(o.w) && o.w > 0) openings.push({...o, c:[o.c[0], o.c[1]]}); else avvisi.push(`${nome}: apertura con geometria non valida esclusa`); }
+  for (const r of arr(s.rooms)){ if (r && rtiPoligonoValido(r.pts)) rooms.push({...r, pts:r.pts.map(p => [p[0], p[1]])}); else avvisi.push(`${nome}: locale «${(r && r.nome) || "?"}» con contorno non valido escluso`); }
+  if (s.scartate > 0) avvisi.push(`${nome}: apertura su muro inesistente esclusa (${s.scartate})`);
+  return {stato:{walls, openings, rooms}, avvisi, esclusi:avvisi.length > 0, vuoto:!walls.length && !rooms.length};
+}
+function rtiTrasf(st, f){ return {walls:st.walls.map(w => ({...w, a:f(w.a), b:f(w.b)})), openings:st.openings.map(o => ({...o, c:f(o.c)})), rooms:st.rooms.map(r => ({...r, pts:r.pts.map(f)}))}; }
+const rtiZero = v => Math.abs(v) < 1e-12 ? 0 : v;
+/** Trasformazione rigida: rotazione (gradi, qualsiasi angolo, senza arrotondare seno e coseno) attorno a (cx, cy), poi spostamento. */
+const rtiRigida = ({rot = 0, dx = 0, dy = 0, cx = 0, cy = 0}) => { const a = rot * Math.PI / 180, c = rtiZero(Math.cos(a)), sn = rtiZero(Math.sin(a));
+  return p => { const x = p[0] - cx, y = p[1] - cy; return [cx + dx + x * c - y * sn, cy + dy + x * sn + y * c]; }; };
+function rtiBari(st, soloLocali = false){ const pts = st.walls.length && !soloLocali ? st.walls.flatMap(w => [w.a, w.b]) : st.rooms.flatMap(r => r.pts); if (!pts.length) return [0, 0];
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; }
+const rtiDSeg = (p, w) => { const vx = w.b[0] - w.a[0], vy = w.b[1] - w.a[1], l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((p[0] - w.a[0]) * vx + (p[1] - w.a[1]) * vy) / l2)); return Math.hypot(p[0] - w.a[0] - vx * t, p[1] - w.a[1] - vy * t); };
+const rtiRif = st => st.walls.length ? st : {walls:st.rooms.flatMap(r => r.pts.map((p, i) => ({a:p, b:r.pts[(i + 1) % r.pts.length], s:0})))};   // senza muri: i lati dei locali
+function rtiScost(A0, B0){ // media simmetrica delle distanze dei punti medi dei muri dal muro più vicino dell'altro stato
+  const A = A0.walls.length && B0.walls.length ? A0 : rtiRif(A0), B = A0.walls.length && B0.walls.length ? B0 : rtiRif(B0);
+  if (!A.walls.length || !B.walls.length) return Infinity;
+  const m = (X, Y) => X.walls.reduce((s, w) => s + Math.min(...Y.walls.map(v => rtiDSeg([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2], v))), 0) / X.walls.length;
+  // le aperture distinguono le rotazioni di un contorno simmetrico (scarto limitato a 1 m per apertura)
+  const o = (X, Y) => X.openings?.length && Y.openings?.length ? X.openings.reduce((s, a) => s + Math.min(1, ...Y.openings.map(b => rtiDist(a.c, b.c))), 0) / X.openings.length : 0;
+  return (m(A, B) + m(B, A)) / 2 + (o(A0, B0) + o(B0, A0)) / 4; }
+/** Allineamento con punti omologhi (almeno 2 coppie {leg, ril}): rototraslazione ai minimi quadrati, residui per punto. */
+function rtiAllineaPunti(leg, punti){
+  const P = (Array.isArray(punti) ? punti : []).filter(q => rtiFin(q?.leg) && rtiFin(q?.ril)); if (P.length < 2) return null;
+  const span = Math.max(...P.flatMap(a => P.map(b => rtiDist(a.leg, b.leg)))); if (span < .1) return null;   // punti coincidenti: rotazione indeterminata
+  const cl = [0, 1].map(k => P.reduce((s, q) => s + q.leg[k], 0) / P.length), cr = [0, 1].map(k => P.reduce((s, q) => s + q.ril[k], 0) / P.length);
+  let sc = 0, ss = 0; for (const q of P){ const lx = q.leg[0] - cl[0], ly = q.leg[1] - cl[1], rx = q.ril[0] - cr[0], ry = q.ril[1] - cr[1]; sc += lx * rx + ly * ry; ss += lx * ry - ly * rx; }
+  const rot = Math.atan2(ss, sc) * 180 / Math.PI, par = {rot, dx:cr[0] - cl[0], dy:cr[1] - cl[1], cx:cl[0], cy:cl[1]}, f = rtiRigida(par);
+  const residui = P.map(q => rtiDist(f(q.leg), q.ril));
+  return {...par, stato:rtiTrasf(leg, f), metodo:"punti", residui, residuoMedio:residui.reduce((s, r) => s + r, 0) / residui.length, residuoMax:Math.max(...residui), ambiguo:false};
+}
+/** Allineamento automatico: centro del riquadro dei muri e rotazioni a 90°; segnala l'ambiguità se due soluzioni si equivalgono. */
+function rtiAllinea(leg, ril){
+  const id = rtiScost(leg, ril); if (id < .05) return {stato:leg, rot:0, dx:0, dy:0, cx:0, cy:0, metodo:"automatico", residuoMedio:id, ambiguo:false};
+  const loc = !leg.walls.length || !ril.walls.length, cl = rtiBari(leg, loc), cr = rtiBari(ril, loc), prove = [{s:id, stato:leg, rot:0, dx:0, dy:0, cx:0, cy:0}];
+  for (const rot of [0, 90, 180, 270]){ const par = {rot, dx:cr[0] - cl[0], dy:cr[1] - cl[1], cx:cl[0], cy:cl[1]}, st = rtiTrasf(leg, rtiRigida(par)); prove.push({...par, s:rtiScost(st, ril), stato:st}); }
+  prove.sort((a, b) => a.s - b.s); const marg = x => Math.max(.05, x * .15);
+  // disegni già nello stesso sistema: si preferisce non spostarli se lo scarto è comparabile con quello della soluzione migliore
+  let best = prove[0]; if (best !== prove.find(p => p.cx === 0 && p.dx === 0 && p.rot === 0) && isFinite(id) && id < 1 && id - best.s < marg(best.s)) best = prove.find(p => p.cx === 0 && p.dx === 0 && p.rot === 0);
+  const sec = prove.find(p => p.rot !== best.rot);   // ambiguità: una rotazione diversa quasi altrettanto buona
+  const stessoSistema = best.cx === 0 && best.dx === 0 && best.rot === 0 && id < .3;   // disegni già sovrapposti: nessuna ambiguità di rotazione
+  return {...best, metodo:"automatico", residuoMedio:best.s, ambiguo:!isFinite(best.s) || (!stessoSistema && !!sec && sec.s - best.s < marg(best.s))};
+}
+/** Allineamento dato (stesso di un altro piano della tavola, o manuale): rotazione in gradi qualsiasi, spostamento dx/dy. */
+function rtiAllineaDato(leg, {rot = 0, dx = 0, dy = 0, cx = 0, cy = 0} = {}){
+  const par = {rot:+rot || 0, dx:+dx || 0, dy:+dy || 0, cx:+cx || 0, cy:+cy || 0}; return {stato:rtiTrasf(leg, rtiRigida(par)), ...par, metodo:"dato", ambiguo:false}; }
+
+/* ---------- confronto tra stato legittimo e rilievo ----------
+   opt: superficieAssentita (m², dal titolo), entro24maggio2024 (true | false | null = non nota), allinea {rot, dx, dy, cx, cy},
+   punti [{leg:[x, y], ril:[x, y]}, ...]. Non attesta nulla: l'esito numerico va valutato e dichiarato dal tecnico. */
+function rtiConfronto(legittimo, rilievo, opt){
+  opt = opt && typeof opt === "object" ? opt : {};
+  const vl = rtiValida(legittimo, "Stato legittimo"), vr = rtiValida(rilievo, "Rilievo"), avvisi = [...vl.avvisi, ...vr.avvisi];
+  const soglia = rtiSoglia(opt.superficieAssentita, opt.entro24maggio2024 ?? null), base = {soglia, tolleranzaPerc:soglia.perc, entro24maggio2024:soglia.entro24maggio2024, superficieAssentita:soglia.superficieAssentita};
+  if (vl.vuoto || vr.vuoto){
+    avvisi.push(`Confronto non eseguito: ${vl.vuoto ? "lo stato legittimo" : "il rilievo"} non ha muri né locali validi.`);
+    return {...base, esito:"indeterminato", avvisi, superficieUtile:0, superficieTitolo:0, allineamento:null, legittimo:vl.stato, rilievo:vr.stato, difformita:[], entroSoglia:null};
+  }
+  let al = null;
+  if (opt.punti){ al = rtiAllineaPunti(vl.stato, opt.punti); if (!al) avvisi.push("Punti omologhi insufficienti (ne servono almeno 2, distinti): allineamento automatico.");
+    else if (al.residuoMax > .1) avvisi.push(`Punti omologhi poco coerenti: scarto massimo ${rNum(al.residuoMax)} m; verificare i punti.`); }
+  if (!al) al = opt.allinea ? rtiAllineaDato(vl.stato, opt.allinea) : rtiAllinea(vl.stato, vr.stato);
+  if (al.ambiguo) avvisi.push("Allineamento automatico ambiguo: indicare punti omologhi o l'allineamento a mano.");
+  const leg = al.stato, ril = vr.stato, val = p => rtiValuta(p, soglia), out = [];
+  const muri = !!leg.walls.length === !!ril.walls.length;   // muri e aperture si confrontano solo se ci sono in entrambi gli stati
+  if (!muri) avvisi.push(`Muri e aperture non confrontati: ${leg.walls.length ? "il rilievo" : "lo stato legittimo"} non ha muri.`);
+  const locali = !!leg.rooms.length === !!ril.rooms.length;
+  if (!locali) avvisi.push(`Locali non confrontati: ${leg.rooms.length ? "il rilievo" : "lo stato legittimo"} non ha locali.`);
+  const su = ril.rooms.reduce((s, r) => s + rtiArea(r.pts), 0), suLeg = leg.rooms.reduce((s, r) => s + rtiArea(r.pts), 0);
+  // locali: quota di sovrapposizione esatta (intersezione di poligoni)
+  const meglio = (A, lista) => { let bi = -1, bu = 0; const aA = rtiArea(A.pts);
+    lista.forEach((B, i) => { const x = rtiAreaIntersezione(A.pts, B.pts), u = x / (aA + rtiArea(B.pts) - x); if (x / aA > .5 && u > bu){ bu = u; bi = i; } }); return bi; };
+  const RL = locali ? leg.rooms : [], RR = locali ? ril.rooms : [];
+  const legSu = RL.map(A => meglio(A, RR)), rilSu = RR.map(B => meglio(B, RL)), fatte = new Set();
+  RL.forEach((A, i) => { if (legSu[i] < 0) out.push({tipo:"locale_assente", titolo:`Locale «${A.nome}» del titolo non presente nel rilievo`, mq:rtiArea(A.pts), tolleranza:false, geo:{c:rtiC(A.pts)}}); });
+  RR.forEach((B, j) => { if (rilSu[j] < 0 && !legSu.includes(j)) out.push({tipo:"locale_nuovo", titolo:`Locale «${B.nome}» non presente negli elaborati del titolo`, mq:rtiArea(B.pts), tolleranza:false, geo:{c:rtiC(B.pts)}}); });
+  RR.forEach((B, j) => { const da = RL.filter((_, i) => legSu[i] === j); if (da.length > 1){ fatte.add(j); const s0 = da.reduce((s, A) => s + rtiArea(A.pts), 0);
+    out.push({tipo:"locali_accorpati", titolo:`Locali ${da.map(A => "«" + A.nome + "»").join(", ")} del titolo accorpati in «${B.nome}» (${rNum(rtiArea(B.pts))} m² contro ${rNum(s0)} m²)`, tolleranza:false, geo:{c:rtiC(B.pts)}}); } });
+  RL.forEach((A, i) => { const in_ = RR.filter((_, j) => rilSu[j] === i); if (in_.length > 1){ in_.forEach(B => fatte.add(ril.rooms.indexOf(B)));
+    out.push({tipo:"locale_diviso", titolo:`Locale «${A.nome}» del titolo diviso in ${in_.map(B => "«" + B.nome + "»").join(", ")}`, tolleranza:false, geo:{c:rtiC(A.pts)}}); } });
+  RL.forEach((A, i) => { const j = legSu[i]; if (j < 0 || fatte.has(j) || rilSu[j] !== i) return; const B = ril.rooms[j], a = rtiArea(A.pts), b = rtiArea(B.pts), d = a ? (b - a) / a * 100 : 0;
+    if (Math.abs(b - a) >= Math.min(.05, a * .005) && Math.abs(b - a) >= 1e-4) out.push({tipo:"superficie", titolo:`${B.nome}: superficie ${rNum(b)} m² rilevata contro ${rNum(a)} m² del titolo (${d > 0 ? "+" : ""}${rNum(d, 1)}%)`, mq:b - a, perc:d, tolleranza:val(d), geo:{c:rtiC(B.pts)}}); });
+  // muri: copertura lungo l'asse da parte dei muri paralleli e allineati dell'altro stato (una parete divisa in più tratti non è una differenza)
+  const len = w => rtiDist(w.a, w.b), dir = w => { const l = len(w); return [(w.b[0] - w.a[0]) / l, (w.b[1] - w.a[1]) / l]; };
+  const W_L = muri ? leg.walls : [], W_R = muri ? ril.walls : [];
+  const copertura = (w, lista) => { const u = dir(w), L = len(w), n = [-u[1], u[0]], iv = []; let sw = 0, so = 0;
+    for (const v of lista){ const uv = dir(v); if (Math.abs(u[0] * uv[1] - u[1] * uv[0]) > .05) continue;
+      // stesso asse, oppure asse spostato di metà della differenza di spessore (una faccia mantenuta): un muro traslato non copre
+      const off = p => (p[0] - w.a[0]) * n[0] + (p[1] - w.a[1]) * n[1]; if (Math.max(Math.abs(off(v.a)), Math.abs(off(v.b))) > Math.abs(w.s - v.s) / 2 + .03) continue;
+      const t = p => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1], t0 = Math.max(0, Math.min(t(v.a), t(v.b))), t1 = Math.min(L, Math.max(t(v.a), t(v.b)));
+      if (t1 - t0 > 1e-6){ iv.push([t0, t1]); sw += v.s * (t1 - t0); so += t1 - t0; } }
+    iv.sort((a, b) => a[0] - b[0]); const un = []; for (const x of iv){ if (un.length && x[0] <= un.at(-1)[1] + 1e-6) un.at(-1)[1] = Math.max(un.at(-1)[1], x[1]); else un.push([...x]); }
+    const coperto = un.reduce((s, x) => s + x[1] - x[0], 0), buchi = []; let c = 0; for (const x of un){ if (x[0] > c) buchi.push([c, x[0]]); c = x[1]; } if (c < L) buchi.push([c, L]);
+    return {coperto, buchi, spessore:so ? sw / so : null}; };
+  // a un estremo, un tratto scoperto non più lungo di metà spessore dei muri che vi si innestano è solo il diverso modo di disegnare l'incrocio
+  // l'incrocio deve trovarsi nello stesso punto anche nell'altro stato (entro 3 cm), altrimenti il tratto è una differenza vera
+  // muro trasversale dell'altro stato il cui asse passa per l'estremo (entro 3 cm) e il cui tratto vi arriva entro metà spessore: stesso incrocio disegnato al filo o all'asse
+  const dRetta = (p, v) => { const u = dir(v); return Math.abs((p[0] - v.a[0]) * u[1] - (p[1] - v.a[1]) * u[0]); };
+  const giunto = (p, w, altri) => Math.max(0, ...altri.filter(v => Math.abs(dir(v)[0] * dir(w)[1] - dir(v)[1] * dir(w)[0]) > .5 && dRetta(p, v) <= .03 && rtiDSeg(p, v) <= w.s / 2 + .05).map(v => v.s / 2));
+  const pt = (w, t) => { const u = dir(w); return [w.a[0] + u[0] * t, w.a[1] + u[1] * t]; };
+  const spostati = new Set();
+  const esamina = (w, altri, legit) => { const L = len(w), c = copertura(w, altri);
+    if (!legit && spostati.has(w)) return;
+    if (c.coperto < Math.max(.3, .1 * L)){
+      if (legit){ // muro traslato: parallelo, entro 60 cm, sovrapposto per almeno metà lunghezza
+        const u = dir(w), n = [-u[1], u[0]], cand = altri.filter(v => !spostati.has(v) && Math.abs(u[0] * dir(v)[1] - u[1] * dir(v)[0]) <= .05 && copertura(v, W_L).coperto < Math.max(.3, .1 * len(v))).map(v => {   // solo muri del rilievo che altrimenti sarebbero nuovi
+          const off = (((v.a[0] + v.b[0]) / 2 - w.a[0]) * n[0] + ((v.a[1] + v.b[1]) / 2 - w.a[1]) * n[1]), t = p => (p[0] - w.a[0]) * u[0] + (p[1] - w.a[1]) * u[1];
+          const ov = Math.min(L, Math.max(t(v.a), t(v.b))) - Math.max(0, Math.min(t(v.a), t(v.b))); return {v, off, ov}; }).filter(x => Math.abs(x.off) <= .6 && x.ov >= .5 * Math.min(L, len(x.v))).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
+        if (cand.length){ const {v, off} = cand[0]; spostati.add(v); out.push({tipo:"muro_spostato", titolo:`Muro di ${rNum(L)} m spostato di ${rNum(Math.abs(off))} m rispetto agli elaborati del titolo`, spostamento:Math.abs(off), tolleranza:null, geo:{a:v.a, b:v.b}}); return; } }
+      if (L > .3) out.push({tipo:legit ? "muro_demolito" : "muro_nuovo", titolo:legit ? `Muro del titolo non presente nel rilievo (${rNum(L)} m, spessore ${rNum(w.s * 100, 0)} cm)` : `Muro rilevato non presente negli elaborati del titolo (${rNum(L)} m, spessore ${rNum(w.s * 100, 0)} cm)`, ml:L, tolleranza:false, geo:{a:w.a, b:w.b}}); return; }
+    // estremo scoperto: incrocio nello stesso punto se il muro trasversale passa per l'estremo (disegno al filo interno) o per il punto dove finisce la copertura (al filo esterno)
+    const veri = c.buchi.filter(([t0, t1]) => { const lb = t1 - t0, g = t0 < 1e-6 ? Math.max(giunto(w.a, w, altri), giunto(pt(w, t1), w, altri)) : t1 > L - 1e-6 ? Math.max(giunto(w.b, w, altri), giunto(pt(w, t0), w, altri)) : 0; return lb > Math.max(.03, g + .02); });
+    if (veri.length){ const manca = veri.reduce((s, [t0, t1]) => s + t1 - t0, 0), perc = (legit ? -manca : manca) / (legit ? L : L - manca) * 100, [t0, t1] = veri.reduce((m, x) => x[1] - x[0] > m[1] - m[0] ? x : m);
+      out.push({tipo:legit ? "muro_accorciato" : "muro_allungato", titolo:legit ? `Muro del titolo di ${rNum(L)} m: nel rilievo ${rNum(L - manca)} m (tratto non presente ${rNum(manca)} m, ${rNum(perc, 1)}%)` : `Muro rilevato di ${rNum(L)} m: negli elaborati del titolo ${rNum(L - manca)} m (tratto in più ${rNum(manca)} m, +${rNum(perc, 1)}%)`,
+        ml:manca, perc, tolleranza:val(perc), geo:{a:pt(w, t0), b:pt(w, t1)}}); }
+    if (legit && c.spessore != null && Math.abs(c.spessore - w.s) >= .015){ const perc = (c.spessore - w.s) / w.s * 100;
+      out.push({tipo:"muro_spessore", titolo:`Muro di ${rNum(L)} m: spessore ${rNum(c.spessore * 100, 0)} cm rilevato contro ${rNum(w.s * 100, 0)} cm del titolo (${perc > 0 ? "+" : ""}${rNum(perc, 1)}%)`, perc, tolleranza:val(perc), geo:{a:w.a, b:w.b}}); } };
+  for (const w of W_L) esamina(w, W_R, true);
+  for (const v of W_R) esamina(v, W_L, false);
+  // aperture: abbinate per vicinanza (entro 1 m); tipo, posizione e larghezza confrontati sempre
+  const nome = t => t === "finestra" ? "Finestra" : "Porta", coppie = [];
+  const O_L = muri ? leg.openings : [], O_R = muri ? ril.openings : [];
+  for (const [i, o] of O_L.entries()) for (const [j, q] of O_R.entries()){ const d = rtiDist(o.c, q.c); if (d < 1) coppie.push([d, i, j]); }
+  coppie.sort((a, b) => a[0] - b[0]); const usL = new Set(), usR = new Set();
+  for (const [d, i, j] of coppie){ if (usL.has(i) || usR.has(j)) continue; usL.add(i); usR.add(j); const o = O_L[i], q = O_R[j];
+    if (o.tipo !== q.tipo) out.push({tipo:"apertura_tipo", titolo:`${nome(o.tipo)} del titolo (larghezza ${rNum(o.w)} m) trasformata in ${q.tipo} nel rilievo (larghezza ${rNum(q.w)} m)`, tolleranza:false, geo:{c:q.c}});
+    if (d >= .03) out.push({tipo:"apertura_spostata", titolo:`${nome(q.tipo)}: posizione spostata di ${rNum(d)} m rispetto agli elaborati del titolo`, spostamento:d, tolleranza:null, geo:{c:q.c}});
+    const p = o.w ? (q.w - o.w) / o.w * 100 : 0;
+    if (Math.abs(q.w - o.w) >= .02) out.push({tipo:"apertura_misura", titolo:`${nome(q.tipo)}: larghezza ${rNum(q.w)} m rilevata contro ${rNum(o.w)} m del titolo (${p > 0 ? "+" : ""}${rNum(p, 1)}%)`, perc:p, tolleranza:val(p), geo:{c:q.c}}); }
+  O_L.forEach((o, i) => { if (!usL.has(i)) out.push({tipo:"apertura_chiusa", titolo:`${nome(o.tipo)} del titolo (larghezza ${rNum(o.w)} m) non presente nel rilievo`, tolleranza:false, geo:{c:o.c}}); });
+  O_R.forEach((q, j) => { if (!usR.has(j)) out.push({tipo:"apertura_nuova", titolo:`${nome(q.tipo)} rilevata (larghezza ${rNum(q.w)} m) non presente negli elaborati del titolo`, tolleranza:false, geo:{c:q.c}}); });
+  // parziale: elementi esclusi o parti non confrontate; allora nessun esito complessivo, nemmeno «oltre soglia»
+  const parziale = vl.esclusi || vr.esclusi || !muri || !locali;
+  const entroSoglia = al.ambiguo || parziale ? null : out.some(d => d.tolleranza === false) ? false : out.some(d => d.tolleranza === null) ? null : true;
+  return {...base, esito:al.ambiguo ? "indeterminato" : parziale ? "parziale" : "eseguito", avvisi, superficieUtile:su, superficieTitolo:suLeg,
+    allineamento:{metodo:al.metodo, rot:al.rot, dx:al.dx || 0, dy:al.dy || 0, cx:al.cx || 0, cy:al.cy || 0, residuoMedio:al.residuoMedio ?? null, residuoMax:al.residuoMax ?? null, residui:al.residui || null, ambiguo:!!al.ambiguo},
+    legittimo:leg, rilievo:ril, difformita:out, entroSoglia};
+}
+
+/* ---------- documento: blocchi neutri (titoli, paragrafi, voci, firme) per Word, PDF e testo ---------- */
+const RTI_CONDONI = [["47/1985", "1985-03-01", "1987-12-31"], ["724/1994", "1994-12-01", "1996-12-31"], ["326/2003", "2003-10-01", "2004-12-31"]];
+const rtiCondono = d => { const m = /\b(47|724|326)\s*\/\s*(?:19|20)?(?:85|94|03)\b/.exec(d.oggetto || ""); if (m) return {47:"47/1985", 724:"724/1994", 326:"326/2003"}[m[1]];
+  return d.data ? (RTI_CONDONI.find(([, a, b]) => d.data >= a && d.data <= b) || [""])[0] : ""; };
+const rtiEstremi = d => [d.numero && "n. " + d.numero, d.data && "del " + rData(d.data), d.ente, d.oggetto && d.fonte !== "rti" ? d.oggetto : ""].filter(Boolean).join(", ");
+
+const RTI_AGIB = {abitabilita:"certificato di abitabilità/agibilità", conformita:"certificato di conformità edilizia e agibilità", sca:"segnalazione certificata per l'agibilità (SCA)", scea:"segnalazione certificata di conformità edilizia e di agibilità (SCEA)"};
+/** Raggruppa i titoli del fascicolo come nello schema: anteriori e successivi al 1/9/1967, condoni per legge, sanatorie. */
+function rtiTitoli(documenti){
+  const P = (documenti || []).filter(d => d.tipo === "pratica"), pre = [], post = [], condoni = [], sanatorie = [], altriSan = [];
+  for (const d of P){
+    if (d.titolo === "condono") condoni.push({legge:rtiCondono(d) || "Altro", testo:rtiEstremi(d)});
+    else if (d.titolo === "sanatoria") (/accertamento|art\.?\s*(?:3[67]|17)\b/i.test(d.oggetto || "") ? sanatorie : altriSan).push({testo:rtiEstremi(d)});
+    else if (d.data && d.data < "1967-09-01") pre.push({voce:d.titolo === "licenza" ? "Licenza edilizia" : "Altri titoli Autorizzativi", testo:rtiEstremi(d)});
+    else post.push({voce:{pdc:"Permesso di costruire", variante:"Varianti", concessione:"Concessione Edilizia", licenza:"Licenza edilizia", autorizzazione:"Autorizzazione Edilizia", dia:"DIA", scia:"SCIA", cil:"CIL", cila:"CILA"}[d.titolo] || "Altri", testo:rtiEstremi(d)});
+  }
+  return {pre, post, condoni, sanatorie, altriSan};
+}
+
+const RTI_VERIFICHE = [["vincoli", "ricade / non ricade nell'area con campitura nella carta dei Vincoli del Comune"], ["dlgs42", "è stato / non è stato riconosciuto di interesse storico artistico e/o sottoposto a tutela paesaggistica ai sensi del D.lgs. 42/2004"],
+  ["convenzione", "è oggetto / non è oggetto di convenzione urbanistica"], ["peep", "è oggetto / non è oggetto di convenzioni di attuazione di P.E.E.P. o di edilizia convenzionata"], ["custode", "è classificato / non è classificato come alloggio del custode al servizio dell'attività"],
+  ["tognoli", "è soggetto / non è soggetto ai vincoli di cui alla Legge Tognoli"], ["paesaggistica", "verifica della presenza di autorizzazioni paesaggistiche"], ["sismica", "ricerca di deposito / autorizzazione sismica"],
+  ["vvf", "presenza di eventuali pratiche per VVFF / AUSL / emissioni in atmosfera"], ["impianti", "verifica di progetti impianti e relative dichiarazioni di conformità"], ["scarico", "autorizzazione allo scarico"],
+  ["cdu", "destinazione urbanistica da Certificato di Destinazione Urbanistica"]];
+
+/** Note C del confronto, con la stessa numerazione e le stesse etichette della tavola PDF e del DXF. */
+function rtiNoteConfronto(conf){
+  const s = conf.soglia || rtiSoglia(conf.superficieAssentita, conf.entro24maggio2024), n = [];
+  if (conf.esito === "indeterminato" && !conf.allineamento){ n.push("Confronto automatico tra gli elaborati del titolo e il rilievo non eseguito: " + (conf.avvisi || []).join(" ")); return n; }
+  const soglia = s.perc != null ? `${s.perc}% (art. 34-bis, comma ${s.comma}, D.P.R. 380/2001${s.superficieAssentita ? `, superficie utile assentita ${rNum(s.superficieAssentita)} m²` : ""})`
+    : `non determinata, tra ${s.min}% e ${s.max}%: ${s.motivi.join("; ")}`;
+  n.push(`Confronto automatico tra gli elaborati del titolo e il rilievo (allineamento ${conf.allineamento.metodo}${conf.allineamento.residuoMedio != null ? `, scarto medio ${rNum(conf.allineamento.residuoMedio)} m` : ""}): soglia numerica di tolleranza ${soglia}. La soglia è solo numerica: l'applicabilità delle tolleranze costruttive ed esecutive (art. 34-bis, commi 1, 1-bis, 2 e 2-bis; immobili tutelati; disciplina regionale, in Emilia-Romagna art. 19-bis L.R. 23/2004) è valutata dal tecnico.`);
+  if (s.confine300) n.push("Superficie assentita di 300 m²: valore compreso in entrambe le fasce del comma 1-bis; applicata la soglia più restrittiva (3%).");
+  for (const a of conf.avvisi || []) n.push("Avviso: " + a);
+  conf.difformita.forEach((d, i) => n.push(rtiEtichetta(d, i) + "."));
+  if (!conf.difformita.length) n.push("Il confronto automatico non ha rilevato differenze.");
+  return n;
+}
+/** Bozza della RTI come elenco di blocchi: {t:"titolo"|"sezione"|"sotto"|"p"|"voce"|"nota"|"firma"|"avviso", testo, liv?}. */
+function rtiDocumento(d){
+  const t = d.tecnico || {}, c = d.committente || {}, im = d.immobile || {}, ca = d.catasto || {}, f = d.fascicolo || {documenti:[]}, B = [];
+  const add = (tt, testo, x = {}) => B.push({t:tt, testo, ...x});
+  const scelta = (v, si, no) => v === true ? si : v === false ? no : `${si} / ${no}`;
+  const immobileRiga = `sito in località ${rV(im.localita)}, Comune ${rV(im.comune)}, Provincia ${rV(im.provincia)}, via ${rV(im.via)}, civico ${rV(im.civico, "____")}, censito al Catasto dei Fabbricati del Comune di ${rV(im.catComune || im.comune)}, foglio ${rV(im.foglio)}, particella ${rV(im.particella)}, subalterno ${rV(im.sub)}`;
+  add("avviso", "BOZZA preparata con Pianta Libera dai dati del fascicolo dell'immobile: da verificare, completare e firmare a cura del tecnico incaricato. Schema: relazione tecnica integrata condivisa da Consiglio Notarile di Bologna, Ordine degli Architetti, Ordine degli Ingegneri e Collegio dei Geometri e G.L. di Bologna (protocollo d'intesa del 12/7/2017).");
+  add("titolo", "RELAZIONE TECNICA INTEGRATA");
+  // A
+  add("sezione", "A. ATTESTAZIONE DI CONFORMITÀ CATASTALE");
+  add("p", `Io sottoscritto ${rV(t.titolo, "(Arch., Geom., Ing.)")} ${rV(t.nome)}, nato a ${rV(t.natoA)}, il ${rData(t.natoIl) || RTI_BLANK}, domicilio professionale ${rV(t.domicilio)}, tel/cell ${rV(t.tel)}, pec ${rV(t.pec)}, iscritto all'Albo dei ${rV(t.albo)} della Provincia di ${rV(t.provAlbo)}, al n. ${rV(t.numero)},`);
+  add("p", c.testo ? `incaricato da: ${rS(c.testo, 1000)},`   // più committenti: testo libero
+    : `incaricato da: Sig. ${rV(c.nome)}, nato a ${rV(c.natoA)}, il ${rData(c.natoIl) || RTI_BLANK}, residente in ${rV(c.residenza)}, C.F. / P.iva ${rV(c.cf)}, in qualità di ${rV(c.qualita, "(Proprietario / Promissario acquirente / altro)")},`);
+  add("p", `in relazione all'immobile ${immobileRiga}${im.confini ? ", confinante con " + rS(im.confini) : ""},`);
+  add("sotto", "IDENTIFICAZIONE CATASTALE");
+  add("voce", `1. Dati catastali completi dell'immobile, rilevati dal Catasto dei Fabbricati di ${rV(im.catComune || im.comune)} (all. A): Sezione ${rV(im.sezione, "—")}, foglio ${rV(im.foglio)}, particella ${rV(im.particella)}, subalterno ${rV(im.sub)}, categoria ${rV(ca.categoria)}, classe ${rV(ca.classe)}, consistenza ${rV(ca.consistenza)} (con riferimento alle planimetrie).`);
+  add("voce", `2. Descrizione dell'immobile, come verificato da sopralluogo eseguito in data ${rData(d.sopralluogo) || RTI_BLANK} (all. B):${d.descrizione ? " " + rS(d.descrizione, 3000) : ""}`);
+  add("p", `Quanto sopra rilevato dai documenti in atti al Catasto dei Fabbricati di ${rV(im.catComune || im.comune)}, planimetria depositata il ${rData(ca.depositata) || RTI_BLANK}, al prot. n. ${rV(ca.protocollo)}${ca.estratta ? ` / estratta in copia il ${rData(ca.estratta)}` : ""} (ultima planimetria in atti a detta data, allegata alla presente relazione), e da verifica eseguita in loco, alla data della presente:`);
+  add("sotto", "DICHIARO");
+  add("p", `ai sensi dell'articolo 29, comma 1 bis, della Legge 52/85, come modificata ed integrata dal decreto legge 31 maggio 2010, n. 78, che i sopra riportati dati catastali e la sopra indicata (o allegata) planimetria catastale ${scelta(ca.conforme, "sono conformi", "non sono conformi")} allo stato di fatto, sulla base delle disposizioni vigenti in materia catastale.`);
+  add("sotto", "NOTE E OSSERVAZIONI");
+  add("p", rS(ca.note, 4000) || (ca.conforme === false ? "Ragioni della non conformità: " + RTI_BLANK : "—"));
+  add("nota", "Qualora le planimetrie catastali depositate in atti, in conformità alle norme catastali vigenti al momento del deposito ed attuali, non siano corrispondenti allo stato di fatto, in ragione di modifiche da non presentare al catasto, descrivere le difformità rilevate rispetto allo stato di fatto.");
+  add("firma", `Luogo e data: ${rV(d.luogo)}, ${rData(d.data) || RTI_BLANK}`);
+  // B
+  add("sezione", "B. RELAZIONE URBANISTICA EDILIZIA");
+  add("p", `In relazione all'immobile ${immobileRiga}, sopra identificato,`);
+  add("sotto", "DICHIARO CHE");
+  const dich = rtiTitoli(d.titoliDichiarati || []), atti = rtiTitoli(f.documenti), gruppi = (g, lab) => {
+    add("voce", "1. Provvedimenti anteriori al 1° settembre 1967", {liv:1}); for (const x of g.pre) add("voce", `${x.voce}: ${x.testo}`, {liv:2}); if (!g.pre.length) add("voce", "nessuno " + lab, {liv:2});
+    add("voce", "2. Provvedimenti edilizi successivi al 1° settembre 1967", {liv:1}); for (const x of g.post) add("voce", `${x.voce}: ${x.testo}`, {liv:2}); if (!g.post.length) add("voce", "nessuno " + lab, {liv:2});
+    add("voce", "3. Condoni edilizi", {liv:1}); for (const x of g.condoni) add("voce", `${x.legge === "Altro" ? "Altro" : "Legge " + x.legge}: ${x.testo}`, {liv:2}); if (!g.condoni.length) add("voce", "nessuno " + lab, {liv:2});
+    add("voce", "4. Sanatoria edilizia", {liv:1}); for (const x of g.sanatorie) add("voce", x.testo, {liv:2}); if (!g.sanatorie.length) add("voce", "nessuna " + lab.replace(/o$/, "a"), {liv:2});
+    add("voce", "5. Altri tipi di sanatoria edilizia", {liv:1}); for (const x of g.altriSan) add("voce", x.testo, {liv:2}); if (!g.altriSan.length) add("voce", "nessuna " + lab.replace(/o$/, "a"), {liv:2}); };
+  if ((d.titoliDichiarati || []).length){ add("voce", "I. Per dichiarazione del Proprietario l'immobile risulta edificato in forza di:"); gruppi(dich, "dichiarato"); }   // senza titoli dichiarati la sezione si omette
+  const enti = d.enti || {};
+  add("voce", `II. È stato inoltre eseguito accesso agli atti depositati presso: ${[["comune", "Comune"], ["provincia", "Provincia"], ["soprintendenza", "Soprintendenza"], ["comunita", "Comunità Montana"], ["parco", "Ente Parco"], ["altro", "Altro"]].filter(([k]) => enti[k]).map(([k, n]) => `${n} ${k === "altro" ? "" : "di "}${rS(enti[k])}`).join("; ") || RTI_BLANK}.`);
+  add("p", "In relazione all'immobile sopra identificato, presso gli enti sopraindicati sono stati individuati i seguenti atti:");
+  add("sotto", "A. TITOLI EDILIZI");
+  gruppi(atti, "individuato");
+  add("voce", `6. Altri provvedimenti in corso: ${rS(d.inCorso) || "nessuno"}`, {liv:1});
+  const st = fascStato(f, d.data || undefined), ag = (f.documenti || []).filter(x => x.tipo === "agibilita").at(-1);
+  add("sotto", "B. AGIBILITÀ / ABITABILITÀ");
+  if (d.agibTesto) add("p", rS(d.agibTesto, 2000)); else add("p", ag ? `In relazione all'immobile di cui alla presente relazione risulta rilasciato ${RTI_AGIB[ag.titolo] || "certificato di agibilità/abitabilità"}${ag.numero ? " n. " + ag.numero : ""}${ag.data ? " del " + rData(ag.data) : ""}${d.agibAllegato ? ", che si allega sotto la lettera " + rS(d.agibAllegato, 10) : ""}.`
+    : "In relazione all'immobile di cui alla presente relazione non risulta rilasciato certificato di agibilità/abitabilità.");
+  if (st.agibilita.stato === "da_verificare") add("p", st.agibilita.testo);
+  add("sotto", "C. NOTE E OSSERVAZIONI");
+  const note = [];
+  if (d.accessoData) note.push(`Accesso agli uffici eseguito in data ${rData(d.accessoData)}.`);
+  const conf = d.confronto;
+  if (conf){ for (const n of rtiNoteConfronto(conf)) note.push(n); }
+  if (d.note) note.push(...String(d.note).split(/\n+/).map(x => rS(x, 4000)).filter(Boolean));
+  note.push(st.ape.testo);
+  for (const i of st.impianti) note.push(`Impianto ${FASC_IMPIANTI[i.impianto].toLowerCase()}: ${i.doc === "DiCo" ? "dichiarazione di conformità" : "dichiarazione di rispondenza"} del ${rData(i.data)}.`);
+  for (const a of st.avvisi) note.push(a);
+  for (const n of note) add("voce", n);
+  add("nota", "Spazio dedicato alle osservazioni, note di dettaglio e a tutte le evidenze rilevate dal tecnico incaricato, inclusa l'indicazione della data di accesso agli uffici, gli ulteriori elementi a richiesta del notaio, dei vincoli, delle difformità non essenziali. Agibilità: dichiarare eventuale deposito, attestazione, dichiarazione sul silenzio assenso.");
+  add("sotto", "D. CORRISPONDENZA");
+  const corr = d.corrispondente === true || d.corrispondente === false ? d.corrispondente : null;   // solo la scelta esplicita del tecnico: mai dedotta dal confronto automatico
+  if (corr === null) add("avviso", "Corrispondenza agli elaborati NON ATTESTATA: la dichiarazione spetta al tecnico, che deve sceglierla esplicitamente; l'esito del confronto automatico non la sostituisce.");
+  add("p", `L'immobile nello stato di fatto accertato dallo scrivente sulla base delle valutazioni visive e dimensionali in sede di sopralluogo ${scelta(corr, "è corrispondente", "non è corrispondente")} agli elaborati grafici allegati ai titoli edilizi sopra indicati ed estratti dal Comune di ${rV(im.comune)} in data ${rData(d.elaboratiData) || RTI_BLANK}${d.elaboratiTitolo ? ", e più precisamente: " + rS(d.elaboratiTitolo, 300) : ""}.`);
+  add("nota", "Ove il tecnico riscontrasse difformità non essenziali tra lo stato di fatto accertato visivamente e gli elaborati allegati ai titoli edilizi / all'ultimo dei titoli edilizi, acquisiti mediante accesso agli atti delle Amministrazioni competenti, il tecnico è tenuto a descrivere tali difformità all'interno delle note e osservazioni «C».");
+  add("p", "La presente relazione riguarda ed è circoscritta esclusivamente all'unità immobiliare identificata in premessa con i suoi dati catastali; non riguarda eventuali altre porzioni o parti comuni ad essa correlate.");
+  add("firma", `Luogo e data: ${rV(d.luogo)}, ${rData(d.data) || RTI_BLANK}`);
+  add("sotto", "NOTA SULLA RELAZIONE");
+  add("p", "Nella predisposizione della presente relazione il tecnico incaricato non ha effettuato (né conseguentemente assume alcuna responsabilità in ordine) ulteriori verifiche sull'immobile oggetto della presente relazione, in particolare a titolo esemplificativo:");
+  const ver = d.verifiche || {};
+  for (const [k, txt] of RTI_VERIFICHE) add("voce", `${ver[k] ? "☒" : "☐"} ${txt}${ver[k] && typeof ver[k] === "string" ? ": " + rS(ver[k], 300) : ""}`);
+  return B;
+}
+
+/** Testo semplice della bozza (anteprima, prove). */
+function rtiTesto(B){ return B.map(b => b.t === "titolo" || b.t === "sezione" ? "\n" + b.testo.toUpperCase() : b.t === "sotto" ? "\n" + b.testo : b.t === "voce" ? "  ".repeat(b.liv || 0) + "- " + b.testo : b.t === "firma" ? "\n" + b.testo + "\nFirma e timbro ______________" : b.t === "nota" ? "  (" + b.testo + ")" : b.testo).join("\n"); }
+
+/* ---------- Word (.docx): file del pacchetto, da comprimere con fflate ---------- */
+const rtiXe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function rtiDocxFiles(B, titolo = "Relazione tecnica integrata"){
+  const run = (s, o = {}) => `<w:r><w:rPr>${o.b ? "<w:b/>" : ""}${o.i ? "<w:i/>" : ""}${o.c ? `<w:color w:val="${o.c}"/>` : ""}<w:sz w:val="${o.sz || 22}"/></w:rPr><w:t xml:space="preserve">${rtiXe(s)}</w:t></w:r>`;
+  const par = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ""}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ""}<w:spacing w:before="${o.before ?? 0}" w:after="${o.after ?? 120}"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ""}${o.shd ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>` : ""}</w:pPr>${inner}</w:p>`;
+  const body = B.map(b => b.t === "titolo" ? par(run(b.testo, {b:1, sz:32}), {jc:"center", after:240, style:"Titolo"})
+    : b.t === "sezione" ? par(run(b.testo, {b:1, sz:26}), {before:360, after:160, style:"Titolo1"})
+    : b.t === "sotto" ? par(run(b.testo, {b:1, sz:22}), {before:200, after:100, style:"Titolo2"})
+    : b.t === "voce" ? par(run(b.testo), {ind:360 * ((b.liv || 0) + 1)})
+    : b.t === "nota" ? par(run(b.testo, {i:1, sz:18, c:"555555"}), {ind:360})
+    : b.t === "avviso" ? par(run(b.testo, {i:1, sz:18, c:"8a5a00"}), {shd:"FFF4D6", after:240})
+    : b.t === "firma" ? par(run(b.testo), {before:240}) + par(run("Firma e timbro ______________________"), {jc:"right", after:240})
+    : par(run(b.testo), {jc:"both"})).join("");
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="it-IT"/></w:rPr></w:rPrDefault></w:docDefaults>`
+    + ["Titolo", "Titolo1", "Titolo2"].map((s, i) => `<w:style w:type="paragraph" w:styleId="${s}"><w:name w:val="${["Title", "heading 1", "heading 2"][i]}"/><w:basedOn w:val="Normal"/><w:qFormat/>${i ? `<w:pPr><w:outlineLvl w:val="${i - 1}"/></w:pPr>` : ""}</w:style>`).join("")
+    + `<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  return {
+    "[Content_Types].xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    "_rels/.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
+    "word/_rels/document.xml.rels":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "word/document.xml":doc, "word/styles.xml":styles,
+    "docProps/core.xml":`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${rtiXe(titolo)}</dc:title><dc:creator>Pianta Libera</dc:creator></cp:coreProperties>`};
+}
+
+/* ---------- PDF: pagine A4 in mm per lo scrittore PDF dell'editor (voci {t:"p"} e testi) ---------- */
+function rtiPagine(B, confronto = null){
+  const W = 210, H = 297, M = 20, pages = []; let pg, y;
+  const nuova = () => { pg = {w:W, h:H, items:[]}; pages.push(pg); y = M; };
+  const PT = .3528;   // dimensioni dei testi in punti tipografici, lo scrittore PDF lavora in mm
+  const testo = (s, x, size, o = {}) => pg.items.push({t:"t", text:s.replace(/m²/g, "mq").replace(/☒/g, "[X]").replace(/☐/g, "[  ]"), x, y, size:size * PT, bold:!!o.bold, color:o.color || [20, 20, 20], rot:0, align:o.align || "left"});
+  const righe = (s, size, larg) => { const n = Math.max(10, Math.floor(larg / (size * PT * .52))), out = []; for (const par of String(s).split("\n")){ let r = ""; for (const w of par.split(" ")){ if ((r + " " + w).trim().length > n){ if (r) out.push(r); r = w; } else r = (r + " " + w).trim(); } out.push(r); } return out; };
+  const blocco = (s, size, o = {}) => { const x = M + (o.ind || 0), ls = righe(s, size, W - M - x - 2), lh = size * PT * 1.45;
+    if (y + (o.tieni ? ls.length + 4 : ls.length) * lh > H - M - 8) nuova(); /* i titoli non restano soli in fondo alla pagina */ y += o.prima || 0; for (const l of ls){ if (y > H - M - 8) nuova(); y += lh; testo(l, x, size, o); } y += o.dopo ?? 1.5; };
+  nuova();
+  for (const b of B){
+    if (b.t === "titolo") blocco(b.testo, 15, {bold:1, prima:2, dopo:4});
+    else if (b.t === "sezione") blocco(b.testo, 11.5, {bold:1, prima:5, dopo:2.5, tieni:1});
+    else if (b.t === "sotto") blocco(b.testo, 10, {bold:1, prima:2.5, dopo:1.5, tieni:1});
+    else if (b.t === "voce") blocco(b.testo, 9, {ind:5 * ((b.liv || 0) + 1)});
+    else if (b.t === "nota") blocco(b.testo, 7.5, {ind:5, color:[90, 90, 90]});
+    else if (b.t === "avviso") blocco(b.testo, 8, {color:[140, 90, 0], dopo:3});
+    else if (b.t === "firma"){ blocco(b.testo, 9, {prima:4}); blocco("Firma e timbro ______________________", 9, {ind:100, dopo:4}); }
+    else blocco(b.testo, 9);
+  }
+  if (confronto) pages.push(...rtiTavole(confronto));
+  pages.forEach((p, i) => p.items.push({t:"t", text:`Relazione tecnica integrata — bozza Pianta Libera — pag. ${i + 1}/${pages.length}`, x:p.w / 2, y:p.h - 8, size:7 * .3528, bold:false, color:[120, 120, 120], rot:0, align:"center"}));
+  return pages;
+}
+/** Layer e colore di ogni tipo di differenza: gli stessi in PDF e DXF. */
+const RTI_DIFF_LAYER = {muro_demolito:"DIFF_DEMOLITO", muro_accorciato:"DIFF_DEMOLITO", apertura_chiusa:"DIFF_DEMOLITO", locale_assente:"DIFF_LOCALI",
+  muro_nuovo:"DIFF_NUOVO", muro_allungato:"DIFF_NUOVO", apertura_nuova:"DIFF_NUOVO", locale_nuovo:"DIFF_LOCALI", locali_accorpati:"DIFF_LOCALI", locale_diviso:"DIFF_LOCALI", superficie:"DIFF_LOCALI",
+  muro_spessore:"DIFF_SPESSORE", muro_spostato:"DIFF_SPOSTATO", apertura_misura:"DIFF_APERTURE", apertura_spostata:"DIFF_APERTURE", apertura_tipo:"DIFF_APERTURE"};
+const RTI_RGB = {DIFF_SPOSTATO:[230, 100, 20], DIFF_DEMOLITO:[200, 40, 40], DIFF_NUOVO:[30, 140, 60], DIFF_APERTURE:[210, 140, 0], DIFF_SPESSORE:[150, 60, 170], DIFF_LOCALI:[30, 110, 190]};
+const rtiPosDiff = d => d.geo?.a ? [(d.geo.a[0] + d.geo.b[0]) / 2, (d.geo.a[1] + d.geo.b[1]) / 2] : d.geo?.c || null;
+/** Tavole A4 orizzontali: pianta sovrapposta e legenda; la legenda continua nelle pagine seguenti quando le differenze sono molte. */
+function rtiTavole(conf){
+  const W = 297, H = 210, M = 15, L = conf.legittimo || {walls:[]}, R = conf.rilievo || {walls:[]}, pages = [];
+  const tx = (items, s, x, y, size, o = {}) => items.push({t:"t", text:String(s).replace(/m²/g, "mq"), x, y, size:size * .3528, bold:!!o.bold, color:o.color || [20, 20, 20], rot:0, align:"left"});
+  const voci = conf.difformita.map((d, i) => ({testo:rtiEtichetta(d, i), col:d.tolleranza === true ? [80, 80, 80] : d.tolleranza === false ? [160, 30, 30] : [150, 95, 0]}));
+  const righe = s => { const out = []; let r = ""; for (const w of s.split(" ")){ if ((r + " " + w).length > 78){ out.push(r); r = w; } else r = (r + " " + w).trim(); } if (r) out.push(r); return out; };
+  const first = {w:W, h:H, items:[]}; pages.push(first); const items = first.items;
+  tx(items, "Confronto tra stato legittimo (elaborati del titolo) e rilievo", M, M + 2, 12, {bold:1});
+  tx(items, "Grigio tratteggiato: stato legittimo · Nero: rilievo · Rosso: tolto o chiuso · Verde: nuovo · Arancio: aperture · Viola: spessore · Blu: locali", M, M + 8, 8, {color:[80, 80, 80]});
+  const s = conf.soglia || rtiSoglia(conf.superficieAssentita, conf.entro24maggio2024);
+  tx(items, `Soglia numerica: ${s.perc != null ? s.perc + "% (art. 34-bis, comma " + s.comma + ")" : `non determinata (${s.min}%-${s.max}%)`} · esito ${conf.esito} · applicabilità valutata dal tecnico`, M, H - M + 2, 7.5, {color:[80, 80, 80]});
+  const pts = [...L.walls, ...R.walls].flatMap(w => [w.a, w.b]);
+  if (pts.length){
+    const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1]));
+    const k = Math.min((W - 2 * M - 100) / (x1 - x0 || 1), (H - 2 * M - 30) / (y1 - y0 || 1)), T = p => [M + (p[0] - x0) * k, M + 16 + (p[1] - y0) * k];
+    const seg = (a, b, stroke, lw, dash) => items.push({t:"p", sub:[{pts:[T(a), T(b)], closed:false}], stroke, lw, dash});
+    for (const w of L.walls) seg(w.a, w.b, [150, 150, 150], .35, [1.2, .8]);
+    for (const w of R.walls) seg(w.a, w.b, [20, 20, 20], .5);
+    conf.difformita.forEach((d, i) => { const col = RTI_RGB[RTI_DIFF_LAYER[d.tipo]] || [160, 30, 30];
+      if (d.geo?.a) seg(d.geo.a, d.geo.b, col, 1.1);
+      else if (d.geo?.c){ const c = T(d.geo.c); items.push({t:"p", sub:[{pts:[[c[0] - 1.5, c[1] - 1.5], [c[0] + 1.5, c[1] - 1.5], [c[0] + 1.5, c[1] + 1.5], [c[0] - 1.5, c[1] + 1.5]], closed:true}], stroke:col, lw:.6}); }
+      const p = rtiPosDiff(d); if (p){ const q = T(p); tx(items, "D" + (i + 1), q[0] + 2, q[1] - 1.5, 7.4, {bold:1, color:[160, 30, 30]}); } });
+  } else tx(items, "Nessuna geometria valida da disegnare.", M, M + 30, 9, {color:[160, 30, 30]});
+  // legenda: colonna a destra nella prima pagina, poi pagine intere
+  let pg = first, x = W - M - 95, y = M + 20, yMax = H - M - 6, larg = 78;
+  for (const v of voci){ const rr = righe(v.testo);
+    if (y + rr.length * 3.6 > yMax){ pg = {w:W, h:H, items:[]}; pages.push(pg); tx(pg.items, "Confronto tra stato legittimo e rilievo — legenda (segue)", M, M + 2, 11, {bold:1}); x = M; y = M + 12; larg = 78; }
+    for (const r of rr){ tx(pg.items, r, x, y, 6.5, {color:v.col}); y += 3.6; } y += .8;
+    if (pg !== first && y > yMax && x === M){ x = W / 2; y = M + 12; } }
+  void larg; return pages;
+}
+/** Prima tavola del confronto (compatibilità). */
+function rtiTavolaConfronto(conf){ return rtiTavole(conf)[0]; }
+
+/* ---------- DXF R12 con layer separati: per AutoCAD (si salva poi in DWG) e ogni CAD ---------- */
+const RTI_LAYER = {LEGITTIMO_MURI:8, LEGITTIMO_APERTURE:9, RILIEVO_MURI:7, RILIEVO_APERTURE:4, RILIEVO_LOCALI:3, RILIEVO_TESTI:2, DIFF_DEMOLITO:1, DIFF_NUOVO:3, DIFF_APERTURE:30, DIFF_SPESSORE:6, DIFF_SPOSTATO:40, DIFF_LOCALI:5, DIFF_NOTE:6, CARTIGLIO:7};
+/** Testo DXF R12: una riga, caratteri non ASCII come \U+XXXX (indipendente dalla codepage). */
+const rtiDxfTesto = s => String(s).replace(/[\r\n]+/g, " ").replace(/[^\x20-\x7e]/g, c => "\\U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"));
+/** Etichette lunghe divise su più righe del cartiglio (un TEXT R12 tiene 250 caratteri): nessuna parte va persa. */
+const rtiDxfRighe = s => { const t = String(s).replace(/[\r\n]+/g, " "), out = []; let r = "";
+  for (const w of t.split(" ")){ const prova = r ? r + " " + w : w; if (rtiDxfTesto(prova).length > 240 && r){ out.push(r); r = w; } else r = prova; } if (r) out.push(r);
+  return out.flatMap(x => { const o = []; let y = x; while (rtiDxfTesto(y).length > 240){ o.push(y.slice(0, 60)); y = y.slice(60); } o.push(y); return o; }); };
+function rtiDXF(conf, titolo = "Confronto stato legittimo / rilievo"){
+  const out = [], f = v => (+v).toFixed(4), used = new Set();
+  const line = (lay, a, b) => { used.add(lay); out.push("0", "LINE", "8", lay, "10", f(a[0]), "20", f(-a[1]), "30", "0", "11", f(b[0]), "21", f(-b[1]), "31", "0"); };
+  const text = (lay, p, h, s) => { used.add(lay); out.push("0", "TEXT", "8", lay, "10", f(p[0]), "20", f(-p[1]), "30", "0", "40", f(h), "1", rtiDxfTesto(s).slice(0, 250)); };
+  const muro = (lay, w) => { const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * w.s / 2, ny = dx / l * w.s / 2;
+    const q = [[w.a[0] + nx, w.a[1] + ny], [w.b[0] + nx, w.b[1] + ny], [w.b[0] - nx, w.b[1] - ny], [w.a[0] - nx, w.a[1] - ny]]; for (let i = 0; i < 4; i++) line(lay, q[i], q[(i + 1) % 4]); };
+  const croce = (lay, c, r = .15) => { line(lay, [c[0] - r, c[1] - r], [c[0] + r, c[1] + r]); line(lay, [c[0] - r, c[1] + r], [c[0] + r, c[1] - r]); };
+  for (const w of conf.legittimo.walls) muro("LEGITTIMO_MURI", w);
+  for (const o of conf.legittimo.openings) croce("LEGITTIMO_APERTURE", o.c, Math.max(.1, o.w / 2));
+  for (const w of conf.rilievo.walls) muro("RILIEVO_MURI", w);
+  for (const o of conf.rilievo.openings) croce("RILIEVO_APERTURE", o.c, Math.max(.1, o.w / 2));
+  for (const r of conf.rilievo.rooms){ r.pts.forEach((p, i) => line("RILIEVO_LOCALI", p, r.pts[(i + 1) % r.pts.length])); const c = rtiC(r.pts); text("RILIEVO_TESTI", c, .22, r.nome); text("RILIEVO_TESTI", [c[0], c[1] + .35], .16, rNum(rtiArea(r.pts)) + " mq"); }
+  conf.difformita.forEach((d, i) => { const n = `D${i + 1}`;
+    const lay = RTI_DIFF_LAYER[d.tipo] || "DIFF_NOTE";
+    if (d.geo?.a){ line(lay, d.geo.a, d.geo.b); text("DIFF_NOTE", [(d.geo.a[0] + d.geo.b[0]) / 2, (d.geo.a[1] + d.geo.b[1]) / 2 - .25], .2, n); }
+    else if (d.geo?.c){ croce(lay, d.geo.c, .3); text("DIFF_NOTE", [d.geo.c[0] + .35, d.geo.c[1]], .2, n); } });
+  const pts = [...conf.rilievo.walls, ...conf.legittimo.walls].flatMap(w => [w.a, w.b]), xm = pts.length ? Math.min(...pts.map(p => p[0])) : 0, ym = pts.length ? Math.max(...pts.map(p => p[1])) : 0;
+  text("CARTIGLIO", [xm, ym + 1.2], .3, titolo);
+  let riga = 0; conf.difformita.forEach((d, i) => { for (const pezzo of rtiDxfRighe(rtiEtichetta(d, i))) text("CARTIGLIO", [xm, ym + 1.7 + riga++ * .35], .18, pezzo); });
+  const head = ["0", "SECTION", "2", "HEADER", "9", "$ACADVER", "1", "AC1009", "9", "$INSUNITS", "70", "6", "0", "ENDSEC",
+    "0", "SECTION", "2", "TABLES", "0", "TABLE", "2", "LTYPE", "70", "1", "0", "LTYPE", "2", "CONTINUOUS", "70", "0", "3", "Continua", "72", "65", "73", "0", "40", "0.0", "0", "ENDTAB",
+    "0", "TABLE", "2", "LAYER", "70", String(used.size + 1), "0", "LAYER", "2", "0", "70", "0", "62", "7", "6", "CONTINUOUS"];
+  for (const n of used) head.push("0", "LAYER", "2", n, "70", "0", "62", String(RTI_LAYER[n] || 7), "6", "CONTINUOUS");
+  head.push("0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES");
+  return [...head, ...out, "0", "ENDSEC", "0", "EOF"].join("\n");
+}
+
+/* ---- 083-rti.js ---- */
+/* ============================================================
+   Relazione tecnica integrata (bozza) dal fascicolo: schema del Consiglio Notarile di Bologna (shared/rti.js).
+   Dati in P.rti (non nel link per il cliente); i dati del tecnico restano nel dispositivo (localStorage).
+   Stato legittimo: un piano di questo progetto (es. gli elaborati del titolo importati da DXF) o un progetto .json.
+   Uscite: Word (.docx), PDF, DXF con i layer separati.
+   ============================================================ */
+const RT = {legittimo:null, nomeLeg:"", conf:null};
+const rti = () => (P.rti = P.rti || {immobile:{}, catasto:{}, committente:{}, enti:{}, verifiche:{}, interventi:""});
+const rtiTec = () => { try { return JSON.parse(localStorage.getItem("pl-tecnico") || "{}"); } catch(_){ return {}; } };
+function rtiPulisci(r){ if (!r || typeof r !== "object") return undefined; const o = {}, S = (v, n = 300) => String(v ?? "").slice(0, n);
+  for (const k of ["sopralluogo", "accessoData", "elaboratiData", "elaboratiTitolo", "luogo", "data", "descrizione", "note", "inCorso", "agibAllegato", "legLevel"]) if (r[k] != null) o[k] = S(r[k], k === "descrizione" || k === "note" ? 4000 : 300);
+  for (const g of ["immobile", "catasto", "committente", "enti"]) o[g] = Object.fromEntries(Object.entries(r[g] || {}).filter(([, v]) => typeof v === "string" || typeof v === "boolean" || v === null).map(([k, v]) => [S(k, 40), typeof v === "string" ? S(v, 400) : v]));
+  o.verifiche = Object.fromEntries(Object.entries(r.verifiche || {}).filter(([k]) => RTI_VERIFICHE.some(([x]) => x === k)).map(([k, v]) => [k, typeof v === "string" ? S(v, 300) : !!v]));
+  // data degli interventi: solo se scelta esplicitamente (il vecchio entro2024 era una presunzione e non si migra)
+  o.interventi = r.interventi === "entro" || r.interventi === "dopo" ? r.interventi : "";
+  const su = +r.suAssentita; if (su > 0 && su <= 100000) o.suAssentita = su;
+  if (r.allinea && typeof r.allinea === "object"){ const a = {}; for (const k of ["rot", "dx", "dy"]){ const v = +r.allinea[k]; if (isFinite(v) && Math.abs(v) <= 1e5) a[k] = v; } if (Object.keys(a).length) o.allinea = a; }
+  if (r.corrispondente === true || r.corrispondente === false) o.corrispondente = r.corrispondente; return o; }
+const rtiEntro = () => ({entro:true, dopo:false})[rti().interventi] ?? null;
+/** Dati per rtiDocumento: progetto, fascicolo, tecnico, confronto. */
+function rtiDati(){
+  const r = rti(), f = P.fascicolo || fascNuovo(), im = {...r.immobile}, fi = f.immobile;
+  for (const [k, v] of [["via", fi.indirizzo], ["comune", fi.comune], ["foglio", fi.foglio], ["particella", fi.particella], ["sub", fi.sub]]) if (!im[k] && v) im[k] = v;
+  return {...r, immobile:im, fascicolo:f, tecnico:rtiTec(), confronto:RT.conf, data:r.data || new Date().toISOString().slice(0, 10), corrispondente:r.corrispondente};
+}
+function rtiLegittimo(){
+  const r = rti(); if (r.legLevel && P.levels.some(l => l.id === r.legLevel)) return {stato:rtiStato(P, r.legLevel), nome:"piano «" + level(r.legLevel).name + "»"};
+  return RT.legittimo ? {stato:RT.legittimo, nome:RT.nomeLeg} : null;
+}
+function rtiHTML(){
+  const r = rti(), t = rtiTec(), d = rtiDati(), im = d.immobile, ca = r.catasto, c = r.committente;
+  const inp = (g, k, lab, v, o = {}) => `<div class="f"><label class="lbl" for="rt_${g}_${k}">${lab}</label><input class="inp" id="rt_${g}_${k}" data-rt="${g}.${k}" value="${esc(v ?? "")}"${o.type ? ` type="${o.type}"` : ""} maxlength="${o.max || 120}"></div>`;
+  const tri = (g, k, lab, v, si, no) => `<div class="f"><label class="lbl" for="rt_${g}_${k}">${lab}</label><select class="inp" id="rt_${g}_${k}" data-rt="${g}.${k}" data-tri="1"><option value=""${v == null ? " selected" : ""}>da definire</option><option value="1"${v === true ? " selected" : ""}>${si}</option><option value="0"${v === false ? " selected" : ""}>${no}</option></select></div>`;
+  const leg = rtiLegittimo(), conf = RT.conf;
+  return `<h5 class="exp-sec">Relazione tecnica integrata</h5>
+  <div class="exp" id="rtiBox"><header><h4>RTI per la compravendita</h4><span class="tag">schema notariato di Bologna</span></header>
+    <p class="note">Bozza sullo schema condiviso da Consiglio Notarile di Bologna, Ordini e Collegio (protocollo del 12/7/2017), compilata con i dati del fascicolo: titoli, agibilità, impianti, APE e confronto tra stato legittimo e rilievo. La verifica e la firma restano del tecnico.</p>
+    <details id="rtiTecBox"><summary>Tecnico incaricato${t.nome ? " · " + esc(t.nome) : ""}</summary><p class="note">Resta solo in questo dispositivo, per tutte le relazioni.</p>
+      <div class="row">${inp("tec", "titolo", "Titolo", t.titolo, {max:20})}${inp("tec", "nome", "Nome e cognome", t.nome)}</div>
+      <div class="row">${inp("tec", "natoA", "Nato a", t.natoA)}${inp("tec", "natoIl", "Il", t.natoIl, {type:"date"})}</div>
+      <div class="row">${inp("tec", "domicilio", "Domicilio professionale", t.domicilio)}${inp("tec", "tel", "Telefono", t.tel, {max:40})}${inp("tec", "pec", "PEC", t.pec)}</div>
+      <div class="row">${inp("tec", "albo", "Albo dei", t.albo)}${inp("tec", "provAlbo", "Provincia", t.provAlbo, {max:40})}${inp("tec", "numero", "N. iscrizione", t.numero, {max:20})}</div></details>
+    <details><summary>Committente e immobile</summary>
+      <div class="row">${inp("committente", "nome", "Committente", c.nome)}${inp("committente", "qualita", "In qualità di", c.qualita || "Proprietario", {max:60})}</div>
+      <div class="row">${inp("committente", "natoA", "Nato a", c.natoA)}${inp("committente", "natoIl", "Il", c.natoIl, {type:"date"})}${inp("committente", "cf", "C.F. / P.IVA", c.cf, {max:20})}</div>
+      ${inp("committente", "residenza", "Residente in", c.residenza)}
+      <div class="f"><label class="lbl" for="rt_committente_testo">Più committenti: testo completo (sostituisce i campi sopra)</label><textarea class="inp" id="rt_committente_testo" data-rt="committente.testo" rows="2" maxlength="400" placeholder="es. Sig.ra … (C.F. …) e Sig. … (C.F. …), residenti in …, in qualità di proprietari per 1/2 ciascuno">${esc(c.testo || "")}</textarea></div>
+      <div class="row">${inp("immobile", "localita", "Località", im.localita)}${inp("immobile", "comune", "Comune", im.comune)}${inp("immobile", "provincia", "Provincia", im.provincia, {max:20})}</div>
+      <div class="row">${inp("immobile", "via", "Via", im.via)}${inp("immobile", "civico", "Civico", im.civico, {max:10})}${inp("immobile", "confini", "Confinante con", im.confini)}</div>
+      <div class="row">${inp("immobile", "sezione", "Sezione", im.sezione, {max:10})}${inp("immobile", "foglio", "Foglio", im.foglio, {max:10})}${inp("immobile", "particella", "Particella", im.particella, {max:10})}${inp("immobile", "sub", "Sub.", im.sub, {max:10})}</div></details>
+    <details><summary>A. Conformità catastale</summary>
+      <div class="row">${inp("catasto", "categoria", "Categoria", ca.categoria, {max:10})}${inp("catasto", "classe", "Classe", ca.classe, {max:10})}${inp("catasto", "consistenza", "Consistenza", ca.consistenza, {max:30})}</div>
+      <div class="row">${inp("catasto", "depositata", "Planimetria depositata il", ca.depositata, {type:"date"})}${inp("catasto", "protocollo", "Protocollo", ca.protocollo, {max:40})}${inp("catasto", "estratta", "Estratta il", ca.estratta, {type:"date"})}</div>
+      <div class="row">${inp("r", "sopralluogo", "Sopralluogo del", r.sopralluogo, {type:"date"})}${tri("catasto", "conforme", "Dati e planimetria", ca.conforme, "sono conformi", "non sono conformi")}</div>
+      <div class="f"><label class="lbl" for="rt_catasto_note">Note e osservazioni (ragioni della non conformità)</label><textarea class="inp" id="rt_catasto_note" data-rt="catasto.note" rows="2" maxlength="4000">${esc(ca.note || "")}</textarea></div>
+      <div class="f"><label class="lbl" for="rt_r_descrizione">Descrizione dell'immobile</label><textarea class="inp" id="rt_r_descrizione" data-rt="r.descrizione" rows="2" maxlength="4000">${esc(r.descrizione || "")}</textarea></div></details>
+    <details${conf || leg ? " open" : ""}><summary>B. Titoli e confronto con il rilievo</summary>
+      <p class="note">I titoli edilizi, l'agibilità, gli impianti e l'APE arrivano dai documenti del fascicolo (${(P.fascicolo?.documenti || []).length}). Lo stato legittimo è il disegno degli elaborati dell'ultimo titolo: importa le tavole (DXF, DWG o PDF) in un piano a parte di questo progetto, oppure apri il progetto in cui le hai ridisegnate.</p>
+      <div class="row"><div class="f"><label class="lbl" for="rtLegLev">Stato legittimo</label><select class="inp" id="rtLegLev"><option value="">${RT.legittimo ? esc(RT.nomeLeg) : "— scegli —"}</option>${P.levels.filter(l => l.id !== S.level).map(l => `<option value="${l.id}"${r.legLevel === l.id ? " selected" : ""}>piano «${esc(l.name)}»</option>`).join("")}</select></div>
+        <div class="f"><span class="lbl">Rilievo</span><div class="note">piano corrente «${esc(level().name)}»</div></div></div>
+      <div class="row">${inp("enti", "comune", "Accesso agli atti: Comune di", r.enti.comune || im.comune)}${inp("r", "accessoData", "Accesso eseguito il", r.accessoData, {type:"date"})}${inp("r", "elaboratiData", "Elaborati estratti il", r.elaboratiData, {type:"date"})}</div>
+      <div class="row"><div class="f"><label class="lbl" for="rtInterventi">Differenze realizzate</label><select class="inp" id="rtInterventi"><option value=""${!r.interventi ? " selected" : ""}>data non nota</option><option value="entro"${r.interventi === "entro" ? " selected" : ""}>entro il 24/05/2024 (comma 1-bis)</option><option value="dopo"${r.interventi === "dopo" ? " selected" : ""}>dopo il 24/05/2024 (2%)</option></select></div>
+        <div class="f"><label class="lbl" for="rtSu">Superficie utile assentita dal titolo (m²)</label><input class="inp" id="rtSu" type="number" min="0" step="0.01" value="${r.suAssentita ?? ""}" placeholder="dal titolo che ha abilitato la realizzazione"></div></div>
+      <p class="note">Comma 1-ter: conta la sola superficie assentita dal titolo che ha abilitato la realizzazione, senza frazionamenti successivi; non quella rilevata né la somma dei locali disegnati. Senza data o superficie la soglia resta indeterminata.</p>
+      <details><summary>Allineamento a mano (facoltativo)</summary><p class="note">Rotazione in gradi attorno all'origine dello stato legittimo e spostamento in metri; vuoto = automatico.</p>
+        <div class="row">${["rot", "dx", "dy"].map(k => `<div class="f"><label class="lbl" for="rtAl_${k}">${{rot:"Rotazione (°)", dx:"Spostamento X (m)", dy:"Spostamento Y (m)"}[k]}</label><input class="inp" id="rtAl_${k}" data-rtal="${k}" type="number" step="any" value="${r.allinea?.[k] ?? ""}"></div>`).join("")}</div></details>
+      <div class="btns"><button class="btn" id="rtLegFile">Apri lo stato legittimo da un progetto (.json)</button><button class="btn primary" id="rtConfronta"${leg ? "" : " disabled"}>Confronta con il rilievo</button></div>
+      ${conf ? `<p class="note">Esito: <b>${conf.esito}</b> · soglia numerica ${conf.soglia.perc != null ? conf.soglia.perc + "%" : `non determinata (${conf.soglia.min}–${conf.soglia.max}%)`} · ${conf.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${conf.difformita.filter(x => x.tolleranza === null).length} da valutare. Il confronto non attesta la corrispondenza: la sceglie il tecnico qui sotto.</p>
+        ${conf.avvisi.length ? `<ul class="fzStato">${conf.avvisi.map(a => `<li class="warn">${esc(a)}</li>`).join("")}</ul>` : ""}
+        <ol class="fzVoci">${conf.difformita.map((x, i) => `<li>${esc(rtiEtichetta(x, i))}</li>`).join("") || "<li>Nessuna differenza</li>"}</ol>` : ""}
+      ${tri("r", "corrispondente", "D. Corrispondenza agli elaborati (vuoto = non attestata)", r.corrispondente, "è corrispondente", "non è corrispondente")}
+      <div class="f"><label class="lbl" for="rt_r_note">C. Altre note e osservazioni</label><textarea class="inp" id="rt_r_note" data-rt="r.note" rows="2" maxlength="4000">${esc(r.note || "")}</textarea></div></details>
+    <details><summary>Nota: verifiche eseguite</summary><p class="note">Spunta le verifiche che hai eseguito; le altre restano escluse dalla relazione.</p>
+      ${RTI_VERIFICHE.map(([k, n]) => `<label class="chk"><input type="checkbox" data-rtver="${k}"${r.verifiche[k] ? " checked" : ""}> ${esc(n)}</label>`).join("")}</details>
+    <div class="row">${inp("r", "luogo", "Luogo", r.luogo || im.comune, {max:60})}${inp("r", "data", "Data", r.data || new Date().toISOString().slice(0, 10), {type:"date"})}</div>
+    <div class="btns"><button class="btn primary" id="rtDocx">Bozza in Word</button><button class="btn" id="rtPdf">Bozza in PDF</button><button class="btn" id="rtDxf"${conf ? "" : " disabled"}>Confronto in DXF (layer)</button></div>
+    <p class="note">Il DXF si apre in AutoCAD, che lo salva in DWG; layer separati per stato legittimo, rilievo, locali, difformità (demolito, nuovo, aperture) e cartiglio.</p></div>`;
+}
+function rtiSet(path, val){ const [g, k] = path.split(".");
+  if (g === "tec"){ const t = rtiTec(); t[k] = val; try { localStorage.setItem("pl-tecnico", JSON.stringify(t)); } catch(_){} return; }
+  const r = rti(); if (g === "r") r[k] = val; else (r[g] = r[g] || {})[k] = val; commit(); }
+$("#panel-export").addEventListener("change", e => { const t = e.target;
+  if (t.dataset?.rt){ const v = t.dataset.tri ? (t.value === "" ? null : t.value === "1") : t.value.trim(); rtiSet(t.dataset.rt, v); if (t.dataset.tri && t.dataset.rt === "r.corrispondente") renderExport(); return; }
+  if (t.dataset?.rtver){ rti().verifiche[t.dataset.rtver] = t.checked; commit(); return; }
+  if (t.id === "rtInterventi"){ rti().interventi = t.value; commit(); if (RT.conf) rtiConfronta(); else renderExport(); return; }
+  if (t.id === "rtSu"){ const v = +t.value; if (v > 0) rti().suAssentita = v; else delete rti().suAssentita; commit(); if (RT.conf) rtiConfronta(); return; }
+  if (t.dataset?.rtal){ const r = rti(), v = t.value === "" ? null : +t.value; r.allinea = r.allinea || {}; if (v == null || !isFinite(v)) delete r.allinea[t.dataset.rtal]; else r.allinea[t.dataset.rtal] = v; if (!Object.keys(r.allinea).length) delete r.allinea; commit(); if (RT.conf) rtiConfronta(); return; }
+  if (t.id === "rtLegLev"){ rti().legLevel = t.value || undefined; RT.conf = null; commit(); renderExport(); }
+});
+function rtiConfronta(){ const leg = rtiLegittimo(); if (!leg){ toast("Scegli lo stato legittimo", true); return; }
+  const r = rti(); RT.conf = rtiConfronto(leg.stato, rtiStato(P, S.level), {entro24maggio2024:rtiEntro(), superficieAssentita:r.suAssentita, ...(r.allinea ? {allinea:r.allinea} : {})}); renderExport();
+  const c = RT.conf; toast(c.esito === "indeterminato" ? "Confronto indeterminato: vedi gli avvisi" : `${c.difformita.length} differenze: ${c.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${c.difformita.filter(x => x.tolleranza === null).length} da valutare`, c.esito === "indeterminato"); }
+$("#panel-export").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || !b.id?.startsWith("rt")) return;
+  if (b.id === "rtConfronta") rtiConfronta();
+  if (b.id === "rtLegFile"){ const file = await fzScegli(".json,application/json"); if (!file) return;
+    try { const d = JSON.parse(await file.text()); if (!d?.walls || !d.levels) throw new Error("non è un progetto di Pianta Libera");
+      RT.legittimo = rtiStato(d, d.levels[0].id); RT.nomeLeg = "progetto «" + (d.name || file.name) + "»"; rti().legLevel = undefined; RT.conf = null; renderExport(); toast("Stato legittimo caricato");
+    } catch(err){ toast("Stato legittimo: " + (err.message || err), true); } }
+  const base = `${slug()}-RTI`, B = () => rtiDocumento(rtiDati());
+  if (b.id === "rtDocx"){ const files = rtiDocxFiles(B(), "Relazione tecnica integrata — " + (P.name || ""));
+    const z = fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, fflate.strToU8(v)])));
+    await saveFile(base + ".docx", new Blob([z], {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})); rtiTraccia("Word"); }
+  if (b.id === "rtPdf"){ await saveFile(base + ".pdf", new Blob([pagesPDF(rtiPagine(B(), RT.conf), "Relazione tecnica integrata")], {type:"application/pdf"})); rtiTraccia("PDF"); }
+  if (b.id === "rtDxf" && RT.conf) await saveFile(base + "-confronto.dxf", rtiDXF(RT.conf, "Confronto stato legittimo / rilievo — " + (P.name || "")));
+});
+function rtiTraccia(fmt){ fascAuto("pratica", `Bozza di relazione tecnica integrata (${fmt})${RT.conf ? `: ${RT.conf.difformita.filter(x => x.tolleranza !== true).length} difformità da valutare` : ""}`, "", "Architetto"); }
 
 /* ---- 09-init.js ---- */
 /* ============================================================
@@ -9262,6 +10118,7 @@ function sanitizeProject(p){
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
+  if (p.fascicolo) p.fascicolo = fascPulisci(p.fascicolo) || undefined; if (!p.fascicolo) delete p.fascicolo; if (p.rti) p.rti = rtiPulisci(p.rti); if (!p.rti) delete p.rti;
   if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
