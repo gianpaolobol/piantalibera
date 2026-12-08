@@ -76,3 +76,25 @@ Si applicano solo alle misure: superfici dei locali e larghezze delle aperture. 
   - confronto su un disegno ruotato e spostato: tramezzo demolito, locali accorpati, porta chiusa e nuova, finestra entro tolleranza;
   - documento, Word, PDF e DXF.
 - **e2e:** «RTI: confronto stato legittimo / rilievo e bozza in Word, PDF e DXF a layer».
+
+## Prova su un caso reale (2026-12-08)
+Prima prova su una pratica vera del titolare. I dati sono rimasti fuori dal repository, come per il banco CAD reale.
+
+**Esito.** La bozza si genera con:
+- concessione e varianti;
+- sanatoria art. 17 L.R. 23/2004 in corso;
+- DOCFA;
+- convenzione P.E.E.P.;
+- note e verifiche.
+
+**Modifiche al generatore emerse dalla prova:**
+- titolo «variante»;
+- sanatoria ex art. 17 L.R. 23/2004 nella riga «Sanatoria edilizia»;
+- testo libero per più committenti e per l'agibilità;
+- note su punti separati;
+- sezione «I. titoli dichiarati» omessa se vuota, come nelle RTI del titolare;
+- titoli del PDF tenuti insieme al testo che segue.
+
+**Limite trovato.** Il confronto automatico tra stato legittimo e rilievo richiede lo stato legittimo in vettoriale. Nelle pratiche vere spesso è una scansione delle tavole del titolo.
+
+**Prossimo passo.** Ricalco assistito della scansione: catasto → BIM (`shared/catasto.js`) applicato alle tavole del titolo.

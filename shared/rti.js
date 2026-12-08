@@ -107,9 +107,9 @@ export function rtiTitoli(documenti){
   const P = (documenti || []).filter(d => d.tipo === "pratica"), pre = [], post = [], condoni = [], sanatorie = [], altriSan = [];
   for (const d of P){
     if (d.titolo === "condono") condoni.push({legge:rtiCondono(d) || "Altro", testo:rtiEstremi(d)});
-    else if (d.titolo === "sanatoria") (/accertamento|art\.?\s*3[67]/i.test(d.oggetto || "") ? sanatorie : altriSan).push({testo:rtiEstremi(d)});
+    else if (d.titolo === "sanatoria") (/accertamento|art\.?\s*(?:3[67]|17)\b/i.test(d.oggetto || "") ? sanatorie : altriSan).push({testo:rtiEstremi(d)});
     else if (d.data && d.data < "1967-09-01") pre.push({voce:d.titolo === "licenza" ? "Licenza edilizia" : "Altri titoli Autorizzativi", testo:rtiEstremi(d)});
-    else post.push({voce:{pdc:"Permesso di costruire", concessione:"Concessione Edilizia", licenza:"Licenza edilizia", autorizzazione:"Autorizzazione Edilizia", dia:"DIA", scia:"SCIA", cil:"CIL", cila:"CILA"}[d.titolo] || "Altri", testo:rtiEstremi(d)});
+    else post.push({voce:{pdc:"Permesso di costruire", variante:"Varianti", concessione:"Concessione Edilizia", licenza:"Licenza edilizia", autorizzazione:"Autorizzazione Edilizia", dia:"DIA", scia:"SCIA", cil:"CIL", cila:"CILA"}[d.titolo] || "Altri", testo:rtiEstremi(d)});
   }
   return {pre, post, condoni, sanatorie, altriSan};
 }
@@ -131,7 +131,8 @@ export function rtiDocumento(d){
   // A
   add("sezione", "A. ATTESTAZIONE DI CONFORMITÀ CATASTALE");
   add("p", `Io sottoscritto ${rV(t.titolo, "(Arch., Geom., Ing.)")} ${rV(t.nome)}, nato a ${rV(t.natoA)}, il ${rData(t.natoIl) || RTI_BLANK}, domicilio professionale ${rV(t.domicilio)}, tel/cell ${rV(t.tel)}, pec ${rV(t.pec)}, iscritto all'Albo dei ${rV(t.albo)} della Provincia di ${rV(t.provAlbo)}, al n. ${rV(t.numero)},`);
-  add("p", `incaricato da: Sig. ${rV(c.nome)}, nato a ${rV(c.natoA)}, il ${rData(c.natoIl) || RTI_BLANK}, residente in ${rV(c.residenza)}, C.F. / P.iva ${rV(c.cf)}, in qualità di ${rV(c.qualita, "(Proprietario / Promissario acquirente / altro)")},`);
+  add("p", c.testo ? `incaricato da: ${rS(c.testo, 1000)},`   // più committenti: testo libero
+    : `incaricato da: Sig. ${rV(c.nome)}, nato a ${rV(c.natoA)}, il ${rData(c.natoIl) || RTI_BLANK}, residente in ${rV(c.residenza)}, C.F. / P.iva ${rV(c.cf)}, in qualità di ${rV(c.qualita, "(Proprietario / Promissario acquirente / altro)")},`);
   add("p", `in relazione all'immobile ${immobileRiga}${im.confini ? ", confinante con " + rS(im.confini) : ""},`);
   add("sotto", "IDENTIFICAZIONE CATASTALE");
   add("voce", `1. Dati catastali completi dell'immobile, rilevati dal Catasto dei Fabbricati di ${rV(im.catComune || im.comune)} (all. A): Sezione ${rV(im.sezione, "—")}, foglio ${rV(im.foglio)}, particella ${rV(im.particella)}, subalterno ${rV(im.sub)}, categoria ${rV(ca.categoria)}, classe ${rV(ca.classe)}, consistenza ${rV(ca.consistenza)} (con riferimento alle planimetrie).`);
@@ -153,8 +154,7 @@ export function rtiDocumento(d){
     add("voce", "3. Condoni edilizi", {liv:1}); for (const x of g.condoni) add("voce", `${x.legge === "Altro" ? "Altro" : "Legge " + x.legge}: ${x.testo}`, {liv:2}); if (!g.condoni.length) add("voce", "nessuno " + lab, {liv:2});
     add("voce", "4. Sanatoria edilizia", {liv:1}); for (const x of g.sanatorie) add("voce", x.testo, {liv:2}); if (!g.sanatorie.length) add("voce", "nessuna " + lab.replace(/o$/, "a"), {liv:2});
     add("voce", "5. Altri tipi di sanatoria edilizia", {liv:1}); for (const x of g.altriSan) add("voce", x.testo, {liv:2}); if (!g.altriSan.length) add("voce", "nessuna " + lab.replace(/o$/, "a"), {liv:2}); };
-  add("voce", "I. Per dichiarazione del Proprietario l'immobile risulta edificato in forza di:");
-  gruppi(dich, "dichiarato");
+  if ((d.titoliDichiarati || []).length){ add("voce", "I. Per dichiarazione del Proprietario l'immobile risulta edificato in forza di:"); gruppi(dich, "dichiarato"); }   // senza titoli dichiarati la sezione si omette
   const enti = d.enti || {};
   add("voce", `II. È stato inoltre eseguito accesso agli atti depositati presso: ${[["comune", "Comune"], ["provincia", "Provincia"], ["soprintendenza", "Soprintendenza"], ["comunita", "Comunità Montana"], ["parco", "Ente Parco"], ["altro", "Altro"]].filter(([k]) => enti[k]).map(([k, n]) => `${n} ${k === "altro" ? "" : "di "}${rS(enti[k])}`).join("; ") || RTI_BLANK}.`);
   add("p", "In relazione all'immobile sopra identificato, presso gli enti sopraindicati sono stati individuati i seguenti atti:");
@@ -163,7 +163,7 @@ export function rtiDocumento(d){
   add("voce", `6. Altri provvedimenti in corso: ${rS(d.inCorso) || "nessuno"}`, {liv:1});
   const st = fascStato(f, d.data || undefined), ag = (f.documenti || []).filter(x => x.tipo === "agibilita").at(-1);
   add("sotto", "B. AGIBILITÀ / ABITABILITÀ");
-  add("p", ag ? `In relazione all'immobile di cui alla presente relazione risulta rilasciato ${RTI_AGIB[ag.titolo] || "certificato di agibilità/abitabilità"}${ag.numero ? " n. " + ag.numero : ""}${ag.data ? " del " + rData(ag.data) : ""}${d.agibAllegato ? ", che si allega sotto la lettera " + rS(d.agibAllegato, 10) : ""}.`
+  if (d.agibTesto) add("p", rS(d.agibTesto, 2000)); else add("p", ag ? `In relazione all'immobile di cui alla presente relazione risulta rilasciato ${RTI_AGIB[ag.titolo] || "certificato di agibilità/abitabilità"}${ag.numero ? " n. " + ag.numero : ""}${ag.data ? " del " + rData(ag.data) : ""}${d.agibAllegato ? ", che si allega sotto la lettera " + rS(d.agibAllegato, 10) : ""}.`
     : "In relazione all'immobile di cui alla presente relazione non risulta rilasciato certificato di agibilità/abitabilità.");
   if (st.agibilita.stato === "da_verificare") add("p", st.agibilita.testo);
   add("sotto", "C. NOTE E OSSERVAZIONI");
@@ -172,10 +172,10 @@ export function rtiDocumento(d){
   const conf = d.confronto;
   if (conf){ note.push(`Confronto tra gli elaborati del titolo e il rilievo: superficie utile rilevata ${rNum(conf.superficieUtile)} m² (titolo ${rNum(conf.superficieTitolo)} m²); tolleranza costruttiva applicabile ${conf.tolleranzaPerc}% (art. 34-bis D.P.R. 380/2001, interventi ${conf.entro24maggio2024 ? "realizzati entro il 24/05/2024" : "successivi al 24/05/2024"}).`);
     for (const x of conf.difformita) note.push(`${x.titolo}${x.tolleranza ? ": rientra nelle tolleranze costruttive" : ": da valutare (non rientra nelle tolleranze costruttive)"}.`); }
+  if (d.note) note.push(...String(d.note).split(/\n+/).map(x => rS(x, 4000)).filter(Boolean));
   note.push(st.ape.testo);
   for (const i of st.impianti) note.push(`Impianto ${FASC_IMPIANTI[i.impianto].toLowerCase()}: ${i.doc === "DiCo" ? "dichiarazione di conformità" : "dichiarazione di rispondenza"} del ${rData(i.data)}.`);
   for (const a of st.avvisi) note.push(a);
-  if (d.note) note.push(rS(d.note, 4000));
   for (const n of note) add("voce", n);
   add("nota", "Spazio dedicato alle osservazioni, note di dettaglio e a tutte le evidenze rilevate dal tecnico incaricato, inclusa l'indicazione della data di accesso agli uffici, gli ulteriori elementi a richiesta del notaio, dei vincoli, delle difformità non essenziali. Agibilità: dichiarare eventuale deposito, attestazione, dichiarazione sul silenzio assenso.");
   add("sotto", "D. CORRISPONDENZA");
@@ -227,12 +227,12 @@ export function rtiPagine(B, confronto = null){
   const testo = (s, x, size, o = {}) => pg.items.push({t:"t", text:s.replace(/m²/g, "mq").replace(/☒/g, "[X]").replace(/☐/g, "[  ]"), x, y, size:size * PT, bold:!!o.bold, color:o.color || [20, 20, 20], rot:0, align:o.align || "left"});
   const righe = (s, size, larg) => { const n = Math.max(10, Math.floor(larg / (size * PT * .52))), out = []; for (const par of String(s).split("\n")){ let r = ""; for (const w of par.split(" ")){ if ((r + " " + w).trim().length > n){ if (r) out.push(r); r = w; } else r = (r + " " + w).trim(); } out.push(r); } return out; };
   const blocco = (s, size, o = {}) => { const x = M + (o.ind || 0), ls = righe(s, size, W - M - x - 2), lh = size * PT * 1.45;
-    if (y + ls.length * lh > H - M - 8) nuova(); y += o.prima || 0; for (const l of ls){ if (y > H - M - 8) nuova(); y += lh; testo(l, x, size, o); } y += o.dopo ?? 1.5; };
+    if (y + (o.tieni ? ls.length + 4 : ls.length) * lh > H - M - 8) nuova(); /* i titoli non restano soli in fondo alla pagina */ y += o.prima || 0; for (const l of ls){ if (y > H - M - 8) nuova(); y += lh; testo(l, x, size, o); } y += o.dopo ?? 1.5; };
   nuova();
   for (const b of B){
     if (b.t === "titolo") blocco(b.testo, 15, {bold:1, prima:2, dopo:4});
-    else if (b.t === "sezione") blocco(b.testo, 11.5, {bold:1, prima:5, dopo:2.5});
-    else if (b.t === "sotto") blocco(b.testo, 10, {bold:1, prima:2.5, dopo:1.5});
+    else if (b.t === "sezione") blocco(b.testo, 11.5, {bold:1, prima:5, dopo:2.5, tieni:1});
+    else if (b.t === "sotto") blocco(b.testo, 10, {bold:1, prima:2.5, dopo:1.5, tieni:1});
     else if (b.t === "voce") blocco(b.testo, 9, {ind:5 * ((b.liv || 0) + 1)});
     else if (b.t === "nota") blocco(b.testo, 7.5, {ind:5, color:[90, 90, 90]});
     else if (b.t === "avviso") blocco(b.testo, 8, {color:[140, 90, 0], dopo:3});

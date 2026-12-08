@@ -50,7 +50,7 @@ export const FASC_DOC = {pratica:"Pratica edilizia", rti:"Relazione tecnica inte
 /** Titoli edilizi riconosciuti, dal più vecchio al più recente; `agib`: l'intervento può richiedere di aggiornare l'agibilità (da verificare caso per caso). */
 export const FASC_PRATICHE = {licenza:{n:"Licenza edilizia", agib:true}, concessione:{n:"Concessione edilizia", agib:true}, autorizzazione:{n:"Autorizzazione edilizia", agib:false},
   condono:{n:"Condono / concessione in sanatoria", agib:true}, dia:{n:"DIA", agib:true}, scia:{n:"SCIA", agib:true}, sanatoria:{n:"Sanatoria (PdC o SCIA)", agib:true},
-  pdc:{n:"Permesso di costruire", agib:true}, cila:{n:"CILA", agib:false}, cil:{n:"CIL", agib:false}, altro:{n:"Altro titolo", agib:false}};
+  pdc:{n:"Permesso di costruire", agib:true}, variante:{n:"Variante", agib:true}, cila:{n:"CILA", agib:false}, cil:{n:"CIL", agib:false}, altro:{n:"Altro titolo", agib:false}};
 export const FASC_AGIBILITA = {abitabilita:"Abitabilità / agibilità (certificato)", conformita:"Certificato di conformità edilizia e agibilità", sca:"SCA (art. 24 DPR 380/2001)", scea:"SCEA (L.R. Emilia-Romagna 15/2013)"};
 /** Impianti del D.M. 37/2008, art. 1 comma 2. */
 export const FASC_IMPIANTI = {elettrico:"Elettrico (a)", elettronico:"Radiotelevisivo ed elettronico (b)", climatizzazione:"Riscaldamento e climatizzazione (c)",

@@ -39,6 +39,7 @@ function rtiHTML(){
       <div class="row">${inp("committente", "nome", "Committente", c.nome)}${inp("committente", "qualita", "In qualità di", c.qualita || "Proprietario", {max:60})}</div>
       <div class="row">${inp("committente", "natoA", "Nato a", c.natoA)}${inp("committente", "natoIl", "Il", c.natoIl, {type:"date"})}${inp("committente", "cf", "C.F. / P.IVA", c.cf, {max:20})}</div>
       ${inp("committente", "residenza", "Residente in", c.residenza)}
+      <div class="f"><label class="lbl" for="rt_committente_testo">Più committenti: testo completo (sostituisce i campi sopra)</label><textarea class="inp" id="rt_committente_testo" data-rt="committente.testo" rows="2" maxlength="400" placeholder="es. Sig.ra … (C.F. …) e Sig. … (C.F. …), residenti in …, in qualità di proprietari per 1/2 ciascuno">${esc(c.testo || "")}</textarea></div>
       <div class="row">${inp("immobile", "localita", "Località", im.localita)}${inp("immobile", "comune", "Comune", im.comune)}${inp("immobile", "provincia", "Provincia", im.provincia, {max:20})}</div>
       <div class="row">${inp("immobile", "via", "Via", im.via)}${inp("immobile", "civico", "Civico", im.civico, {max:10})}${inp("immobile", "confini", "Confinante con", im.confini)}</div>
       <div class="row">${inp("immobile", "sezione", "Sezione", im.sezione, {max:10})}${inp("immobile", "foglio", "Foglio", im.foglio, {max:10})}${inp("immobile", "particella", "Particella", im.particella, {max:10})}${inp("immobile", "sub", "Sub.", im.sub, {max:10})}</div></details>
