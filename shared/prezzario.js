@@ -275,6 +275,7 @@ export function queryForRow(row){
   if (k.startsWith("muro_v:")) return null;                                         // il volume ripete le stesse murature in m³
   if (k.startsWith("muro:")){ const sp = +k.split(":")[1]; return {q:`${sp <= .12 ? "tramezzatura" : "muratura"} ${mat} laterizio spessore ${Math.round(sp * 100)} cm`, um:"m²", must:/muratur|tramezz|parete|pareti/i}; }
   if (k.startsWith("fin:")){ const f = k.slice(4); return {q:/intonac|calce|civile/i.test(v) ? "intonaco civile pareti" : /piastrell|ceramic|gres|rivest|mosaic/.test(v) ? "rivestimento piastrelle ceramica pareti" : /legno|boiserie/.test(v) ? "rivestimento legno pareti" : /pietra|mattoncin/.test(v) ? "rivestimento pietra pareti" : `tinteggiatura idropittura pareti ${f === "bianco" ? "" : v.replace("finitura", "")}`, um:"m²"}; }
+  if (k.startsWith("fin_e:")) return {q:/intonac|calce|civile/i.test(v) ? "intonaco esterno facciate" : /pietra|mattoncin|faccia a vista|klinker/.test(v) ? "rivestimento facciata pietra" : /legno/.test(v) ? "rivestimento facciata legno" : "tinteggiatura esterna facciate silossanica", um:"m²", must:/intonac|rivestim|tinteggiatur|pittur|rasatur/i};
   if (k.startsWith("pav:")) return {q:`pavimento ${v.replace("pavimento", "")}`, um:"m²", must:/paviment/i};
   if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m", must:/battiscopa|zoccolin/i};
   if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²", must:/tinteggiatur|pittur/i};
@@ -288,7 +289,7 @@ export function queryForRow(row){
   if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²", must:/serrament|finestr|infiss/i};
   if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null, must:/avvolgib|persian|tapparell|scuri/i};
   if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²", must:/manto|copertur/i};
-  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:"m", must:/ringhier|parapett|balaustr/i};
+  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:null, must:/ringhier|parapett|balaustr/i};   // a metro o a peso (kg)
   if (k.startsWith("cor")) return {q:`${v}`, um:null};
   if (k.startsWith("scala:")) return {q:"scala gradini rivestimento", um:null};
   return null;                                                                       // arredi, luci, verde: non sono lavori
@@ -308,9 +309,14 @@ export function proposte(ix, row, limit = 3){
   const um = qf.um || null, cand = search(ix, qf.q, {limit:Math.max(60, limit * 20), um}).filter(x => (!NON_NUOVO.test(inizi(x.v.des)) || NON_NUOVO.test(qf.q)) && (!qf.must || qf.must.test(inizi(x.v.des))));
   const sp = qf.q.match(/spessore (\d+) cm/);
   // varianti speciali non chieste dal modello: muri accoppiati con isolante, mosaici, effetti decorativi, tagliafuoco
-  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ/i.test(qf.q)) x.score *= .5;
+  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ|klinker/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ|klinker/i.test(qf.q)) x.score *= .5;
+  // sistemi e formati speciali non chiesti: facciate ventilate e cappotti, mani di fondo, lastre e grandi formati (lato da 80 cm in su)
+  for (const x of cand){ const d = inizi(x.v.des);
+    if (/facciata ventilata|sistema di facciata|cappotto|termoisolant/i.test(d) && !/ventilat|cappotto|isolant/i.test(qf.q)) x.score *= .4;
+    if (/^(fondo|primer|fissativ|aggrappant|isolante)|fondo riempitivo|mano di fondo/i.test(d) && !/fondo|primer/i.test(qf.q)) x.score *= .5;
+    if (/^fin/.test(row.key) && (/\b([89]\d|1\d\d|2\d\d)(,\d+)?\s?x\s?\d|\d\s?x\s?([89]\d|1\d\d|2\d\d)\b|lastr[ae]|grande formato/i.test(d)) && !/lastr|grande formato/i.test(qf.q)) x.score *= .5; }
   // finiture, pavimenti, battiscopa e soffitti del modello sono interni: le voci «per esterni» vengono dopo
-  if (/^(fin|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
+  if (/^(fin:|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
   for (const x of cand) if (sp){
     const m = x.v.des.match(/sp(?:essore|\.)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)\s*cm/gi);
     if (m){ const vals = m.map(t => parseNum(t.match(/(\d+(?:[.,]\d+)?)\s*cm/i)[1])); x.score *= vals.includes(+sp[1]) ? 1.8 : .5; }

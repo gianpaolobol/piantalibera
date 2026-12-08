@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UBU5+GMBqtZkAVVu2tWUgQPpcHcZndjT+DVTd9z5HhI=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UXLibXr29RJCAUpCNquJilfwrqDP8+5HVdOg7Z5h0sA=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7049,6 +7049,13 @@ function secMark(g){
 /* ---------- computo delle quantità ---------- */
 // superficie delle aperture di un muro, limitata al muro (larghezza fino alla lunghezza, altezza fino al muro)
 function openingArea(w){ return wallOpeningArea(w, P.openings, w.height || level(w.level).height); }   // shared/ifc.js
+/** La faccia del muro (sg = +1 lato A, −1 lato B) guarda fuori: davanti, in tre punti, non c'è nessun locale del piano.
+    Senza locali disegnati non si può sapere: la faccia resta interna. */
+function faceEsterna(w, sg){
+  const rs = P.rooms.filter(r => r.level === w.level && r.pts.length > 2); if (!rs.length) return false;
+  const len = wallFrame(w).len; if (len < .05) return false;
+  return [.2, .5, .8].every(t => { const q = ptOnWall(w, len * t, sg * (w.thick / 2 + .25)); return !rs.some(r => inPoly(q, r.pts)); });
+}
 const STYLE_NAME = Object.fromEntries([...DOOR_STYLES, ...WIN_STYLES.map(([k, n]) => ["w_" + k, n])]);
 function computo(){
   const R = new Map(), add = (key, cat, voce, um, q) => { if (!(q > 1e-6)) return; const r = R.get(key) || {key, cat, voce, um, q:0}; r.q += q; R.set(key, r); };
@@ -7056,7 +7063,9 @@ function computo(){
     add(`muro:${w.thick}:${w.mat}`, "Murature", `Muro sp. ${Math.round(w.thick * 100)} cm (${matName(w.mat).toLowerCase()})`, "m²", net);
     add(`muro_v:${w.thick}`, "Murature", `Volume muri sp. ${Math.round(w.thick * 100)} cm`, "m³", net * w.thick);
     const fl = wallFaceLengths(w, P.walls), op = openingArea(w);
-    for (const [k, side] of [["matA", "A"], ["matB", "B"]]) add(`fin:${w[k] || w.mat}`, "Finiture pareti", `Finitura ${matName(w[k] || w.mat).toLowerCase()}`, "m²", Math.max(0, fl[side] * h - op)); }
+    for (const [k, side] of [["matA", "A"], ["matB", "B"]]){ const m = w[k] || w.mat, q = Math.max(0, fl[side] * h - op);
+      if (faceEsterna(w, side === "A" ? 1 : -1)) add(`fin_e:${m}`, "Finiture esterne", `Finitura esterna ${matName(m).toLowerCase()}`, "m²", q);
+      else add(`fin:${m}`, "Finiture pareti", `Finitura ${matName(m).toLowerCase()}`, "m²", q); } }
   for (const r of P.rooms){ const L = level(r.level); if (!L) continue; const a = Math.abs(polyArea(r.pts));
     add(`pav:${r.mat}`, "Pavimenti", `Pavimento ${matName(r.mat).toLowerCase()}`, "m²", a);
     if (r.skirt){ let per = 0; for (let i = 0; i < r.pts.length; i++){ const p = r.pts[i], q = r.pts[(i + 1) % r.pts.length]; per += Math.hypot(q[0]-p[0], q[1]-p[1]); }
@@ -7076,7 +7085,7 @@ function computo(){
     if (it?.param?.kind === "rail") add("ringhiera", "Scale e parapetti", "Ringhiera / parapetto", "m", paramsOf(o, it).len * (o.scale || 1));
     else if (it?.param) add(`scala:${o.ref}`, "Scale e parapetti", it.nome, "n.", 1);
     else add(`ogg:${o.kind === "lib" ? o.ref : "imp:" + o.name}`, it?.cat === "Luci" ? "Impianto elettrico" : it?.cat === "Verde" ? "Sistemazioni esterne" : "Arredi", it?.nome || o.name || "Oggetto", "n.", 1); }
-  const order = ["Murature", "Finiture pareti", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
+  const order = ["Murature", "Finiture pareti", "Finiture esterne", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
   return [...R.values()].sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || a.voce.localeCompare(b.voce, "it"));
 }
 const prices = () => (P.prices = P.prices || {});
@@ -8377,6 +8386,7 @@ function queryForRow(row){
   if (k.startsWith("muro_v:")) return null;                                         // il volume ripete le stesse murature in m³
   if (k.startsWith("muro:")){ const sp = +k.split(":")[1]; return {q:`${sp <= .12 ? "tramezzatura" : "muratura"} ${mat} laterizio spessore ${Math.round(sp * 100)} cm`, um:"m²", must:/muratur|tramezz|parete|pareti/i}; }
   if (k.startsWith("fin:")){ const f = k.slice(4); return {q:/intonac|calce|civile/i.test(v) ? "intonaco civile pareti" : /piastrell|ceramic|gres|rivest|mosaic/.test(v) ? "rivestimento piastrelle ceramica pareti" : /legno|boiserie/.test(v) ? "rivestimento legno pareti" : /pietra|mattoncin/.test(v) ? "rivestimento pietra pareti" : `tinteggiatura idropittura pareti ${f === "bianco" ? "" : v.replace("finitura", "")}`, um:"m²"}; }
+  if (k.startsWith("fin_e:")) return {q:/intonac|calce|civile/i.test(v) ? "intonaco esterno facciate" : /pietra|mattoncin|faccia a vista|klinker/.test(v) ? "rivestimento facciata pietra" : /legno/.test(v) ? "rivestimento facciata legno" : "tinteggiatura esterna facciate silossanica", um:"m²", must:/intonac|rivestim|tinteggiatur|pittur|rasatur/i};
   if (k.startsWith("pav:")) return {q:`pavimento ${v.replace("pavimento", "")}`, um:"m²", must:/paviment/i};
   if (k.startsWith("bat:")) return {q:`battiscopa ${v.replace(/battiscopa|h \d+ cm/g, "")}`, um:"m", must:/battiscopa|zoccolin/i};
   if (k === "soffitto") return {q:"tinteggiatura idropittura soffitti", um:"m²", must:/tinteggiatur|pittur/i};
@@ -8390,7 +8400,7 @@ function queryForRow(row){
   if (k.startsWith("ap:window")) return {q:`serramento finestra ${/scorrevol/.test(v) ? "scorrevole" : "battente"} vetrocamera`, um:"m²", must:/serrament|finestr|infiss/i};
   if (k.startsWith("osc:")) return {q:/persian/.test(v) ? "persiana legno" : "avvolgibile tapparella pvc", um:null, must:/avvolgib|persian|tapparell|scuri/i};
   if (k.startsWith("tetto:")) return {q:`manto copertura ${/coppi|coppo/.test(v) ? "coppi" : /lamier|metall/.test(v) ? "lamiera" : "tegole"}`, um:"m²", must:/manto|copertur/i};
-  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:"m", must:/ringhier|parapett|balaustr/i};
+  if (k === "ringhiera") return {q:"ringhiera parapetto ferro", um:null, must:/ringhier|parapett|balaustr/i};   // a metro o a peso (kg)
   if (k.startsWith("cor")) return {q:`${v}`, um:null};
   if (k.startsWith("scala:")) return {q:"scala gradini rivestimento", um:null};
   return null;                                                                       // arredi, luci, verde: non sono lavori
@@ -8410,9 +8420,14 @@ function proposte(ix, row, limit = 3){
   const um = qf.um || null, cand = search(ix, qf.q, {limit:Math.max(60, limit * 20), um}).filter(x => (!NON_NUOVO.test(inizi(x.v.des)) || NON_NUOVO.test(qf.q)) && (!qf.must || qf.must.test(inizi(x.v.des))));
   const sp = qf.q.match(/spessore (\d+) cm/);
   // varianti speciali non chieste dal modello: muri accoppiati con isolante, mosaici, effetti decorativi, tagliafuoco
-  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ/i.test(qf.q)) x.score *= .5;
+  for (const x of cand) if (/accoppiat|con isolante|coibentat|mosaic|effetti decorativ|decorativ|klinker/i.test(inizi(x.v.des)) && !/isolant|mosaic|decorativ|klinker/i.test(qf.q)) x.score *= .5;
+  // sistemi e formati speciali non chiesti: facciate ventilate e cappotti, mani di fondo, lastre e grandi formati (lato da 80 cm in su)
+  for (const x of cand){ const d = inizi(x.v.des);
+    if (/facciata ventilata|sistema di facciata|cappotto|termoisolant/i.test(d) && !/ventilat|cappotto|isolant/i.test(qf.q)) x.score *= .4;
+    if (/^(fondo|primer|fissativ|aggrappant|isolante)|fondo riempitivo|mano di fondo/i.test(d) && !/fondo|primer/i.test(qf.q)) x.score *= .5;
+    if (/^fin/.test(row.key) && (/\b([89]\d|1\d\d|2\d\d)(,\d+)?\s?x\s?\d|\d\s?x\s?([89]\d|1\d\d|2\d\d)\b|lastr[ae]|grande formato/i.test(d)) && !/lastr|grande formato/i.test(qf.q)) x.score *= .5; }
   // finiture, pavimenti, battiscopa e soffitti del modello sono interni: le voci «per esterni» vengono dopo
-  if (/^(fin|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
+  if (/^(fin:|pav|bat|soffitto|controsoffitto)/.test(row.key)) for (const x of cand) if (/estern/i.test(inizi(x.v.des)) && !/estern/i.test(qf.q)) x.score *= .5;
   for (const x of cand) if (sp){
     const m = x.v.des.match(/sp(?:essore|\.)\s*(?:di\s*)?(\d+(?:[.,]\d+)?)\s*cm/gi);
     if (m){ const vals = m.map(t => parseNum(t.match(/(\d+(?:[.,]\d+)?)\s*cm/i)[1])); x.score *= vals.includes(+sp[1]) ? 1.8 : .5; }
@@ -8924,14 +8939,19 @@ function cmeMisureHTML(v, qm){
   return `${rows}${links}<tr class="sub"><td colspan="4"><div class="btns"><button class="btn" data-cme-madd="${esc(v.id)}">Aggiungi riga di misura</button><button class="btn" data-cme-vdel="${esc(v.id)}">Elimina la voce</button></div>${v.np && v.analisi ? `<p class="note">Analisi: ${(() => { const a = analisiPrezzo(v.analisi); return `materiali ${eur(a.mat)} · manodopera ${eur(a.mo)} · noli ${eur(a.nolo)} · trasporti ${eur(a.tra)} · spese generali ${fmt(v.analisi.sg)} % ${eur(a.sg)} · utile ${fmt(v.analisi.ut)} % ${eur(a.ut)} = ${eur(a.prezzo)} €/${esc(v.um)}`; })()}</p>` : `<p class="note" title="${esc(v.des)}">${esc(v.des)}</p>`}</td></tr>`;
 }
 /** Collegamento al modello: per le finestre (n.) a prezzo m² il coefficiente è la superficie del vano. */
+/** Peso medio di una ringhiera in ferro semplice (piatti e tondi), kg per metro: il coefficiente resta modificabile nel collegamento. */
+const RINGHIERA_KG_M = 25;
+const cmeCoeffUm = (row, voce) => row.key === "ringhiera" ? "kg/m" : voce.um;
 function cmeCoeff(row, voce){
   if (row.um === voce.um) return 1;
   const m = String(row.key).match(/^ap:\w+:[^:]*:(\d+):(\d+)$/);
   if (row.um === "n." && voce.um === "m²" && m) return +(m[1] * m[2] / 1e4).toFixed(4);
+  if (row.key === "ringhiera" && voce.um === "kg") return RINGHIERA_KG_M;   // ringhiere a peso: kg per metro, da verificare sul disegno
   return null;   // unità diverse: niente collegamento automatico
 }
 /** Lavorazioni in più sulla stessa quantità: una parete intonacata va anche tinteggiata (stessa superficie, seconda voce). */
-const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}] : [];
+const cmeExtra = r => /^fin:intonaco/.test(r.key) ? [{...r, key:"fin:bianco", voce:"Finitura bianco", label:`Tinteggiatura su ${r.voce.toLowerCase().replace(/^finitura /, "")}`, linkKey:r.key}]
+  : /^fin_e:intonaco/.test(r.key) ? [{...r, key:"fin_e:tinta", voce:"Finitura esterna tinteggiata", label:`Tinteggiatura esterna su ${r.voce.toLowerCase().replace(/^finitura esterna /, "")}`, linkKey:r.key}] : [];
 function cmeCompute(){
   const rows = computo().filter(r => queryForRow(r)).flatMap(r => [r, ...cmeExtra(r)]), c = cmeP();
   const linkedTo = new Map(); for (const v of c.voci) for (const l of v.link) linkedTo.set(l.key, [...(linkedTo.get(l.key) || []), v.codice]);
@@ -8942,7 +8962,7 @@ function cmeCompute(){
     return {r, lk, ps, pick:linked || !ps.length ? -1 : 0, linked}; });
 }
 function cmePropsHTML(){
-  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} m²)` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
+  return `<div class="tblwrap"><table class="olist cmeProps"><thead><tr><th></th><th>Dal modello</th><th>Voce proposta</th></tr></thead><tbody>${CMS.props.map((p, i) => `<tr><td><input type="checkbox" data-cme-pk="${i}" ${p.pick >= 0 ? "checked" : ""} ${p.ps.length ? "" : "disabled"} aria-label="Collega ${esc(p.r.label || p.r.voce)}"></td><td>${esc(p.r.label || p.r.voce)}<br><span class="note">${fmt(p.r.q, p.r.um === "n." ? 0 : 2)} ${esc(p.r.um)}${p.linked ? " · già collegata" : ""}</span></td><td>${p.ps.length ? `<select class="inp" data-cme-ps="${i}" aria-label="Voce per ${esc(p.r.voce)}">${p.ps.map((x, k) => `<option value="${k}" ${Math.max(0, p.pick) === k ? "selected" : ""}>${esc(x.v.codice)} · ${esc(x.v.breve.slice(0, 70))} · ${eur(x.v.prezzo)} €/${esc(x.v.um)}${cmeCoeff(p.r, x.v) !== 1 ? ` (× ${fmt(cmeCoeff(p.r, x.v), 2)} ${esc(cmeCoeffUm(p.r, x.v))})` : ""}</option>`).join("")}</select>` : `<span class="note">nessuna voce compatibile: cerca a mano</span>`}</td></tr>`).join("")}</tbody></table></div>
     <div class="btns"><button class="btn primary" id="cmeLink">Collega le voci scelte</button><button class="btn" id="cmePropsClose">Chiudi</button></div>`;
 }
 function cmeNpHTML(){
