@@ -50,6 +50,6 @@ test("tavolo da 6 girato di 90°: sempre 6 sedie sui lati lunghi", () => {
 });
 test("palette dello stile sui tessuti e tappeto sotto il letto matrimoniale", () => {
   const p = arredaLocale({pts:rect(0, 0, 4.4, 3.8), name:"Camera"}, [{a:[3.2, 3.8], b:[4, 3.8], kind:"door"}], D, "contemporaneo").pezzi;
-  assert.deepEqual(p.find(x => x.ref === "letto2").mats, {tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"});
+  assert.deepEqual(p.find(x => x.ref === "letto2").mats, {tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"});
   assert.equal(p.filter(x => x.ref === "tappeto").length, 1);
 });

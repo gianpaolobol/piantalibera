@@ -112,3 +112,19 @@ Aggiunto allo spaccato:
 - **Testa dei muri:** scura (predefinita, scelta da Gian) o bianca, come gli studi.
 - **Sfondo:** trasparente, bianco per i portali, o azzurro chiaro.
 - **Trasparenza:** calcolata sul colore reale dello sfondo, letto nell'angolo, perché il rendering di qualità non dà nero e bianco esatti.
+
+### Modelli migliori nel processo [Claude, 2026-12-08]
+
+Verifica delle fonti di modelli a licenza libera raggiungibili dal flusso di lavoro:
+- **KayKit Furniture Bits** (CC0, GitHub): set completo ma in stile cartone animato, non adatto alle agenzie. Scartato.
+- **Khronos glTF Sample Assets** (CC-BY, Wayfair/DGG): realistici ma pochi e pesanti (4–10 MB ciascuno). Restano solo quelli già inclusi.
+- **Poly Haven** (CC0, realistici): da qui non raggiungibile. Da valutare con Gian se scaricarli a parte.
+
+Scelta: migliorare i modelli di Pianta Libera (02-lib.js), dove si vedono nello spaccato. Nessun peso in più da scaricare.
+- Divani con cuscini d'arredo e plaid; letti con risvolto del lenzuolo, testiera imbottita a doghe, cuscini decorativi e plaid ai piedi.
+- Cucina con fuochi, lavello incassato, maniglie, tagliere e vasetto.
+- Tavolo con runner e vaso; tavolini con libri e vasetto; tappeti con bordo.
+- Nuovi materiali: cuscino (senape), plaid, tappeto_bordo, foglie. Il colore dei cuscini segue lo stile (`tessuti`).
+- Stili contemporaneo e minimal: sedia in legno ritinta (struttura nera, seduta scura o bianca) al posto della sedia a scocca, che dall'alto sembrava una palla.
+- Spaccato predefinito come scelto da Gian: teste dei muri bianche, sfondo azzurro chiaro.
+- Le anteprime della libreria (`assets/anteprime`) vanno rigenerate con `scripts/build-thumbs.mjs`.

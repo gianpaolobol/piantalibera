@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-f4b2E0LEBhkk4coDBvgxiKipn4mNM0oPazvx238IuBo=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TbyUsjVH+PmsiECj3ObHmdpAm5RLqx4U7TyJxgmDW04=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -509,6 +509,10 @@ const MATS = {
   tessuto_salvia:{nome:"Tessuto salvia",        color:"#8a9a7b", rough:1,   tex:"fabric",   size:.5},
   tessuto_terracotta:{nome:"Tessuto terracotta", color:"#b5694a", rough:1,  tex:"fabric",   size:.5},
   tessuto_antracite:{nome:"Tessuto antracite",  color:"#4b4e54", rough:1,   tex:"fabric",   size:.5},
+  foglie:        {nome:"Foglie",                color:"#55803f", rough:.85},
+  cuscino:       {nome:"Tessuto senape",        color:"#c79b45", rough:1,   tex:"fabric",   size:.4},
+  plaid:         {nome:"Plaid avorio",          color:"#ddd3c2", rough:1,   tex:"fabric",   size:.3},
+  tappeto_bordo: {nome:"Tappeto (bordo)",       color:"#6f665a", rough:1,   tex:"fabric",   size:.6},
   tappeto_grigio:{nome:"Tappeto grigio",        color:"#8e8a84", rough:1,   tex:"rug",      size:2.4},
   lenzuola:      {nome:"Lino bianco",           color:"#eeece6", rough:1,   tex:"fabric",   size:.5},
   pelle:         {nome:"Pelle cognac",          color:"#8a5232", rough:.55, tex:"leather",  size:.5},
@@ -1023,33 +1027,40 @@ function furn(ref){
   const B = (x,y,z,lx,ly,lz,mat,r=0) => { const g = r > 0 ? new THREE.RoundedBoxGeometry(lx,ly,lz,3,Math.min(r,lx/2-.001,ly/2-.001,lz/2-.001)) : new THREE.BoxGeometry(lx,ly,lz); const me = new THREE.Mesh(g, M(mat)); me.position.set(x,y,z); me.userData.wuv = true; G.add(me); return me; };
   const C = (x,y,z,rt,rb,h,mat,seg=24) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), M(mat)); me.position.set(x,y,z); me.userData.wuv = true; G.add(me); return me; };
   const legs = (w,d,h,t,mat,ins=.04,round=false) => { for (const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const x = sx*(w/2-ins-t/2), z = sz*(d/2-ins-t/2); round ? C(x,h/2,z,t/2,t/2,h,mat,12) : B(x,h/2,z,t,h,t,mat); } };
+  const cus = (x,y,z,w,h,ry=0,rx=-.35,mat="cuscino") => { const m = B(x,y,z,w,h,.13,mat,.05); m.rotation.set(rx,ry,0); return m; };   // cuscino d'arredo, appoggiato allo schienale
+  const vasetto = (x,y,z,r=.07) => { C(x,y+r*.9,z,r*.85,r*.65,r*1.8,"ceramica",18); const v = new THREE.Mesh(new THREE.IcosahedronGeometry(r*1.6,1), M("foglie")); v.position.set(x,y+r*2.6,z); v.scale.set(1,.8,1); G.add(v); };
+  const libri = (x,y,z,ry=0) => { const cols = ["tessuto_blu","lenzuola","tessuto_terracotta"]; cols.forEach((c,i) => { const m = B(x,y+.015+i*.03,z,.24-i*.02,.028,.17-i*.01,c,.004); m.rotation.y = ry + i*.12; }); };
   switch (ref){
     /* soggiorno */
-    case "divano3": { const f="tessuto"; B(0,.24,0,2.2,.26,.92,f,.05); for (const x of [-.71,0,.71]){ B(x,.44,.07,.7,.15,.72,f,.06); B(x,.66,-.33,.7,.42,.2,f,.08); } for (const s of [-1,1]) B(s*1.02,.43,0,.16,.38,.92,f,.06); for (const [x,z] of [[-1,-.4],[1,-.4],[-1,.4],[1,.4]]) C(x,.05,z,.02,.015,.1,"metallo_nero",10); break; }
-    case "divano_ang": { const f="tessuto_beige"; B(0,.22,0,2.8,.24,.95,f,.05); B(1.0,.22,.85,.9,.24,1.0,f,.05); for (const x of [-1.05,-.35,.35]) { B(x,.42,.07,.68,.15,.75,f,.06); B(x,.64,-.33,.68,.4,.2,f,.08); } B(1.0,.42,.55,.85,.15,1.5,f,.06); B(1.0,.64,-.33,.85,.4,.2,f,.08); B(-1.48,.41,0,.16,.36,.95,f,.06); break; }
+    case "divano3": { const f="tessuto"; B(0,.24,0,2.2,.26,.92,f,.05); for (const x of [-.71,0,.71]){ B(x,.44,.07,.7,.15,.72,f,.06); B(x,.66,-.33,.7,.42,.2,f,.08); } for (const s of [-1,1]) B(s*1.02,.43,0,.16,.38,.92,f,.06); for (const [x,z] of [[-1,-.4],[1,-.4],[-1,.4],[1,.4]]) C(x,.05,z,.02,.015,.1,"metallo_nero",10); cus(-.78,.66,-.17,.42,.4,.25); cus(.78,.66,-.17,.42,.4,-.25); cus(-.4,.62,-.12,.36,.34,.1,-.3,"plaid"); break; }
+    case "divano_ang": { const f="tessuto_beige"; B(0,.22,0,2.8,.24,.95,f,.05); B(1.0,.22,.85,.9,.24,1.0,f,.05); for (const x of [-1.05,-.35,.35]) { B(x,.42,.07,.68,.15,.75,f,.06); B(x,.64,-.33,.68,.4,.2,f,.08); } B(1.0,.42,.55,.85,.15,1.5,f,.06); B(1.0,.64,-.33,.85,.4,.2,f,.08); B(-1.48,.41,0,.16,.36,.95,f,.06); cus(-1.12,.64,-.17,.42,.4,.25); cus(-.45,.62,-.12,.38,.36,0,-.3,"plaid"); cus(1.18,.64,-.17,.42,.4,-.25); B(1.0,.502,.95,.8,.012,.6,"plaid",.01); break; }
     case "poltrona": { const f="tessuto_blu"; B(0,.24,0,.86,.26,.84,f,.05); B(0,.44,.06,.58,.14,.66,f,.06); B(0,.66,-.32,.66,.46,.18,f,.08); for (const s of [-1,1]) B(s*.36,.46,0,.14,.32,.84,f,.05); for (const [x,z] of [[-.36,-.34],[.36,-.34],[-.36,.34],[.36,.34]]) C(x,.05,z,.02,.015,.1,"legno_scuro",10); break; }
     case "pouf": C(0,.21,0,.27,.27,.42,"pelle",32); break;
-    case "tavolino": B(0,.38,0,1.1,.03,.6,"marmo",.01); legs(1.1,.6,.37,.025,"metallo_nero",.05,true); break;
-    case "tavolino_t": C(0,.42,0,.4,.4,.03,"legno_chiaro",40); C(0,.21,0,.035,.035,.4,"metallo_nero",12); C(0,.01,0,.2,.22,.02,"metallo_nero",30); break;
+    case "tavolino": B(0,.38,0,1.1,.03,.6,"marmo",.01); legs(1.1,.6,.37,.025,"metallo_nero",.05,true); libri(-.25,.395,.05,.2); vasetto(.28,.395,-.05,.06); break;
+    case "tavolino_t": C(0,.42,0,.4,.4,.03,"legno_chiaro",40); C(0,.21,0,.035,.035,.4,"metallo_nero",12); C(0,.01,0,.2,.22,.02,"metallo_nero",30); libri(-.08,.435,.06,.5); vasetto(.12,.435,-.1,.05); break;
     case "mobile_tv": B(0,.27,0,1.9,.42,.42,"legno_chiaro",.01); B(0,.06,0,1.84,.06,.36,"metallo_nero"); B(0,1.02,-.12,1.45,.84,.035,"schermo",.008); B(0,.53,-.12,.3,.05,.2,"metallo_nero"); C(0,.6,-.12,.02,.02,.12,"metallo_nero",8); break;
     case "libreria": { B(-.59,1,0,.03,2,.35,"bianco"); B(.59,1,0,.03,2,.35,"bianco"); B(0,1,-.16,1.2,2,.02,"bianco"); for (let i=0;i<=5;i++) B(0,.02+i*.39,0,1.18,.03,.35,"bianco"); for (let i=0;i<5;i++) B(-.05+((i%2)*.1),.18+i*.39,.02,.95-((i%3)*.15),.28,.24,"libri"); break; }
-    case "tappeto": B(0,.006,0,2.4,.012,1.7,"tappeto"); break;
+    case "tappeto": B(0,.006,0,2.4,.012,1.7,"tappeto"); for (const [w,d] of [[2.26,.05],[2.26,.05]]) void w; B(0,.0125,-.78,2.26,.002,.05,"tappeto_bordo"); B(0,.0125,.78,2.26,.002,.05,"tappeto_bordo"); B(-1.13,.0125,0,.05,.002,1.6,"tappeto_bordo"); B(1.13,.0125,0,.05,.002,1.6,"tappeto_bordo"); break;
     case "lampada": C(0,.015,0,.16,.17,.03,"metallo_nero",24); C(0,.8,0,.012,.012,1.55,"metallo_nero",8); C(0,1.6,0,.18,.24,.3,"paralume",32); break;
     case "pianta_vaso": return null; // gestita come verde
     /* pranzo */
-    case "tavolo6": B(0,.74,0,2.0,.04,.95,"legno_chiaro",.008); legs(2.0,.95,.72,.07,"legno_chiaro",.06); break;
+    case "tavolo6": B(0,.74,0,2.0,.04,.95,"legno_chiaro",.008); legs(2.0,.95,.72,.07,"legno_chiaro",.06); B(0,.762,0,1.1,.004,.3,"plaid",.002); vasetto(0,.762,0,.07); break;
     case "tavolo_tondo": C(0,.74,0,.6,.6,.035,"legno_chiaro",48); C(0,.37,0,.05,.06,.72,"metallo_nero",16); C(0,.02,0,.32,.34,.03,"metallo_nero",36); break;
     case "sedia": B(0,.46,0,.45,.04,.45,"legno_chiaro",.01); B(0,.5,.02,.42,.04,.4,"tessuto_beige",.015); B(0,.72,-.21,.43,.34,.03,"legno_chiaro",.01); legs(.45,.45,.45,.035,"legno_chiaro",.01); for (const s of [-1,1]) B(s*.2,.62,-.21,.035,.3,.035,"legno_chiaro"); break;
     case "sedia_design": { const sh = new THREE.Mesh(new THREE.SphereGeometry(.3,32,16,0,Math.PI*2,Math.PI*.52,Math.PI*.42), M("plastica")); sh.scale.set(1,.9,1); sh.rotation.x = Math.PI; sh.position.set(0,.74,0); sh.material = M("plastica"); G.add(sh); B(0,.46,.02,.42,.02,.4,"plastica",.01); for (const [x,z] of [[-.18,-.18],[.18,-.18],[-.18,.18],[.18,.18]]){ const l = C(x*1.15,.22,z*1.15,.012,.012,.47,"legno_chiaro",8); l.rotation.z = -x*.25; l.rotation.x = z*.25; } break; }
     case "madia": B(0,.47,0,1.8,.66,.45,"legno_scuro",.01); for (const x of [-.6,0,.6]) B(x,.47,.226,.58,.62,.005,"legno_scuro"); legs(1.8,.45,.14,.03,"metallo_nero",.08,true); break;
     /* cucina */
-    case "cucina": { B(0,.05,0,3,.1,.58,"metallo_nero"); B(0,.47,0,3,.74,.6,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,.47,.302,.59,.72,.004,"bianco"); B(0,.88,.01,3.02,.04,.64,"marmo"); B(-.7,.905,0,.6,.01,.5,"schermo"); B(.55,.89,.02,.7,.02,.42,"metallo"); C(.55,1.02,-.22,.015,.015,.25,"metallo",8); B(0,1.85,-.12,3,.72,.36,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,1.85,.062,.59,.7,.004,"bianco"); B(-.7,1.38,-.05,.7,.12,.5,"metallo"); break; }
+    case "cucina": { B(0,.05,0,3,.1,.58,"metallo_nero"); B(0,.47,0,3,.74,.6,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,.47,.302,.59,.72,.004,"bianco"); B(0,.88,.01,3.02,.04,.64,"marmo"); B(-.7,.905,0,.6,.01,.5,"schermo"); B(.55,.89,.02,.7,.02,.42,"metallo"); C(.55,1.02,-.22,.015,.015,.25,"metallo",8); B(0,1.85,-.12,3,.72,.36,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,1.85,.062,.59,.7,.004,"bianco"); B(-.7,1.38,-.05,.7,.12,.5,"metallo"); for (let i=0;i<5;i++) B(-1.2+i*.6,.8,.31,.36,.015,.015,"metallo");   // maniglie
+      for (const [dx,dz,r] of [[-.86,-.12,.09],[-.54,-.12,.07],[-.86,.12,.07],[-.54,.12,.09]]){ C(dx,.913,dz,r,r,.004,"metallo_nero",24); C(dx,.916,dz,r*.55,r*.55,.004,"metallo",20); }   // fuochi sul piano cottura
+      B(.55,.893,.02,.62,.012,.36,"metallo_nero",.02); B(1.1,.92,-.05,.22,.04,.16,"legno_chiaro",.01); vasetto(1.3,.9,-.18,.05); break; }
     case "isola": B(0,.46,0,2.0,.82,.9,"legno_scuro",.01); B(0,.89,0,2.1,.04,1.0,"marmo",.01); for (const x of [-.6,0,.6]){ C(x,.65,.75,.18,.18,.04,"pelle",24); C(x,.33,.75,.015,.015,.62,"metallo_nero",8); C(x,.01,.75,.16,.16,.02,"metallo_nero",24); } break;
     case "frigo": B(0,.95,0,.7,1.9,.68,"metallo",.02); B(0,.6,.345,.68,1.18,.01,"metallo"); B(.3,1.0,.36,.02,.5,.03,"metallo_nero"); break;
     case "sgabello": C(0,.75,0,.19,.19,.05,"legno_chiaro",28); for (const a of [0,2.094,4.188]){ const l = C(Math.cos(a)*.12,.37,Math.sin(a)*.12,.014,.014,.75,"metallo_nero",8); l.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); } break;
     /* camera */
-    case "letto2": B(0,.17,0,1.74,.3,2.12,"tessuto",.04); B(0,.42,.04,1.6,.22,2.0,"lenzuola",.06); B(0,.56,.3,1.62,.08,1.42,"tessuto_beige",.04); B(0,.62,-1.03,1.8,1.0,.1,"tessuto",.05); for (const x of [-.4,.4]) B(x,.6,-.78,.62,.14,.36,"lenzuola",.06); break;
-    case "letto1": B(0,.17,0,.98,.3,2.08,"legno_chiaro",.02); B(0,.42,.03,.9,.2,2.0,"lenzuola",.05); B(0,.55,.35,.92,.07,1.3,"tessuto_blu",.03); B(0,.45,-1.02,.98,.6,.05,"legno_chiaro",.01); B(0,.6,-.78,.62,.13,.34,"lenzuola",.05); break;
+    case "letto2": B(0,.17,0,1.74,.3,2.12,"tessuto",.04); B(0,.42,.04,1.6,.22,2.0,"lenzuola",.06); B(0,.56,.3,1.62,.08,1.42,"tessuto_beige",.04); B(0,.585,-.36,1.64,.05,.22,"lenzuola",.03);   // piumone con il risvolto del lenzuolo
+      B(0,.62,-1.03,1.8,1.0,.1,"tessuto",.05); for (const x of [-.6,-.3,0,.3,.6]) B(x,.82,-.975,.012,.72,.012,"tessuto");   // testiera imbottita a doghe
+      for (const x of [-.4,.4]) B(x,.6,-.78,.62,.14,.36,"lenzuola",.06); cus(-.3,.66,-.6,.42,.34,.12,-.5); cus(.3,.66,-.6,.42,.34,-.12,-.5); B(0,.615,.78,1.66,.03,.42,"plaid",.012); break;
+    case "letto1": B(0,.17,0,.98,.3,2.08,"legno_chiaro",.02); B(0,.42,.03,.9,.2,2.0,"lenzuola",.05); B(0,.55,.35,.92,.07,1.3,"tessuto_blu",.03); B(0,.45,-1.02,.98,.6,.05,"legno_chiaro",.01); B(0,.6,-.78,.62,.13,.34,"lenzuola",.05); cus(0,.64,-.58,.4,.32,0,-.5); B(0,.6,.75,.94,.03,.4,"plaid",.01); break;
     case "comodino": B(0,.28,0,.5,.42,.4,"legno_scuro",.01); B(0,.33,.202,.46,.16,.005,"legno_scuro"); legs(.5,.4,.08,.03,"metallo_nero",.03,true); C(0,.64,0,.08,.09,.02,"metallo_nero",16); C(0,.76,0,.01,.01,.22,"metallo_nero",8); C(0,.9,0,.1,.13,.16,"paralume",24); break;
     case "armadio2": B(0,1.2,0,1.2,2.4,.62,"bianco",.005); B(0,1.2,.312,.004,2.36,.004,"laccato_gr"); for (const s of [-1,1]) B(s*.06,1.1,.33,.015,.4,.02,"metallo"); break;
     case "armadio4": B(0,1.2,0,2.4,2.4,.62,"bianco",.005); for (const x of [-.6,0,.6]) B(x,1.2,.312,.004,2.36,.004,"laccato_gr"); for (const x of [-.66,-.54,.54,.66]) B(x,1.1,.33,.015,.4,.02,"metallo"); break;
@@ -8559,18 +8570,18 @@ ${legenda}</svg>`;
 
 /** Stili: varianti del catalogo esistente e pavimenti per zona giorno, notte e bagno. */
 const STILI_ARREDO = {
-  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
+  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
-    tessuti:{divano3:{tessuto:"tessuto_antracite"}, divano_ang:{tessuto_beige:"tessuto_antracite"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite"}}},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"tessuto_terracotta"}, divano_ang:{tessuto_beige:"tessuto_antracite", cuscino:"tessuto_terracotta"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"tessuto_antracite"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite", cuscino:"tessuto_terracotta"}}},
   classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
-    tessuti:{divano3:{tessuto:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige"}}},
+    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
   scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
-    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},
-  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
+    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},   // cuscini senape (colore di base)
+  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
     pav:{giorno:"cemento", notte:"parquet", cucina:"cemento", bagno:"cemento"},
-    tessuti:{divano3:{tessuto:"tessuto_antracite"}, letto2:{tessuto_beige:"tessuto_antracite"}}},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"lenzuola"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"lenzuola"}, letto2:{tessuto_beige:"tessuto_antracite", cuscino:"lenzuola"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
 const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
@@ -8747,7 +8758,7 @@ function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = 
    Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
    parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
    ============================================================ */
-const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"scura", sfondo:"trasparente", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"bianca", sfondo:"azzurro", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
 const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
 const ANN_CUT = 1.2;   // taglio della pianta per le campiture (porte e finestre sezionate a 1,20 m, come in pianta)
 /** Altezza del taglio dello spaccato: 1,90 m (finestre leggibili), 1,30 m (più arredo in vista) o muro intero senza soffitto. */

@@ -9,18 +9,18 @@ import { roomTypeOf } from "./catasto.js";
 
 /** Stili: varianti del catalogo esistente e pavimenti per zona giorno, notte e bagno. */
 export const STILI_ARREDO = {
-  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
+  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
-    tessuti:{divano3:{tessuto:"tessuto_antracite"}, divano_ang:{tessuto_beige:"tessuto_antracite"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite"}}},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"tessuto_terracotta"}, divano_ang:{tessuto_beige:"tessuto_antracite", cuscino:"tessuto_terracotta"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"tessuto_antracite"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite", cuscino:"tessuto_terracotta"}}},
   classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
-    tessuti:{divano3:{tessuto:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige"}}},
+    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
   scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
     pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
-    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},
-  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
+    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},   // cuscini senape (colore di base)
+  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
     pav:{giorno:"cemento", notte:"parquet", cucina:"cemento", bagno:"cemento"},
-    tessuti:{divano3:{tessuto:"tessuto_antracite"}, letto2:{tessuto_beige:"tessuto_antracite"}}},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"lenzuola"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"lenzuola"}, letto2:{tessuto_beige:"tessuto_antracite", cuscino:"lenzuola"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
 export const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};

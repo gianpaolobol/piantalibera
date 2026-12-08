@@ -3,7 +3,7 @@
    Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
    parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
    ============================================================ */
-const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"scura", sfondo:"trasparente", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"bianca", sfondo:"azzurro", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
 const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
 const ANN_CUT = 1.2;   // taglio della pianta per le campiture (porte e finestre sezionate a 1,20 m, come in pianta)
 /** Altezza del taglio dello spaccato: 1,90 m (finestre leggibili), 1,30 m (più arredo in vista) o muro intero senza soffitto. */
