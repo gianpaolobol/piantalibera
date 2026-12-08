@@ -133,7 +133,7 @@ function annMatte(A, B, alpha){
   const k0 = [d[0], d[1], d[2]], k1 = b ? [b[0], b[1], b[2]] : [255, 255, 255], span = Math.max(30, (k1[0] - k0[0]) + (k1[1] - k0[1]) + (k1[2] - k0[2]));
   for (let i = 0, p = 0; i < d.length; i += 4, p++){
     let al;
-    if (b){ al = 1 - ((b[i] - d[i]) + (b[i + 1] - d[i + 1]) + (b[i + 2] - d[i + 2])) / span; al = al < 0 ? 0 : al > 1 ? 1 : al;
+    if (b){ al = 1 - ((b[i] - d[i]) + (b[i + 1] - d[i + 1]) + (b[i + 2] - d[i + 2])) / span; al = al < .035 ? 0 : al > .985 ? 1 : al;   // velo del rendering di qualità sullo sfondo: trasparente
       if (al > .004) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, (d[i + c] - k0[c] * (1 - al)) / al));
       d[i + 3] = Math.round(al * 255); }
     else { al = Math.abs(d[i] - k0[0]) + Math.abs(d[i + 1] - k0[1]) + Math.abs(d[i + 2] - k0[2]) > 6 ? 1 : 0; if (!al){ d[i] = d[i + 1] = d[i + 2] = 255; } d[i + 3] = 255; }
