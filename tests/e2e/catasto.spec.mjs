@@ -55,7 +55,9 @@ test("dalla scheda all'annuncio: spaccato trasparente, pianta colorata, avviso n
   await page.click('[data-tab="export"]');
   await expect(page.locator("#annBox")).toBeVisible();
   // spaccato: PNG con trasparenza vera (angoli trasparenti, centro pieno) e muri tagliati campiti
-  const sp = await page.evaluate(() => { const c = spaccatoCanvas({res:1200}); const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data;
+  // impostazione predefinita (scelta da Gian): sfondo azzurro chiaro pieno
+  expect(await page.evaluate(() => { const c = spaccatoCanvas({res:800}); return Array.from(c.getContext("2d").getImageData(0, 0, 1, 1).data); })).toEqual([230, 238, 243, 255]);
+  const sp = await page.evaluate(() => { Object.assign(ANN, {sfondo:"trasparente", testa:"scura"}); const c = spaccatoCanvas({res:1200}); const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data;
     let tr = 0, op = 0, dark = 0; for (let i = 3; i < d.length; i += 4){ if (d[i] < 8) tr++; else if (d[i] > 247){ op++; if (d[i - 3] < 70 && d[i - 2] < 70 && d[i - 1] < 80) dark++; } }
     return { w:c.width, h:c.height, corner:g.getImageData(0, 0, 1, 1).data[3], tr, op, dark, show:S.show3d, caps:(() => { let n = 0; modelGroup.traverse(o => { if (o.userData?.cat === "cap") n++; }); return n; })() }; });
   expect(Math.max(sp.w, sp.h)).toBeGreaterThan(400);
