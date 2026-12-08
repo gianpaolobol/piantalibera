@@ -46,3 +46,15 @@ test("documento sullo schema di Bologna: sezioni A e B, titoli prima e dopo il 1
   const dxf = rtiDXF(c); for (const l of ["LEGITTIMO_MURI", "RILIEVO_MURI", "DIFF_DEMOLITO", "DIFF_APERTURE", "RILIEVO_LOCALI", "CARTIGLIO"]) assert.ok(dxf.includes("\n2\n" + l + "\n"), l);
   assert.ok(dxf.endsWith("EOF"));
 });
+
+test("confronto: allineamento dato (stessa tavola, altro piano) e spostamento restituito", () => {
+  const leg = rtiStato(legittimo, "L0");
+  // stesso disegno spostato di (+20, -3): con l'allineamento dato non c'è alcuna differenza
+  const spost = {walls:leg.walls.map(w => ({...w, a:[w.a[0] + 20, w.a[1] - 3], b:[w.b[0] + 20, w.b[1] - 3]})), openings:leg.openings.map(o => ({...o, c:[o.c[0] + 20, o.c[1] - 3]})), rooms:leg.rooms.map(r => ({...r, pts:r.pts.map(p => [p[0] + 20, p[1] - 3])}))};
+  const c = rtiConfronto(leg, spost, {allinea:{rot:0, dx:20, dy:-3}});
+  assert.equal(c.difformita.filter(d => !d.tolleranza).length, 0);
+  assert.deepEqual([c.allineamento.dx, c.allineamento.dy], [20, -3]);
+  // allineamento automatico: restituisce lo spostamento trovato, riusabile per gli altri piani
+  const a = rtiConfronto(leg, spost);
+  assert.ok(Math.abs(a.allineamento.dx - 20) < 1e-6 && Math.abs(a.allineamento.dy + 3) < 1e-6);
+});

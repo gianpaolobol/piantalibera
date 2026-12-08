@@ -98,3 +98,12 @@ Prima prova su una pratica vera del titolare. I dati sono rimasti fuori dal repo
 **Limite trovato.** Il confronto automatico tra stato legittimo e rilievo richiede lo stato legittimo in vettoriale. Nelle pratiche vere spesso è una scansione delle tavole del titolo.
 
 **Prossimo passo.** Ricalco assistito della scansione: catasto → BIM (`shared/catasto.js`) applicato alle tavole del titolo.
+
+### Confronto da tavola DWG (8/12/2026) [Claude]
+
+Prova sul caso reale con la tavola DWG della SCIA in sanatoria (stato legittimo, rilevato e comparativo affiancati): le due piante di ciascun piano passano dal riconoscimento CAD → BIM e da `rtiConfronto`.
+- Piano terra: trovato il solo bagno ricavato dal ripostiglio; soggiorno-cucina uguale entro lo 0,2 %.
+- Seminterrato: cantina, una muratura tolta, due nuove, una porta e due finestre, cioè le opere della sanatoria. Un falso positivo: il garage del titolo è disegnato aperto e non diventa locale.
+- Novità in `shared/rti.js`: `opt.allinea` (stesso allineamento per tutti i piani di una tavola) e `allineamento` restituisce anche lo spostamento.
+- Allineamento più affidabile: sulle quote presenti in entrambi gli stati (stesso valore, stessa posizione relativa) invece che sul baricentro dei muri. Da portare nell'editor.
+- Limite trovato: l'unità del disegno si sceglie per file. Una tavola con disegni in metri (planimetria del lotto) e piante in centimetri viene letta in metri. Serve l'unità per singolo disegno (gruppo di linee).

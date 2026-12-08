@@ -48,15 +48,20 @@ function rtiScost(A, B){ // media delle distanze dei punti medi dei muri di A da
 /** Porta lo stato legittimo nel sistema del rilievo: stessa origine se già allineati, altrimenti baricentri e una rotazione a 90°. */
 export function rtiAllinea(leg, ril){
   const id = rtiScost(leg, ril); if (id < .05) return {stato:leg, rot:0, dx:0, dy:0};
-  const cl = rtiBari(leg), cr = rtiBari(ril); let best = {s:id, stato:leg, rot:0, dx:0, dy:0};
+  const cl = rtiBari(leg), cr = rtiBari(ril); let best = {s:id, stato:leg, rot:0, dx:0, dy:0, cx:cl[0], cy:cl[1]};
   for (const rot of [0, 90, 180, 270]){ const a = rot * Math.PI / 180, c = Math.round(Math.cos(a)), s = Math.round(Math.sin(a));
     const f = p => { const x = p[0] - cl[0], y = p[1] - cl[1]; return [cr[0] + x * c - y * s, cr[1] + x * s + y * c]; };
-    const st = rtiTrasf(leg, f), sc = rtiScost(st, ril); if (sc < best.s - 1e-6) best = {s:sc, stato:st, rot, dx:cr[0] - cl[0], dy:cr[1] - cl[1]}; }
+    const st = rtiTrasf(leg, f), sc = rtiScost(st, ril); if (sc < best.s - 1e-6) best = {s:sc, stato:st, rot, dx:cr[0] - cl[0], dy:cr[1] - cl[1], cx:cl[0], cy:cl[1]}; }
   return best;
 }
 /** Confronto: locali (superfici), tramezzi demoliti o nuovi, aperture chiuse, nuove o modificate; tolleranze art. 34-bis. */
+export function rtiAllineaDato(leg, {rot = 0, dx = 0, dy = 0, cx = 0, cy = 0}){
+  const a = rot * Math.PI / 180, c = Math.round(Math.cos(a)), sn = Math.round(Math.sin(a));
+  return {stato:rtiTrasf(leg, p => { const x = p[0] - cx, y = p[1] - cy; return [cx + dx + x * c - y * sn, cy + dy + x * sn + y * c]; }), rot, dx, dy, cx, cy};
+}
 export function rtiConfronto(legittimo, rilievo, opt = {}){
-  const al = rtiAllinea(legittimo, rilievo), leg = al.stato, ril = rilievo;
+  // opt.allinea: stesso allineamento di un altro piano della stessa tavola (rot in gradi, spostamento dx/dy)
+  const al = opt.allinea ? rtiAllineaDato(legittimo, opt.allinea) : rtiAllinea(legittimo, rilievo), leg = al.stato, ril = rilievo;
   const su = ril.rooms.reduce((s, r) => s + rtiArea(r.pts), 0), suLeg = leg.rooms.reduce((s, r) => s + rtiArea(r.pts), 0);
   const tol = rtiTolleranza(su, opt.entro24maggio2024 !== false), out = [];
   // locali: per sovrapposizione (campioni su griglia); riconosce accorpamenti e divisioni di ambienti
@@ -91,7 +96,7 @@ export function rtiConfronto(legittimo, rilievo, opt = {}){
     usate.add(bi); const q = ril.openings[bi], d = o.w ? (q.w - o.w) / o.w * 100 : 0;
     if (Math.abs(q.w - o.w) >= .02) out.push({tipo:"apertura_misura", titolo:`${q.tipo === "finestra" ? "Finestra" : "Porta"}: larghezza ${rNum(q.w)} m rilevata contro ${rNum(o.w)} m del titolo (${d > 0 ? "+" : ""}${rNum(d, 1)}%)`, perc:d, tolleranza:Math.abs(d) <= tol, geo:{c:q.c}}); }
   ril.openings.forEach((q, i) => { if (!usate.has(i)) out.push({tipo:"apertura_nuova", titolo:`${q.tipo === "finestra" ? "Finestra" : "Porta"} rilevata (larghezza ${rNum(q.w)} m) non presente negli elaborati del titolo`, tolleranza:false, geo:{c:q.c}}); });
-  return {superficieUtile:su, superficieTitolo:suLeg, tolleranzaPerc:tol, entro24maggio2024:opt.entro24maggio2024 !== false, allineamento:{rot:al.rot}, legittimo:leg, rilievo:ril,
+  return {superficieUtile:su, superficieTitolo:suLeg, tolleranzaPerc:tol, entro24maggio2024:opt.entro24maggio2024 !== false, allineamento:{rot:al.rot, dx:al.dx || 0, dy:al.dy || 0, cx:al.cx || 0, cy:al.cy || 0}, legittimo:leg, rilievo:ril,
     difformita:out, corrispondente:out.every(d => d.tolleranza)};
 }
 
