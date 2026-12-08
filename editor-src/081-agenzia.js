@@ -49,6 +49,7 @@ async function agDaScheda(file){
     AG.dubbi = rooms.map((r, i) => guessed[i] ? {id:r.id, nome:AG_TIPI.find(([n]) => n.toLowerCase() === String(r.name).toLowerCase())?.[0] || "Camera", etichetta:`${r.name} · ${fmt(roomAreas(r).net, 1)} m²`} : null).filter(Boolean);
     for (const d of AG.dubbi){ const r = P.rooms.find(x => x.id === d.id); if (r) r.name = d.nome; }
     AG.titolo = A3S.report?.title || "Pianta ricostruita";
+    fascAuto("catasto", `Planimetria catastale importata: ${file.name}`, `${AG.titolo}. Ricostruzione illustrativa da verificare.`, "Agenzia immobiliare");
     await agImmagini();
   } catch(e){ console.error(e); AG.err = e.message || String(e); }
   finally { AG.busy = false; agRender(); }

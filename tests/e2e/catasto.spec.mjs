@@ -139,3 +139,23 @@ test("modalità agenzia: dalla scheda al pacchetto senza modellare", async ({ pa
   await page.locator("#agChiudi3").click(); await expect(page.locator("#agenzia")).toBeHidden();
   expect(errors).toEqual([]);
 });
+
+test("fascicolo dell'immobile: dati, voce a mano, voce automatica, fuori dal link per il cliente", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/?agenzia");
+  await page.evaluate(() => { localStorage.clear(); });
+  const fc = page.waitForEvent("filechooser"); await page.locator("#agScegli").click();
+  await (await fc).setFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#agenzia .agOk")).toBeVisible({ timeout: 180_000 });
+  await page.locator("#agChiudi3").click();
+  await page.click('[data-tab="export"]');
+  await page.locator("#fz_indirizzo").fill("Via di Prova 1"); await page.locator("#fz_indirizzo").dispatchEvent("change");
+  await page.locator("#fzNuova summary").click();
+  await page.selectOption("#fzTipo", "ape"); await page.selectOption("#fzProf", "Certificatore energetico");
+  await page.locator("#fzTit").fill("APE classe D"); await page.locator("#fzAdd").click();
+  const r = await page.evaluate(() => ({ voci:P.fascicolo.voci.map(v => v.tipo), ind:P.fascicolo.immobile.indirizzo, share:"fascicolo" in sharePayload(), kept:!!sanitizeProject(JSON.parse(JSON.stringify(projectData()))).fascicolo }));
+  expect(r.voci).toEqual(expect.arrayContaining(["catasto", "ape"])); expect(r.ind).toBe("Via di Prova 1"); expect(r.share).toBe(false); expect(r.kept).toBe(true);
+  const dl = page.waitForEvent("download"); await page.locator("#fzTxtExp").click(); expect((await dl).suggestedFilename()).toMatch(/fascicolo\.txt$/);
+  expect(errors).toEqual([]);
+});

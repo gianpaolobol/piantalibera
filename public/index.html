@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yg2ehDJ3d9utpJBBz8aCysiySCk6S/q45RYuUEmZD1k=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IvK+VXgbSJGLevpwq/PWw1TdPUdytkQFO3jWRUWHxRs=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -155,6 +155,7 @@ body.viewer .main{grid-template-columns:1fr var(--side-w,320px)}
 .viewtag{margin-left:8px;padding:1px 6px;border-radius:3px;background:#d0462c;color:#fff;font-size:10.5px}
 .viewtag.avv{background:#b07a12}
 .sec.avviso{border-left:3px solid #b07a12;background:rgba(176,122,18,.09);padding:8px 10px;font-size:12.5px;line-height:1.45}
+.fzVoci{margin:8px 0;padding-left:20px;font-size:12.5px;line-height:1.45}.fzVoci li{margin:6px 0}.fzVoci .btn.sm{font-size:11px;padding:1px 6px;margin-left:6px}
 #agenzia{position:fixed;inset:0;z-index:60;background:rgba(236,241,245,.97);overflow:auto;padding:24px 16px}
 #agenzia[hidden]{display:none}
 .agCard{max-width:980px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(20,30,50,.12);padding:22px 24px;color:#1d2330;font-size:14px}
@@ -3650,7 +3651,7 @@ function renderExport(){
   $("#panel-export").innerHTML = `
   <div class="exp"><header><h4>Progetto</h4><span class="tag">.json</span></header>
     <p class="note">Contiene tutto, compresi modelli e materiali importati. I modelli delle librerie online vengono riscaricati all'apertura. Tutti i progetti di questo browser sono nel pulsante <b>Progetti</b> in alto.</p><button class="btn" id="exJson">Salva progetto</button></div>
-  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}
+  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}${fascicoloHTML()}
   <h5 class="exp-sec">Per altri programmi</h5>
   <div class="exp"><header><h4>Per D5 Render e altri motori</h4><span class="tag">metri · Y in alto</span></header>
     <p class="note">Ogni materiale è un oggetto separato con un nome leggibile (es. <b>Muri · Intonaco bianco · Piano terra</b>), così in D5 lo sostituisci con un clic.</p>
@@ -7607,7 +7608,7 @@ async function shareFetch(path, init = {}){
   if (!r.ok) throw new Error(d?.error?.message || `il server ha risposto ${r.status}`); return d;
 }
 /* progetto da condividere: senza prezzi, senza file dei modelli importati, senza dati di condivisione */
-function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
+function sharePayload(){ const d = projectData(); delete d.prices; delete d.share; delete d.fascicolo; delete d.imports; delete d.pid; d.objects = d.objects.filter(o => o.kind !== "import"); d.cameras = (d.cameras || []).map(({photo, ...c}) => c); return d; }   // la foto di «Da foto al 3D» resta nel dispositivo
 async function mountShareTs(box){
   const key = SH.cfg?.site_key || backendCfg.data?.turnstile_site_key; if (!box) return;
   if (!key){ box.textContent = "Verifica anti-bot richiesta ma chiave non disponibile: apri la scheda Render AI e riprova."; return; }
@@ -9070,6 +9071,7 @@ async function annPacchetto(){
   if (P.rooms.some(r => r.level === level().id && r.pts.length > 2)){ busy("Piante…"); await sleep(20);
     for (const [k, nome] of [["colori", "04 Pianta a colori.png"], ["bn", "05 Pianta in bianco e nero.png"]]){ const {svg, w, h} = annPiantaSVG(k); f[nome] = await canvasBytes(await svgToPng(svg, w, h)); } }
   f["Leggimi.txt"] = fflate.strToU8(annLeggimi());
+  if (typeof fascAuto === "function") fascAuto("annuncio", "Pacchetto per l'annuncio preparato", "Spaccato 3D, vista dall'alto, piante e superfici dei locali.");
   return f;
 }
 function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }
@@ -9145,6 +9147,7 @@ async function agDaScheda(file){
     AG.dubbi = rooms.map((r, i) => guessed[i] ? {id:r.id, nome:AG_TIPI.find(([n]) => n.toLowerCase() === String(r.name).toLowerCase())?.[0] || "Camera", etichetta:`${r.name} · ${fmt(roomAreas(r).net, 1)} m²`} : null).filter(Boolean);
     for (const d of AG.dubbi){ const r = P.rooms.find(x => x.id === d.id); if (r) r.name = d.nome; }
     AG.titolo = A3S.report?.title || "Pianta ricostruita";
+    fascAuto("catasto", `Planimetria catastale importata: ${file.name}`, `${AG.titolo}. Ricostruzione illustrativa da verificare.`, "Agenzia immobiliare");
     await agImmagini();
   } catch(e){ console.error(e); AG.err = e.message || String(e); }
   finally { AG.busy = false; agRender(); }
@@ -9174,6 +9177,91 @@ document.addEventListener("change", e => {
   if (t.dataset.agroom){ const r = P.rooms.find(x => x.id === t.dataset.agroom), d = AG.dubbi.find(x => x.id === t.dataset.agroom); if (r){ r.name = t.value; if (d) d.nome = t.value; commit(); } }
 });
 if (new URLSearchParams(location.search).has("agenzia")) setTimeout(agRender, 0);
+
+/* ---- ../shared/fascicolo.js ---- */
+/* ============================================================
+   Fascicolo dell'immobile v0 (ecosistema, priorità 1): identità dell'immobile e storico datato degli interventi,
+   dentro il progetto. Ogni voce ha data, professione, tipo, titolo e testo. Funzioni pure (editor, Worker, test).
+   ============================================================ */
+const FASC_TIPI = {pratica:"Pratica edilizia o titolo", catasto:"Catasto", ape:"APE", impianti:"Impianti e conformità", perizia:"Perizia o stima", manutenzione:"Manutenzione", lavori:"Lavori e computi", annuncio:"Annuncio immobiliare", nota:"Nota"};
+const FASC_PROFESSIONI = ["Architetto", "Geometra", "Ingegnere", "Agenzia immobiliare", "Notaio", "Amministratore di condominio", "Avvocato / CTP", "Perito", "Impresa", "Impiantista", "Certificatore energetico", "Proprietario", "Altro"];
+const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const txt = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
+const giorno = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d) : new Date().toISOString().slice(0, 10);
+
+function fascNuovo(){ return {v:1, immobile:{indirizzo:"", comune:"", interno:"", piano:"", foglio:"", particella:"", sub:""}, voci:[]}; }
+/** Pulizia di un fascicolo arrivato da fuori (file, link): solo i campi noti, lunghezze limitate, al massimo 500 voci. */
+function fascPulisci(f){
+  if (!f || typeof f !== "object") return null;
+  const o = fascNuovo(), im = f.immobile || {};
+  for (const k of Object.keys(o.immobile)) o.immobile[k] = str(im[k], k === "indirizzo" || k === "comune" ? 160 : 20);
+  o.voci = (Array.isArray(f.voci) ? f.voci : []).slice(-500).map(x => ({id:str(x.id, 24) || Math.random().toString(36).slice(2, 10), data:giorno(x.data), professione:FASC_PROFESSIONI.includes(x.professione) ? x.professione : "Altro",
+    autore:str(x.autore, 80), tipo:FASC_TIPI[x.tipo] ? x.tipo : "nota", titolo:str(x.titolo, 160) || "Voce", testo:txt(x.testo, 4000), auto:!!x.auto})).filter(x => x.titolo);
+  return o;
+}
+/** Aggiunge una voce (la data di oggi se non indicata) e restituisce la voce. Le voci automatiche uguali nello stesso giorno non si ripetono. */
+function fascAggiungi(f, v){
+  const x = fascPulisci({voci:[{...v, id:v.id || Math.random().toString(36).slice(2, 10)}]}).voci[0];
+  if (x.auto && f.voci.some(y => y.auto && y.data === x.data && y.tipo === x.tipo && y.titolo === x.titolo)) return null;
+  f.voci.push(x); f.voci.sort((a, b) => a.data.localeCompare(b.data)); return x;
+}
+/** Testo leggibile del fascicolo (da allegare, stampare, passare a un altro professionista). */
+function fascTesto(f, nomeProgetto = ""){
+  const im = f.immobile, cat = [im.foglio && `foglio ${im.foglio}`, im.particella && `particella ${im.particella}`, im.sub && `sub. ${im.sub}`].filter(Boolean).join(", ");
+  const righe = [`FASCICOLO DELL'IMMOBILE${nomeProgetto ? " — " + nomeProgetto : ""}`, "",
+    `Indirizzo: ${[im.indirizzo, im.comune].filter(Boolean).join(", ") || "—"}${im.interno ? ", interno " + im.interno : ""}${im.piano ? ", piano " + im.piano : ""}`,
+    `Catasto: ${cat || "—"}`, "", `Storico (${f.voci.length} voc${f.voci.length === 1 ? "e" : "i"}):`];
+  for (const v of f.voci){ righe.push("", `${v.data.split("-").reverse().join("/")} · ${FASC_TIPI[v.tipo]} · ${v.professione}${v.autore ? " (" + v.autore + ")" : ""}`, `  ${v.titolo}`); if (v.testo) righe.push(...v.testo.split("\n").map(l => "  " + l)); }
+  righe.push("", "Documento generato da Pianta Libera: le informazioni sono inserite dai professionisti indicati e vanno verificate sugli atti originali.");
+  return righe.join("\r\n");
+}
+
+/* ---- 082-fascicolo.js ---- */
+/* ============================================================
+   Fascicolo dell'immobile v0 (ecosistema): pannello nella scheda Esporta. Dati in P.fascicolo (shared/fascicolo.js).
+   Non entra nel link per il cliente: lo scambio tra professionisti passa per il file (.json) finché non ci sono permessi per ruolo.
+   ============================================================ */
+const FZ = {apri:false};
+const fasc = () => (P.fascicolo = P.fascicolo || fascNuovo());
+/** Voce automatica dagli strumenti di Pianta Libera (planimetria catastale, pacchetto annuncio…). */
+function fascAuto(tipo, titolo, testo = "", professione = "Altro"){ const v = fascAggiungi(fasc(), {tipo, titolo, testo, professione, auto:true}); if (v) save(); return v; }
+
+function fascicoloHTML(){
+  const f = P.fascicolo || fascNuovo(), im = f.immobile, inp = (id, lab, v, w = "") => `<div class="f"${w}><label class="lbl" for="fz_${id}">${lab}</label><input class="inp" id="fz_${id}" data-fz="${id}" value="${esc(v)}" maxlength="${id === "indirizzo" || id === "comune" ? 160 : 20}"></div>`;
+  const opts = (o, cur) => Object.entries(o).map(([k, n]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(n)}</option>`).join("");
+  return `<h5 class="exp-sec">Fascicolo dell'immobile</h5>
+  <div class="exp" id="fzBox"><header><h4>Storico dell'immobile</h4><span class="tag">${f.voci.length} voc${f.voci.length === 1 ? "e" : "i"}</span></header>
+    <p class="note">Un archivio che resta con l'immobile: chi ci lavora (tecnico, agenzia, notaio, amministratore, impresa…) aggiunge cosa ha fatto e ritrova il lavoro degli altri. Le voci di Pianta Libera (scheda catastale, pacchetto annuncio) si aggiungono da sole. Non va nel link per il cliente.</p>
+    <div class="row">${inp("indirizzo", "Indirizzo", im.indirizzo)}${inp("comune", "Comune", im.comune)}</div>
+    <div class="row">${inp("interno", "Interno", im.interno)}${inp("piano", "Piano", im.piano)}</div>
+    <div class="row">${inp("foglio", "Foglio", im.foglio)}${inp("particella", "Particella", im.particella)}${inp("sub", "Sub.", im.sub)}</div>
+    ${f.voci.length ? `<ol class="fzVoci">${f.voci.slice().reverse().map(v => `<li><b>${esc(v.data.split("-").reverse().join("/"))}</b> · ${esc(FASC_TIPI[v.tipo])} · ${esc(v.professione)}${v.autore ? " · " + esc(v.autore) : ""}<br>${esc(v.titolo)}${v.testo ? `<div class="note">${esc(v.testo).replace(/\n/g, "<br>")}</div>` : ""}<button class="btn sm" data-fzdel="${esc(v.id)}" aria-label="Togli la voce ${esc(v.titolo)}">Togli</button></li>`).join("")}</ol>` : `<p class="note">Nessuna voce ancora.</p>`}
+    <details${FZ.apri ? " open" : ""} id="fzNuova"><summary>Aggiungi una voce</summary>
+      <div class="row"><div class="f"><label class="lbl" for="fzTipo">Tipo</label><select class="inp" id="fzTipo">${opts(FASC_TIPI, "nota")}</select></div>
+        <div class="f"><label class="lbl" for="fzProf">Professione</label><select class="inp" id="fzProf">${FASC_PROFESSIONI.map(p => `<option>${esc(p)}</option>`).join("")}</select></div></div>
+      <div class="row"><div class="f"><label class="lbl" for="fzData">Data</label><input class="inp" type="date" id="fzData" value="${new Date().toISOString().slice(0, 10)}"></div>
+        <div class="f"><label class="lbl" for="fzAut">Autore (facoltativo)</label><input class="inp" id="fzAut" maxlength="80"></div></div>
+      <div class="f"><label class="lbl" for="fzTit">Titolo</label><input class="inp" id="fzTit" maxlength="160" placeholder="es. SCIA in sanatoria n. …, APE classe C, rifacimento bagno"></div>
+      <div class="f"><label class="lbl" for="fzTxt">Descrizione</label><textarea class="inp" id="fzTxt" maxlength="4000" rows="3"></textarea></div>
+      <div class="btns"><button class="btn primary" id="fzAdd">Aggiungi al fascicolo</button></div></details>
+    <div class="btns"><button class="btn" id="fzTxtExp"${f.voci.length ? "" : " disabled"}>Scarica il fascicolo (testo)</button><button class="btn" id="fzJson">Passa a un collega (.json)</button><button class="btn" id="fzImp">Importa da un collega</button></div></div>`;
+}
+$("#panel-export").addEventListener("change", e => { const t = e.target;
+  if (t.dataset?.fz){ fasc().immobile[t.dataset.fz] = t.value.trim().slice(0, t.dataset.fz === "indirizzo" || t.dataset.fz === "comune" ? 160 : 20); commit(); } });
+$("#panel-export").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return;
+  if (b.id === "fzAdd"){ const tit = $("#fzTit").value.trim(); if (!tit){ toast("Scrivi un titolo per la voce", true); return; }
+    fascAggiungi(fasc(), {tipo:$("#fzTipo").value, professione:$("#fzProf").value, data:$("#fzData").value, autore:$("#fzAut").value, titolo:tit, testo:$("#fzTxt").value}); FZ.apri = false; commit(); renderExport(); toast("Voce aggiunta al fascicolo"); }
+  if (b.dataset.fzdel){ const f = fasc(); f.voci = f.voci.filter(v => v.id !== b.dataset.fzdel); commit(); renderExport(); }
+  if (b.id === "fzTxtExp") await saveFile(`${slug()}-fascicolo.txt`, new Blob([fascTesto(fasc(), P.name)], {type:"text/plain;charset=utf-8"}));
+  if (b.id === "fzJson") await saveFile(`${slug()}-fascicolo.json`, new Blob([JSON.stringify({tipo:"pianta-libera/fascicolo", ...fasc()}, null, 2)], {type:"application/json"}));
+  if (b.id === "fzImp"){ const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+    inp.onchange = async () => { try { const d = fascPulisci(JSON.parse(await inp.files[0].text())); if (!d) throw new Error("file non valido");
+      const f = fasc(), ids = new Set(f.voci.map(v => v.id)); let n = 0;
+      for (const v of d.voci) if (!ids.has(v.id)){ f.voci.push(v); n++; }
+      for (const [k, v] of Object.entries(d.immobile)) if (v && !f.immobile[k]) f.immobile[k] = v;
+      f.voci.sort((a, b) => a.data.localeCompare(b.data)); commit(); renderExport(); toast(`${n} voc${n === 1 ? "e" : "i"} aggiunt${n === 1 ? "a" : "e"} dal collega`);
+    } catch(err){ toast("Fascicolo: " + (err.message || err), true); } }; inp.click(); }
+});
 
 /* ---- 09-init.js ---- */
 /* ============================================================
@@ -9262,6 +9350,7 @@ function sanitizeProject(p){
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
+  if (p.fascicolo) p.fascicolo = fascPulisci(p.fascicolo) || undefined; if (!p.fascicolo) delete p.fascicolo;
   if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";

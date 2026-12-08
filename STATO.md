@@ -31,3 +31,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 - 2026-12-04 [Claude] Per l'annuncio (GIA-70): spaccato assonometrico PNG trasparente, pianta colorata per tipo di locale (3 versioni), avviso ai clienti nel link condiviso.
 - 2026-12-08 [Claude] Arredo automatico per stile (GIA-70 punto 4): 4 stili sul catalogo esistente, posa con porte, finestre e passaggi liberi.
 - 2026-12-08 [Claude] Spaccato come le planimetrie per agenzie (muri bianchi, sfondo azzurro, ombre morbide), arredi più curati e modelli realistici ottimizzati, pacchetto per l'annuncio in un clic con vista dall'alto per i portali.
+- 2026-12-08 [Claude] Modalità agenzia (scheda catastale → pacchetto in automatico) e Fascicolo dell'immobile v0 (storico per immobile, base dell'ecosistema).
