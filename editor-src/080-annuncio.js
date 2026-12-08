@@ -100,15 +100,15 @@ function spaccatoCanvas(opt = {}){
 /** Luce dello scatto: diffusa e uniforme come nelle planimetrie 3D per le agenzie. Niente chiazze di sole né lampade accese:
     una luce dall'alto, morbida, che lascia solo l'ombra sotto gli arredi, e la luce del cielo. Restituisce la funzione che rimette tutto com'era. */
 function annLuceDiffusa(){
-  const Lc = Object.assign({sole:2.2, cielo:.7, esp:.95, env:0, tm:null, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
-  const prima = {tm:renderer.toneMapping, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
+  const Lc = Object.assign({sole:1.6, cielo:.45, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
+  const prima = {tm:renderer.toneMapping, cs:sun.castShadow, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
   scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && o.visible){ o.visible = false; lampade.push(o); } });
   const c = sun.target.position, r = Math.max(10, archBox().getSize(new THREE.Vector3()).length());
   // luce alta (68°) e di lato rispetto a chi guarda: le pareti girate verso la luce sono chiare, le altre in mezzatinta, le ombre restano corte sotto gli arredi
   const la = THREE.MathUtils.degToRad(Lc.az), le = THREE.MathUtils.degToRad(Lc.el);
-  sun.visible = true; sun.position.set(c.x + Math.sin(la) * Math.cos(le) * r * 2, c.y + Math.sin(le) * r * 2, c.z + Math.cos(la) * Math.cos(le) * r * 2); sun.intensity = Lc.sole; sun.color.set("#fff6ea"); sun.shadow.radius = 6;
+  sun.visible = true; sun.position.set(c.x + Math.sin(la) * Math.cos(le) * r * 2, c.y + Math.sin(le) * r * 2, c.z + Math.cos(la) * Math.cos(le) * r * 2); sun.intensity = Lc.sole; sun.color.set("#fff6ea"); sun.shadow.radius = 6; sun.castShadow = !!Lc.ombre;   // senza ombre: gli ambienti si leggono dal colore e dalle pareti in mezzatinta
   hemi.intensity = Lc.cielo; scene.environment = Lc.env ? roomEnv : null; renderer.toneMappingExposure = Lc.esp; if (Lc.tm != null) renderer.toneMapping = Lc.tm;
-  return () => { for (const o of lampade) o.visible = true; sun.visible = prima.sun; sun.intensity = prima.si; sun.color.copy(prima.sc); sun.position.copy(prima.sp); sun.shadow.radius = prima.sr; hemi.intensity = prima.hi; scene.environment = prima.env; renderer.toneMappingExposure = prima.exp; renderer.toneMapping = prima.tm; };
+  return () => { for (const o of lampade) o.visible = true; sun.visible = prima.sun; sun.intensity = prima.si; sun.color.copy(prima.sc); sun.position.copy(prima.sp); sun.shadow.radius = prima.sr; hemi.intensity = prima.hi; scene.environment = prima.env; renderer.toneMappingExposure = prima.exp; renderer.toneMapping = prima.tm; sun.castShadow = prima.cs; };
 }
 /** Trasparenza per differenza: la stessa scena su nero (A) e su bianco (B). alfa = 1 − (B − A); colore = A / alfa. Ritaglia sul disegno. */
 function annMatte(A, B, alpha){

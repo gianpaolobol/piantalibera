@@ -87,5 +87,5 @@ Su indicazione di Gian, dopo il confronto con i servizi del settore (RoomSketche
 **Rettifica del 2026-12-08, su indicazione di Gian:**
 - taglio predefinito a 1,30 m (1,90 m resta un'opzione);
 - solo prospettiva leggera: la proiezione parallela è tolta dall'interfaccia;
-- luce con contrasto: sole alto a 68°, di lato rispetto a chi guarda, intensità 2,2; luce del cielo 0,7; niente riflessi d'ambiente uniformi; esposizione 0,95. Le pareti girate verso la luce sono chiare, le altre in mezzatinta, le ombre corte sotto gli arredi;
-- inclinazioni a scelta: 40°, 55°, 70°.
+- luce senza ombre e meno luminosa: sole alto a 68° di lato, intensità 1,6, senza ombre; cielo 0,45; niente riflessi d'ambiente uniformi; esposizione 0,75. Gli ambienti si leggono dalle pareti in mezzatinta e dal colore dei pavimenti;
+- inclinazioni a scelta: 40°, 55° (predefinita, scelta da Gian), 70°.
