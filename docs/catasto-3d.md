@@ -33,7 +33,7 @@ Più piani: una pagina del PDF per piano (selettore «Pagina»), o più disegni 
 - Solo muri orizzontali e verticali (dopo il raddrizzamento): i muri obliqui non si leggono ancora.
 - Nelle schede scansionate i nomi dei locali non si leggono (serve OCR; il tipo viene proposto).
 - Nessuna prova su schede vere: serve un banco privato di schede del titolare, fuori dal repository (come `scripts/banco-reale.mjs`).
-- Fatti (GIA-70): spaccato assonometrico, pianta 2D colorata, avviso ai clienti; vedi «Per l'annuncio» qui sotto. Da fare: arredo automatico per stile.
+- Fatti (GIA-70): spaccato assonometrico, pianta 2D colorata, avviso ai clienti; vedi «Per l'annuncio» qui sotto. Fatto anche l'arredo automatico per stile (2026-12-08).
 
 
 ## Per l'annuncio immobiliare [Claude, 2026-12-04]
@@ -54,3 +54,24 @@ Scheda Esporta → «Per l'annuncio immobiliare» (`editor-src/080-annuncio.js`,
   - Viaggia col progetto (`P.avviso`, ripulito in `sanitizeProject`).
   - Il cliente lo vede in cima al pannello, in sola lettura e con modifica, e come etichetta sulla pianta.
 - Prova nel browser: `tests/e2e/catasto.spec.mjs`, dalla scheda sintetica allo spaccato trasparente, alla pianta PNG e all'avviso.
+
+### Arredo automatico per stile [Claude, 2026-12-08]
+
+Scheda Esporta → «Arredo automatico» (`shared/arredo-auto.js`, funzione pura; integrazione in `080-annuncio.js`).
+
+- **Stili**, con il catalogo esistente: contemporaneo, classico, scandinavo, minimal. Ognuno sceglie le varianti (divano, sedie, tavolo, tavolino, tappeto, lampada, pianta) e i pavimenti per zona giorno, notte e bagno. Se i pezzi caricati da file (divano in velluto, sedie capitonné) non arrivano, si usa l'equivalente disegnato.
+- **Regole di posa.** Riferimento del locale sul lato più lungo:
+  - ogni pezzo ha lo schienale contro un muro vero;
+  - niente nel raggio d'apertura delle porte;
+  - i pezzi alti (oltre 1,20 m: armadi, cucina, frigo, TV, librerie) non coprono le finestre;
+  - davanti a ogni pezzo resta lo spazio d'uso.
+- **Per tipo di locale:**
+  - camera da 11 m² e 2,80 m di lato in su: letto matrimoniale, comodini, armadio; sotto quelle misure letto singolo e scrivania;
+  - bagno: vasca o doccia, lavabo, WC, bidet;
+  - soggiorno con cucina: cucina in angolo, zona divano sul lato opposto (TV di fronte, tavolino e tappeto), tavolo con sedie in mezzo;
+  - inoltre pranzo, studio, balcone.
+- Gli arredi posati sono segnati `auto: true`: «Togli l'arredo automatico» li rimuove senza toccare gli altri, e tutto si annulla con ⌘Z / Ctrl+Z. «Solo i locali senza arredi» (attivo per impostazione) salta i locali già arredati a mano.
+- **Prove:**
+  - `tests/arredo-auto.test.mjs`: dentro il locale, porta libera, armadio non davanti alla finestra, 6 sedie col tavolo girato, ripiego degli stili;
+  - e2e in `catasto.spec.mjs`: dalla scheda sintetica all'arredo, alla rimozione, all'annulla;
+  - villetta di prova: 22–25 pezzi nei 4 stili, nessuna nota.

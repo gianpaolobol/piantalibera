@@ -76,3 +76,26 @@ test("dalla scheda all'annuncio: spaccato trasparente, pianta colorata, avviso n
   expect(await page.evaluate(() => avvisoViewerHTML())).toContain("da verificare");
   expect(errors).toEqual([]);
 });
+
+test("dalla scheda all'arredo automatico: pezzi nei locali, annullabile", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await page.click('[data-tab="export"]');
+  await page.selectOption("#arrStile", "scandinavo");
+  await page.locator("#arrVuoti").uncheck();   // il progetto d'esempio ha già degli arredi in questi locali
+  await page.locator("#arrVai").click();
+  await expect(page.locator("#arrBox [role=status]")).toContainText(/\d+ arredi in \d+ locali/);
+  const r = await page.evaluate(() => ({ n:P.objects.filter(o => o.auto).length, fuori:P.objects.filter(o => o.auto && !P.rooms.some(r => inPoly([o.x, o.y], r.pts))).length, letti:P.objects.filter(o => /^letto/.test(o.ref)).length }));
+  expect(r.n).toBeGreaterThan(3); expect(r.fuori).toBe(0); expect(r.letti).toBeGreaterThan(0);
+  await page.locator("#arrTogli").click();
+  expect(await page.evaluate(() => P.objects.filter(o => o.auto).length)).toBe(0);
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
+  expect(await page.evaluate(() => P.objects.filter(o => o.auto).length)).toBe(r.n);
+  expect(errors).toEqual([]);
+});

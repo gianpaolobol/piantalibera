@@ -3,7 +3,7 @@
    Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
    parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
    ============================================================ */
-const ANN = {az:"se", el:30, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, az:"se", el:30, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
 const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
 const ANN_CUT = 1.2;
 const AVVISO_DEF = "Ricostruzione illustrativa dalla planimetria catastale: misure, arredi e finiture sono da verificare.";
@@ -107,10 +107,52 @@ async function svgToPng(svg, w, h, k = 2){
   finally { URL.revokeObjectURL(url); }
 }
 
+/* ---------- arredo automatico per stile (shared/arredo-auto.js) ---------- */
+const ARR_REFS = ["divano3", "divano_ang", "velluto", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
+/** Ingombri del catalogo; i pezzi da file si caricano prima (se non arrivano, l'arredo usa l'equivalente disegnato). */
+async function arrDims(stile){
+  const ST = STILI_ARREDO[stile], dalFile = ARR_REFS.filter(r => LIBMAP[r]?.load && Object.values(ST).flat().includes(r));
+  for (const r of dalFile) if (!TPL[r] || TPL[r].status !== "ok"){ try { await loadTpl(r, true); } catch(_){} }
+  const D = {}; for (const r of ARR_REFS){ if (!LIBMAP[r] || (LIBMAP[r].load && TPL[r]?.status !== "ok")) continue; const f = objFootprint({kind:"lib", ref:r, scale:1}); D[r] = {w:f.w, d:f.d, h:f.h, cx:f.cx, cz:f.cz}; }
+  return D;
+}
+/** Porte e finestre sul bordo di un locale: segmenti sull'asse del muro. */
+function arrAperture(r){
+  const out = [];
+  for (const o of P.openings){ const w = wallById(o.wall); if (!w || w.level !== r.level) continue;
+    const f = wallFrame(w), a = ptOnWall(w, o.t - o.w / 2, 0), b = ptOnWall(w, o.t + o.w / 2, 0), m = ptOnWall(w, o.t, 0), off = w.thick / 2 + .15;
+    if ([1, -1].some(sg => inPoly([m[0] + f.nx * sg * off, m[1] + f.ny * sg * off], r.pts))) out.push({a, b, kind:o.type === "door" ? "door" : "window"}); }
+  return out;
+}
+async function arredaPiano(){
+  const L = level(), stile = ANN.stileArredo, D = await arrDims(stile), rooms = P.rooms.filter(r => r.level === L.id && r.pts.length > 2);
+  const dentro = (o, r) => o.level === r.level && inPoly([o.x, o.y], r.pts);
+  let n = 0, k = 0; const salt = [];
+  for (const r of rooms){
+    const pieni = P.objects.some(o => dentro(o, r) && !o.auto);
+    if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
+    P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
+    const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true});
+    if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
+    if (res.pezzi.length){ n += res.pezzi.length; k++; }
+    for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);
+  }
+  commit(); rebuild3D();
+  ANN.arrRep = `${n} arredi in ${k} locali, stile ${STILI_ARREDO[stile].nome.toLowerCase()}.${salt.length ? " Da vedere: " + salt.join("; ") + "." : ""}`;
+  renderExport(); toast(`Arredati ${k} locali`);
+}
+
 function annuncioHTML(){
   const L = level(), nr = P.rooms.filter(r => r.level === L?.id && r.pts.length > 2).length, nw = L ? wallsOf(L.id).length : 0;
   const opt = (v, cur, t) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${t}</option>`;
   return `<h5 class="exp-sec">Per l'annuncio immobiliare</h5>
+  <div class="exp" id="arrBox"><header><h4>Arredo automatico</h4><span class="tag">${Object.keys(STILI_ARREDO).length} stili</span></header>
+    <p class="note">Arreda i locali del piano «${esc(L?.name || "")}» dal loro nome (camere, bagni, soggiorno, cucina…). Ogni pezzo va contro un muro, lascia libere porte e passaggi; i pezzi alti non coprono le finestre. Tutto resta modificabile e si annulla con ⌘Z / Ctrl+Z.</p>
+    <div class="row"><div class="f"><label class="lbl" for="arrStile">Stile</label><select id="arrStile" class="inp">${Object.entries(STILI_ARREDO).map(([k, s]) => opt(k, ANN.stileArredo, s.nome)).join("")}</select></div>
+      <div class="f"><label class="chk"><input type="checkbox" id="arrVuoti"${ANN.soloVuoti ? " checked" : ""}> Solo i locali senza arredi</label><label class="chk"><input type="checkbox" id="arrPav"${ANN.pavimenti ? " checked" : ""}> Pavimenti dello stile</label></div></div>
+    <div class="btns"><button class="btn primary" id="arrVai"${nr ? "" : " disabled"}>Arreda i locali</button><button class="btn" id="arrTogli"${P.objects.some(o => o.auto && o.level === L?.id) ? "" : " disabled"}>Togli l'arredo automatico</button></div>
+    ${ANN.arrRep ? `<p class="note" role="status">${esc(ANN.arrRep)}</p>` : ""}</div>
   <div class="exp" id="annBox"><header><h4>Spaccato assonometrico</h4><span class="tag">PNG · sfondo trasparente</span></header>
     <p class="note">Il piano «${esc(L?.name || "")}» tagliato a 1,20 m dal pavimento e visto dall'alto in assonometria: i muri tagliati sono campiti in scuro, solai e copertura non compaiono. Pronto da mettere nell'annuncio.</p>
     <div class="row"><div class="f"><label class="lbl" for="annAz">Visto da</label><select id="annAz" class="inp">${Object.keys(ANN_AZ).map(k => opt(k, ANN.az, annLato(ANN_AZ[k]))).join("")}</select></div>
@@ -130,6 +172,8 @@ async function annuncioClick(b){
   if (ANN.busy) return; const base = slug() + (P.levels.length > 1 ? "-" + slugify(level().name) : "");
   try {
     ANN.busy = true;
+    if (b.id === "arrVai"){ busy("Arredo i locali…"); await sleep(20); await arredaPiano(); }
+    if (b.id === "arrTogli"){ const L = level(); P.objects = P.objects.filter(o => !(o.auto && o.level === L.id)); ANN.arrRep = "Arredo automatico tolto."; commit(); rebuild3D(); renderExport(); }
     if (b.id === "annSpac" || b.id === "annSpacTutti"){
       busy("Preparo lo spaccato…"); await sleep(30);
       if (b.id === "annSpac"){ const c = spaccatoCanvas(); ANN.preview = annThumb(c); await saveFile(`${base}-spaccato-${ANN.az}.png`, new Blob([await canvasBytes(c)], {type:"image/png"})); }
@@ -147,9 +191,10 @@ async function annuncioClick(b){
 }
 function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }
 
-$("#panel-export").addEventListener("click", e => { const b = e.target.closest("button"); if (b && /^ann/.test(b.id)) annuncioClick(b); });
+$("#panel-export").addEventListener("click", e => { const b = e.target.closest("button"); if (b && /^(ann|arr)/.test(b.id)) annuncioClick(b); });
 $("#panel-export").addEventListener("change", e => { const t = e.target;
   if (t.id === "annAz") ANN.az = t.value; if (t.id === "annEl") ANN.el = +t.value; if (t.id === "annRes") ANN.res = +t.value; if (t.id === "annAlpha") ANN.alpha = t.checked;
+  if (t.id === "arrStile") ANN.stileArredo = t.value; if (t.id === "arrVuoti") ANN.soloVuoti = t.checked; if (t.id === "arrPav") ANN.pavimenti = t.checked;
   if (t.id === "annStile") ANN.stile = t.value; if (t.id === "annLeg") ANN.legenda = t.checked;
   if (t.id === "annAz" || t.id === "annEl") ANN.preview = null;
   if (t.id === "shAvviso"){ P.avviso = {on:t.checked, testo:P.avviso?.testo || AVVISO_DEF}; commit(); renderExport(); }
