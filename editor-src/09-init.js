@@ -84,6 +84,7 @@ function sanitizeProject(p){
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
+  if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
   return p;
@@ -100,7 +101,8 @@ function migrate(p){
   sanitizeProject(p);
   p.materials = p.materials || {}; p.dims = p.dims || []; p.cameras = p.cameras || []; p.sky = p.sky || {kind:"asset", id:"giorno"}; p.sun = p.sun || {az:245, el:36};
   for (const L of p.levels){ L.roof = L.roof || {type:"none", pitch:30, overhang:.5, mat:"tegole"}; L.slab = L.slab ?? .25; }
-  for (const o of p.objects || []) if (o.kind === "lib") o.ref = libRef(o.ref);
+  for (const o of p.objects || []){ if (o.kind === "lib") o.ref = libRef(o.ref);
+    if (o.mats && typeof o.mats === "object"){ const m = {}; for (const [k, v] of Object.entries(o.mats)) if (MATS[k] && MATS[v]) m[k] = v; if (Object.keys(m).length) o.mats = m; else delete o.mats; } else delete o.mats; }
   if (!p.pid) p.pid = uid();
   p.version = SCHEMA_VERSION; return p;
 }
@@ -141,7 +143,7 @@ function init(){
   new MutationObserver(() => { readCanvasColors(); applySky(); }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
   if (document.fonts?.ready) document.fonts.ready.then(draw2D);
   capReady.then(() => { if (S.tab === "export") renderExport(); });
-  loadPersonalIndex();
+  loadPersonalIndex(); loadPhIndex();
   const shareId = new URLSearchParams(location.search).get("condividi");
   const editKey = (location.hash.match(/(?:^#|&)modifica=([a-f0-9]{48})/) || [])[1];
   if (shareId && editKey) enterGuest(shareId, editKey); else if (shareId) enterViewer(shareId);

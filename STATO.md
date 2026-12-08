@@ -28,3 +28,6 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
 - 2026-12-03 [Claude] Planimetria catastale (PDF/immagine) → 3D: scala letta dalla scheda, dati personali coperti nel dispositivo, scansione raddrizzata, riconoscimento e revisione del motore CAD → BIM; 11 prove unitarie e 1 nel browser, suite e2e 63/63 in locale (GIA-69).
+- 2026-12-04 [Claude] Per l'annuncio (GIA-70): spaccato assonometrico PNG trasparente, pianta colorata per tipo di locale (3 versioni), avviso ai clienti nel link condiviso.
+- 2026-12-08 [Claude] Arredo automatico per stile (GIA-70 punto 4): 4 stili sul catalogo esistente, posa con porte, finestre e passaggi liberi.
+- 2026-12-08 [Claude] Spaccato come le planimetrie per agenzie (muri bianchi, sfondo azzurro, ombre morbide), arredi più curati e modelli realistici ottimizzati, pacchetto per l'annuncio in un clic con vista dall'alto per i portali.

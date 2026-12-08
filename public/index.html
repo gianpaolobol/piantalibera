@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fUWaWRr9mVbXY5KTsIgslxAPD8YO4VSutqWV7ivw3SQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Yg2ehDJ3d9utpJBBz8aCysiySCk6S/q45RYuUEmZD1k=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -153,6 +153,31 @@ body.side-hidden .main{grid-template-columns:auto 1fr}body.side-hidden .side{dis
 body.viewer #tools,body.viewer #addLevel,body.viewer #projBtn,body.viewer #undoBtn,body.viewer #redoBtn,body.viewer [data-tab="import"],body.viewer [data-tab="export"],body.viewer [data-tab="ai"],body.viewer #m3Btn+select option[value="__save"]{display:none}
 body.viewer .main{grid-template-columns:1fr var(--side-w,320px)}
 .viewtag{margin-left:8px;padding:1px 6px;border-radius:3px;background:#d0462c;color:#fff;font-size:10.5px}
+.viewtag.avv{background:#b07a12}
+.sec.avviso{border-left:3px solid #b07a12;background:rgba(176,122,18,.09);padding:8px 10px;font-size:12.5px;line-height:1.45}
+#agenzia{position:fixed;inset:0;z-index:60;background:rgba(236,241,245,.97);overflow:auto;padding:24px 16px}
+#agenzia[hidden]{display:none}
+.agCard{max-width:980px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(20,30,50,.12);padding:22px 24px;color:#1d2330;font-size:14px}
+.agCard header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.agCard h2{font-size:21px;margin:0}
+.agCard h3{font-size:15px;margin:0 0 4px}
+.agCard .btn.big{font-size:15px;padding:10px 18px}
+.agStili{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agStile{border:1px solid #cfd6de;border-radius:20px;padding:6px 14px;cursor:pointer;font-weight:500}
+.agStile.on{border-color:#1f5f4f;background:#e7f0ed;color:#1f5f4f}
+.agStile input{position:absolute;opacity:0;pointer-events:none}
+.agFasi{margin:14px 0;padding-left:20px;line-height:1.9;color:#7a818c}
+.agFasi .ok{color:#1f5f4f}.agFasi .ok::marker{content:"✓  "}
+.agFasi .now{color:#1d2330;font-weight:600}
+.agErr{color:#a3301b;background:#fbece8;border-radius:6px;padding:10px 12px}
+.agOk{background:#e7f0ed;border-radius:6px;padding:10px 12px;color:#1f5f4f}
+.agImg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:14px 0}
+.agImg figure{margin:0}.agImg img{width:100%;border-radius:8px;border:1px solid #e3e7ec;display:block}
+.agImg figcaption{font-size:12px;color:#646b77;margin-top:4px}
+.agDubbi{border-left:3px solid #b07a12;background:rgba(176,122,18,.07);padding:10px 12px;border-radius:0 6px 6px 0;margin:12px 0}
+.agDubbio{display:flex;align-items:center;gap:10px;margin:6px 0}.agDubbio span{min-width:170px}
+body.agOn{overflow:hidden}
+.annPrev{display:block;max-width:100%;margin-top:8px;border:1px solid var(--line,#ddd);border-radius:4px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/16px 16px}
 .cmts{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px;font-size:12.5px}.cmts li{border:1px solid var(--line);border-radius:5px;padding:6px 8px}.cmts li.done{opacity:.6}.cmts p{margin:4px 0;white-space:pre-wrap}.cmts small{color:var(--muted)}.cmts .btns .btn{padding:2px 8px;font-size:12px}
 .comp tr.cat td{font-weight:600;background:var(--bg);font-size:11.5px}.comp .price{width:72px;padding:2px 4px;font-size:12px;text-align:right}
 .walkpad{display:none;position:absolute;right:10px;bottom:44px;z-index:4;grid-template-columns:repeat(3,48px);gap:6px}
@@ -503,6 +528,14 @@ const MATS = {
   tessuto:       {nome:"Tessuto grigio",        color:"#8b8882", rough:1,   tex:"fabric",   size:.5},
   tessuto_beige: {nome:"Tessuto beige",         color:"#c9b79c", rough:1,   tex:"fabric",   size:.5},
   tessuto_blu:   {nome:"Tessuto blu",           color:"#3f5a78", rough:1,   tex:"fabric",   size:.5},
+  tessuto_salvia:{nome:"Tessuto salvia",        color:"#8a9a7b", rough:1,   tex:"fabric",   size:.5},
+  tessuto_terracotta:{nome:"Tessuto terracotta", color:"#b5694a", rough:1,  tex:"fabric",   size:.5},
+  tessuto_antracite:{nome:"Tessuto antracite",  color:"#4b4e54", rough:1,   tex:"fabric",   size:.5},
+  foglie:        {nome:"Foglie",                color:"#55803f", rough:.85},
+  cuscino:       {nome:"Tessuto senape",        color:"#c79b45", rough:1,   tex:"fabric",   size:.4},
+  plaid:         {nome:"Plaid avorio",          color:"#ddd3c2", rough:1,   tex:"fabric",   size:.3},
+  tappeto_bordo: {nome:"Tappeto (bordo)",       color:"#6f665a", rough:1,   tex:"fabric",   size:.6},
+  tappeto_grigio:{nome:"Tappeto grigio",        color:"#8e8a84", rough:1,   tex:"rug",      size:2.4},
   lenzuola:      {nome:"Lino bianco",           color:"#eeece6", rough:1,   tex:"fabric",   size:.5},
   pelle:         {nome:"Pelle cognac",          color:"#8a5232", rough:.55, tex:"leather",  size:.5},
   tappeto:       {nome:"Tappeto",               color:"#b4a58e", rough:1,   tex:"rug",      size:2.4},
@@ -1016,33 +1049,40 @@ function furn(ref){
   const B = (x,y,z,lx,ly,lz,mat,r=0) => { const g = r > 0 ? new THREE.RoundedBoxGeometry(lx,ly,lz,3,Math.min(r,lx/2-.001,ly/2-.001,lz/2-.001)) : new THREE.BoxGeometry(lx,ly,lz); const me = new THREE.Mesh(g, M(mat)); me.position.set(x,y,z); me.userData.wuv = true; G.add(me); return me; };
   const C = (x,y,z,rt,rb,h,mat,seg=24) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg), M(mat)); me.position.set(x,y,z); me.userData.wuv = true; G.add(me); return me; };
   const legs = (w,d,h,t,mat,ins=.04,round=false) => { for (const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){ const x = sx*(w/2-ins-t/2), z = sz*(d/2-ins-t/2); round ? C(x,h/2,z,t/2,t/2,h,mat,12) : B(x,h/2,z,t,h,t,mat); } };
+  const cus = (x,y,z,w,h,ry=0,rx=-.35,mat="cuscino") => { const m = B(x,y,z,w,h,.13,mat,.05); m.rotation.set(rx,ry,0); return m; };   // cuscino d'arredo, appoggiato allo schienale
+  const vasetto = (x,y,z,r=.07) => { C(x,y+r*.9,z,r*.85,r*.65,r*1.8,"ceramica",18); const v = new THREE.Mesh(new THREE.IcosahedronGeometry(r*1.6,1), M("foglie")); v.position.set(x,y+r*2.6,z); v.scale.set(1,.8,1); G.add(v); };
+  const libri = (x,y,z,ry=0) => { const cols = ["tessuto_blu","lenzuola","tessuto_terracotta"]; cols.forEach((c,i) => { const m = B(x,y+.015+i*.03,z,.24-i*.02,.028,.17-i*.01,c,.004); m.rotation.y = ry + i*.12; }); };
   switch (ref){
     /* soggiorno */
-    case "divano3": { const f="tessuto"; B(0,.24,0,2.2,.26,.92,f,.05); for (const x of [-.71,0,.71]){ B(x,.44,.07,.7,.15,.72,f,.06); B(x,.66,-.33,.7,.42,.2,f,.08); } for (const s of [-1,1]) B(s*1.02,.43,0,.16,.38,.92,f,.06); for (const [x,z] of [[-1,-.4],[1,-.4],[-1,.4],[1,.4]]) C(x,.05,z,.02,.015,.1,"metallo_nero",10); break; }
-    case "divano_ang": { const f="tessuto_beige"; B(0,.22,0,2.8,.24,.95,f,.05); B(1.0,.22,.85,.9,.24,1.0,f,.05); for (const x of [-1.05,-.35,.35]) { B(x,.42,.07,.68,.15,.75,f,.06); B(x,.64,-.33,.68,.4,.2,f,.08); } B(1.0,.42,.55,.85,.15,1.5,f,.06); B(1.0,.64,-.33,.85,.4,.2,f,.08); B(-1.48,.41,0,.16,.36,.95,f,.06); break; }
+    case "divano3": { const f="tessuto"; B(0,.24,0,2.2,.26,.92,f,.05); for (const x of [-.71,0,.71]){ B(x,.44,.07,.7,.15,.72,f,.06); B(x,.66,-.33,.7,.42,.2,f,.08); } for (const s of [-1,1]) B(s*1.02,.43,0,.16,.38,.92,f,.06); for (const [x,z] of [[-1,-.4],[1,-.4],[-1,.4],[1,.4]]) C(x,.05,z,.02,.015,.1,"metallo_nero",10); cus(-.78,.66,-.17,.42,.4,.25); cus(.78,.66,-.17,.42,.4,-.25); cus(-.4,.62,-.12,.36,.34,.1,-.3,"plaid"); break; }
+    case "divano_ang": { const f="tessuto_beige"; B(0,.22,0,2.8,.24,.95,f,.05); B(1.0,.22,.85,.9,.24,1.0,f,.05); for (const x of [-1.05,-.35,.35]) { B(x,.42,.07,.68,.15,.75,f,.06); B(x,.64,-.33,.68,.4,.2,f,.08); } B(1.0,.42,.55,.85,.15,1.5,f,.06); B(1.0,.64,-.33,.85,.4,.2,f,.08); B(-1.48,.41,0,.16,.36,.95,f,.06); cus(-1.12,.64,-.17,.42,.4,.25); cus(-.45,.62,-.12,.38,.36,0,-.3,"plaid"); cus(1.18,.64,-.17,.42,.4,-.25); B(1.0,.502,.95,.8,.012,.6,"plaid",.01); break; }
     case "poltrona": { const f="tessuto_blu"; B(0,.24,0,.86,.26,.84,f,.05); B(0,.44,.06,.58,.14,.66,f,.06); B(0,.66,-.32,.66,.46,.18,f,.08); for (const s of [-1,1]) B(s*.36,.46,0,.14,.32,.84,f,.05); for (const [x,z] of [[-.36,-.34],[.36,-.34],[-.36,.34],[.36,.34]]) C(x,.05,z,.02,.015,.1,"legno_scuro",10); break; }
     case "pouf": C(0,.21,0,.27,.27,.42,"pelle",32); break;
-    case "tavolino": B(0,.38,0,1.1,.03,.6,"marmo",.01); legs(1.1,.6,.37,.025,"metallo_nero",.05,true); break;
-    case "tavolino_t": C(0,.42,0,.4,.4,.03,"legno_chiaro",40); C(0,.21,0,.035,.035,.4,"metallo_nero",12); C(0,.01,0,.2,.22,.02,"metallo_nero",30); break;
+    case "tavolino": B(0,.38,0,1.1,.03,.6,"marmo",.01); legs(1.1,.6,.37,.025,"metallo_nero",.05,true); libri(-.25,.395,.05,.2); vasetto(.28,.395,-.05,.06); break;
+    case "tavolino_t": C(0,.42,0,.4,.4,.03,"legno_chiaro",40); C(0,.21,0,.035,.035,.4,"metallo_nero",12); C(0,.01,0,.2,.22,.02,"metallo_nero",30); libri(-.08,.435,.06,.5); vasetto(.12,.435,-.1,.05); break;
     case "mobile_tv": B(0,.27,0,1.9,.42,.42,"legno_chiaro",.01); B(0,.06,0,1.84,.06,.36,"metallo_nero"); B(0,1.02,-.12,1.45,.84,.035,"schermo",.008); B(0,.53,-.12,.3,.05,.2,"metallo_nero"); C(0,.6,-.12,.02,.02,.12,"metallo_nero",8); break;
     case "libreria": { B(-.59,1,0,.03,2,.35,"bianco"); B(.59,1,0,.03,2,.35,"bianco"); B(0,1,-.16,1.2,2,.02,"bianco"); for (let i=0;i<=5;i++) B(0,.02+i*.39,0,1.18,.03,.35,"bianco"); for (let i=0;i<5;i++) B(-.05+((i%2)*.1),.18+i*.39,.02,.95-((i%3)*.15),.28,.24,"libri"); break; }
-    case "tappeto": B(0,.006,0,2.4,.012,1.7,"tappeto"); break;
+    case "tappeto": B(0,.006,0,2.4,.012,1.7,"tappeto"); for (const [w,d] of [[2.26,.05],[2.26,.05]]) void w; B(0,.0125,-.78,2.26,.002,.05,"tappeto_bordo"); B(0,.0125,.78,2.26,.002,.05,"tappeto_bordo"); B(-1.13,.0125,0,.05,.002,1.6,"tappeto_bordo"); B(1.13,.0125,0,.05,.002,1.6,"tappeto_bordo"); break;
     case "lampada": C(0,.015,0,.16,.17,.03,"metallo_nero",24); C(0,.8,0,.012,.012,1.55,"metallo_nero",8); C(0,1.6,0,.18,.24,.3,"paralume",32); break;
     case "pianta_vaso": return null; // gestita come verde
     /* pranzo */
-    case "tavolo6": B(0,.74,0,2.0,.04,.95,"legno_chiaro",.008); legs(2.0,.95,.72,.07,"legno_chiaro",.06); break;
+    case "tavolo6": B(0,.74,0,2.0,.04,.95,"legno_chiaro",.008); legs(2.0,.95,.72,.07,"legno_chiaro",.06); B(0,.762,0,1.1,.004,.3,"plaid",.002); vasetto(0,.762,0,.07); break;
     case "tavolo_tondo": C(0,.74,0,.6,.6,.035,"legno_chiaro",48); C(0,.37,0,.05,.06,.72,"metallo_nero",16); C(0,.02,0,.32,.34,.03,"metallo_nero",36); break;
     case "sedia": B(0,.46,0,.45,.04,.45,"legno_chiaro",.01); B(0,.5,.02,.42,.04,.4,"tessuto_beige",.015); B(0,.72,-.21,.43,.34,.03,"legno_chiaro",.01); legs(.45,.45,.45,.035,"legno_chiaro",.01); for (const s of [-1,1]) B(s*.2,.62,-.21,.035,.3,.035,"legno_chiaro"); break;
     case "sedia_design": { const sh = new THREE.Mesh(new THREE.SphereGeometry(.3,32,16,0,Math.PI*2,Math.PI*.52,Math.PI*.42), M("plastica")); sh.scale.set(1,.9,1); sh.rotation.x = Math.PI; sh.position.set(0,.74,0); sh.material = M("plastica"); G.add(sh); B(0,.46,.02,.42,.02,.4,"plastica",.01); for (const [x,z] of [[-.18,-.18],[.18,-.18],[-.18,.18],[.18,.18]]){ const l = C(x*1.15,.22,z*1.15,.012,.012,.47,"legno_chiaro",8); l.rotation.z = -x*.25; l.rotation.x = z*.25; } break; }
     case "madia": B(0,.47,0,1.8,.66,.45,"legno_scuro",.01); for (const x of [-.6,0,.6]) B(x,.47,.226,.58,.62,.005,"legno_scuro"); legs(1.8,.45,.14,.03,"metallo_nero",.08,true); break;
     /* cucina */
-    case "cucina": { B(0,.05,0,3,.1,.58,"metallo_nero"); B(0,.47,0,3,.74,.6,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,.47,.302,.59,.72,.004,"bianco"); B(0,.88,.01,3.02,.04,.64,"marmo"); B(-.7,.905,0,.6,.01,.5,"schermo"); B(.55,.89,.02,.7,.02,.42,"metallo"); C(.55,1.02,-.22,.015,.015,.25,"metallo",8); B(0,1.85,-.12,3,.72,.36,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,1.85,.062,.59,.7,.004,"bianco"); B(-.7,1.38,-.05,.7,.12,.5,"metallo"); break; }
+    case "cucina": { B(0,.05,0,3,.1,.58,"metallo_nero"); B(0,.47,0,3,.74,.6,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,.47,.302,.59,.72,.004,"bianco"); B(0,.88,.01,3.02,.04,.64,"marmo"); B(-.7,.905,0,.6,.01,.5,"schermo"); B(.55,.89,.02,.7,.02,.42,"metallo"); C(.55,1.02,-.22,.015,.015,.25,"metallo",8); B(0,1.85,-.12,3,.72,.36,"bianco"); for (let i=0;i<5;i++) B(-1.2+i*.6,1.85,.062,.59,.7,.004,"bianco"); B(-.7,1.38,-.05,.7,.12,.5,"metallo"); for (let i=0;i<5;i++) B(-1.2+i*.6,.8,.31,.36,.015,.015,"metallo");   // maniglie
+      for (const [dx,dz,r] of [[-.86,-.12,.09],[-.54,-.12,.07],[-.86,.12,.07],[-.54,.12,.09]]){ C(dx,.913,dz,r,r,.004,"metallo_nero",24); C(dx,.916,dz,r*.55,r*.55,.004,"metallo",20); }   // fuochi sul piano cottura
+      B(.55,.893,.02,.62,.012,.36,"metallo_nero",.02); B(1.1,.92,-.05,.22,.04,.16,"legno_chiaro",.01); vasetto(1.3,.9,-.18,.05); break; }
     case "isola": B(0,.46,0,2.0,.82,.9,"legno_scuro",.01); B(0,.89,0,2.1,.04,1.0,"marmo",.01); for (const x of [-.6,0,.6]){ C(x,.65,.75,.18,.18,.04,"pelle",24); C(x,.33,.75,.015,.015,.62,"metallo_nero",8); C(x,.01,.75,.16,.16,.02,"metallo_nero",24); } break;
     case "frigo": B(0,.95,0,.7,1.9,.68,"metallo",.02); B(0,.6,.345,.68,1.18,.01,"metallo"); B(.3,1.0,.36,.02,.5,.03,"metallo_nero"); break;
     case "sgabello": C(0,.75,0,.19,.19,.05,"legno_chiaro",28); for (const a of [0,2.094,4.188]){ const l = C(Math.cos(a)*.12,.37,Math.sin(a)*.12,.014,.014,.75,"metallo_nero",8); l.rotation.set(Math.sin(a)*.12,0,-Math.cos(a)*.12); } break;
     /* camera */
-    case "letto2": B(0,.17,0,1.74,.3,2.12,"tessuto",.04); B(0,.42,.04,1.6,.22,2.0,"lenzuola",.06); B(0,.56,.3,1.62,.08,1.42,"tessuto_beige",.04); B(0,.62,-1.03,1.8,1.0,.1,"tessuto",.05); for (const x of [-.4,.4]) B(x,.6,-.78,.62,.14,.36,"lenzuola",.06); break;
-    case "letto1": B(0,.17,0,.98,.3,2.08,"legno_chiaro",.02); B(0,.42,.03,.9,.2,2.0,"lenzuola",.05); B(0,.55,.35,.92,.07,1.3,"tessuto_blu",.03); B(0,.45,-1.02,.98,.6,.05,"legno_chiaro",.01); B(0,.6,-.78,.62,.13,.34,"lenzuola",.05); break;
+    case "letto2": B(0,.17,0,1.74,.3,2.12,"tessuto",.04); B(0,.42,.04,1.6,.22,2.0,"lenzuola",.06); B(0,.56,.3,1.62,.08,1.42,"tessuto_beige",.04); B(0,.585,-.36,1.64,.05,.22,"lenzuola",.03);   // piumone con il risvolto del lenzuolo
+      B(0,.62,-1.03,1.8,1.0,.1,"tessuto",.05); for (const x of [-.6,-.3,0,.3,.6]) B(x,.82,-.975,.012,.72,.012,"tessuto");   // testiera imbottita a doghe
+      for (const x of [-.4,.4]) B(x,.6,-.78,.62,.14,.36,"lenzuola",.06); cus(-.3,.66,-.6,.42,.34,.12,-.5); cus(.3,.66,-.6,.42,.34,-.12,-.5); B(0,.615,.78,1.66,.03,.42,"plaid",.012); break;
+    case "letto1": B(0,.17,0,.98,.3,2.08,"legno_chiaro",.02); B(0,.42,.03,.9,.2,2.0,"lenzuola",.05); B(0,.55,.35,.92,.07,1.3,"tessuto_blu",.03); B(0,.45,-1.02,.98,.6,.05,"legno_chiaro",.01); B(0,.6,-.78,.62,.13,.34,"lenzuola",.05); cus(0,.64,-.58,.4,.32,0,-.5); B(0,.6,.75,.94,.03,.4,"plaid",.01); break;
     case "comodino": B(0,.28,0,.5,.42,.4,"legno_scuro",.01); B(0,.33,.202,.46,.16,.005,"legno_scuro"); legs(.5,.4,.08,.03,"metallo_nero",.03,true); C(0,.64,0,.08,.09,.02,"metallo_nero",16); C(0,.76,0,.01,.01,.22,"metallo_nero",8); C(0,.9,0,.1,.13,.16,"paralume",24); break;
     case "armadio2": B(0,1.2,0,1.2,2.4,.62,"bianco",.005); B(0,1.2,.312,.004,2.36,.004,"laccato_gr"); for (const s of [-1,1]) B(s*.06,1.1,.33,.015,.4,.02,"metallo"); break;
     case "armadio4": B(0,1.2,0,2.4,2.4,.62,"bianco",.005); for (const x of [-.6,0,.6]) B(x,1.2,.312,.004,2.36,.004,"laccato_gr"); for (const x of [-.66,-.54,.54,.66]) B(x,1.1,.33,.015,.4,.02,"metallo"); break;
@@ -1071,6 +1111,7 @@ const LIB = [
   {cat:"Soggiorno", ref:"divano3", nome:"Divano 3 posti", dim:"220×92", build:()=>furn("divano3")},
   {cat:"Soggiorno", ref:"divano_ang", nome:"Divano angolare", dim:"280×190", build:()=>furn("divano_ang")},
   {cat:"Soggiorno", ref:"velluto", nome:"Divano in velluto", dim:"218×100", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("GlamVelvetSofa.glb")},
+  {cat:"Soggiorno", ref:"divano_pelle", nome:"Divano in pelle e legno", dim:"273×92", real:true, credit:"Darmstadt Graphics Group · CC-BY 4.0", load:()=>loadKhronos("SheenWoodLeatherSofa.glb")},
   {cat:"Soggiorno", ref:"poltrona", nome:"Poltrona", dim:"86×84", build:()=>furn("poltrona")},
   {cat:"Soggiorno", ref:"poltroncina", nome:"Poltroncina imbottita", dim:"82×57", real:true, credit:"Wayfair · CC0", load:()=>loadKhronos("SheenChair.glb")},
   {cat:"Soggiorno", ref:"pouf", nome:"Pouf in pelle", dim:"Ø 54", build:()=>furn("pouf")},
@@ -1085,6 +1126,7 @@ const LIB = [
   {cat:"Pranzo", ref:"sedia", nome:"Sedia in legno", dim:"45×45", build:()=>furn("sedia")},
   {cat:"Pranzo", ref:"sedia_design", nome:"Sedia a scocca", dim:"47×52", build:()=>furn("sedia_design")},
   {cat:"Pranzo", ref:"sedia_capitonne", nome:"Sedia capitonné", dim:"68×52", real:true, credit:"Wayfair · CC-BY 4.0", load:()=>loadKhronos("ChairDamaskPurplegold.glb")},
+  {cat:"Pranzo", ref:"vaso_fiori", nome:"Vaso di vetro con fiori", dim:"Ø 20", real:true, credit:"Khronos (E. Chadwick, R. Cilliers) · CC0", load:()=>loadKhronos("GlassVaseFlowers.glb")},
   {cat:"Pranzo", ref:"madia", nome:"Madia", dim:"180×45", build:()=>furn("madia")},
   {cat:"Cucina", ref:"cucina", nome:"Cucina lineare 3 m", dim:"300×60", build:()=>furn("cucina")},
   {cat:"Cucina", ref:"isola", nome:"Isola con 3 sgabelli", dim:"210×100", build:()=>furn("isola")},
@@ -1188,6 +1230,16 @@ function objFootprint(o){
 }
 
 /* Libreria personale: assets/personale/indice.json entra nel catalogo interno */
+/* Arredi realistici Poly Haven (CC0), se presenti: assets/arredi/ph/indice.json, prodotto da scripts/arredi-polyhaven.mjs */
+async function loadPhIndex(){
+  let idx; try { idx = await fetchJSON(ASSET + "arredi/ph/indice.json", 6000); } catch(e){ return; }
+  if (!Array.isArray(idx)) return;
+  for (const it of idx){ if (!it.file) continue; const ref = "ph_" + slugify(it.file.replace(/^ph\//, "").replace(/\.glb$/, "")); if (LIBMAP[ref]) continue;
+    const entry = {cat:it.categoria || "Soggiorno", ref, nome:it.nome || ref, dim:"", real:true, credit:it.crediti || "Poly Haven · CC0", plan:it.categoria === "Verde" ? "tree" : undefined, load:() => loadKhronos(it.file)};
+    LIB.push(entry); LIBMAP[ref] = entry; }
+  LIB_CATS = [...new Set(LIB.map(x => x.cat))];
+  if (S.tool === "furn") renderInspector();
+}
 async function loadPersonalIndex(){
   let idx; try { idx = await fetchJSON(ASSET + "personale/indice.json", 6000); } catch(e){ return; }
   if (!Array.isArray(idx) || !idx.length) return;
@@ -1345,7 +1397,9 @@ function ensureComposer(){
   composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
   return composer;
 }
+let viewCamOverride = null;   // camera temporanea (es. assonometria a proiezione parallela dello spaccato)
 function drawFrame(useHQ = S.hq){
+  if (viewCamOverride){ renderer.render(scene, viewCamOverride); return; }
   if (useHQ){ ensureComposer(); const s = renderer.getSize(new THREE.Vector2()); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y); composer.render(); }
   else renderer.render(scene, camera);
 }
@@ -1545,7 +1599,7 @@ function applyVisibility(){
     if (o.userData.cat === "ceiling") o.visible = S.show3d !== "section" && S.ceilings !== false;
     if (o.userData.cat === "roof" || o.userData.cat === "gable") o.visible = S.show3d === "all" || (lv && cur && lv.elev < cur.elev);
   });
-  const planes = cut && cur ? [new THREE.Plane(new THREE.Vector3(0,-1,0), cur.elev + 1.2)] : [];
+  const planes = cut && cur ? [new THREE.Plane(new THREE.Vector3(0,-1,0), cur.elev + (S.cutH || 1.2))] : [];   // S.cutH: altezza del taglio (lo spaccato la cambia per lo scatto)
   if (S.vcut?.axis){ const b = archBox(), x = S.vcut.axis === "x", lo = x ? b.min.x : b.min.z, hi = x ? b.max.x : b.max.z, at = lo + (hi - lo) * S.vcut.pos / 100; planes.push(new THREE.Plane(x ? new THREE.Vector3(-1,0,0) : new THREE.Vector3(0,0,-1), at)); }
   renderer.clippingPlanes = planes;
 }
@@ -2802,7 +2856,10 @@ function objLights(o){ const t = objTemplate(o); let n = 0; t?.traverse(x => { i
 /* applicato a ogni oggetto del modello 3D dopo la copia del modello di libreria */
 function decorateObject3D(c, o){
   const on = lightsOn() && o.light?.on !== false, k = o.light?.k || 3000, col = kelvinColor(k);
+  // tessuti e finiture scelti per questo oggetto (es. palette dello stile dell'arredo automatico): sostituisce il materiale, non lo modifica
+  const sw = o.mats && Object.keys(o.mats).length ? o.mats : null;
   c.traverse(x => {
+    if (sw && x.isMesh && !Array.isArray(x.material)){ const k0 = x.material?.userData?.key, v = k0 && sw[k0]; if (v && MATS[v]) x.material = getMat(v); }
     if (x.isPointLight){ const lm = o.light?.lm ?? x.userData.lm ?? 800; x.visible = on; x.intensity = lm / 1000 * 2; x.distance = 4 + Math.sqrt(lm) / 7; x.color.copy(col); x.castShadow = false; }
     if (x.isMesh && x.userData.bulb) x.material = getMat(on ? "lampadina" : "ceramica");
   });
@@ -3593,7 +3650,7 @@ function renderExport(){
   $("#panel-export").innerHTML = `
   <div class="exp"><header><h4>Progetto</h4><span class="tag">.json</span></header>
     <p class="note">Contiene tutto, compresi modelli e materiali importati. I modelli delle librerie online vengono riscaricati all'apertura. Tutti i progetti di questo browser sono nel pulsante <b>Progetti</b> in alto.</p><button class="btn" id="exJson">Salva progetto</button></div>
-  ${tavoleHTML()}${shareHTML()}
+  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}
   <h5 class="exp-sec">Per altri programmi</h5>
   <div class="exp"><header><h4>Per D5 Render e altri motori</h4><span class="tag">metri · Y in alto</span></header>
     <p class="note">Ogni materiale è un oggetto separato con un nome leggibile (es. <b>Muri · Intonaco bianco · Piano terra</b>), così in D5 lo sostituisci con un clic.</p>
@@ -5327,7 +5384,7 @@ function catPanelHTML(){
     <div class="row"><div class="f"><label class="lbl" for="catScale">Scala</label><select id="catScale" class="inp">${opt("auto", "Automatica", CATS.scale)}${CAT_SCALES.map(d => opt(d, "1:" + d, CATS.scale)).join("")}</select></div>
       <div class="f"><label class="lbl" for="catSheet">Foglio (per le immagini)</label><select id="catSheet" class="inp">${opt("A4", "A4", CATS.sheet)}${opt("A3", "A3", CATS.sheet)}</select></div></div>
     ${CATS.pages > 1 ? `<div class="row"><div class="f"><label class="lbl" for="catPage">Pagina (un piano per pagina)</label><select id="catPage" class="inp">${Array.from({length:CATS.pages}, (_, i) => opt(i + 1, `Pagina ${i + 1} di ${CATS.pages}`, CATS.page)).join("")}</select></div><div></div></div>` : ""}
-    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
+    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button><button class="btn" id="catAgenzia" title="Per le agenzie: scheda → modello arredato → immagini e pacchetto, senza modellare">Modalità agenzia: tutto in automatico</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
     ${I ? `<div class="a3rep"><b>${esc(I.title)}</b><ul>${I.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
     ${isImg ? `<p class="note">Da un'immagine la scala dipende dal formato del foglio: se l'hai ritagliata, controlla una misura nota dopo aver creato il modello.</p>` : ""}
     <p class="note">Più piani: crea il modello di questa pagina, aggiungi un piano dalla barra dei piani, poi scegli la pagina successiva. Le misure vengono dalla scheda: per un uso tecnico vanno verificate con un rilievo.</p>
@@ -5424,6 +5481,7 @@ function catPostRecognize(m){
 PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.id === "catFile") $("#fCat").click();
   if (b.id === "catAgain") catLoad();
+  if (b.id === "catAgenzia") agRender();
 });
 PI.addEventListener("change", e => { const t = e.target;
   if (t.id === "catScale"){ CATS.scale = t.value; if (CATS.file) catLoad(); }
@@ -7569,6 +7627,7 @@ function shareHTML(){
       <fieldset class="f shmode"><legend class="lbl">Il cliente può</legend>
         <label class="chk"><input type="radio" name="shMode" value="view" checked> solo guardare e commentare</label>
         <label class="chk"><input type="radio" name="shMode" value="edit"> anche modificare il progetto e inviarti le modifiche (le ricevi come proposta: le apri o le scarti)</label></fieldset>
+      ${avvisoOwnerHTML()}
       <label class="chk"><input type="checkbox" id="shConsent"> Acconsento a salvare il progetto sul server per la condivisione (30 giorni · <a href="privacy.html" target="_blank" rel="noopener">informativa</a>)</label>${c.turnstile ? `<div id="shTs" class="ts"></div>` : ""}
       <div class="btns"><button class="btn primary" id="shCreate">Crea il link per il cliente</button></div>` : `<p class="note">${esc(c.reason || "Condivisione non disponibile su questo server.")}</p>`}<p class="status" id="shStatus"></p></div>`;
   const edit = sh.mode === "edit", ekey = edit && shareEditKeys()[sh.id], link = shareLink(sh.id, ekey), exp = sh.expires_at ? new Date(sh.expires_at).toLocaleDateString("it-IT") : "", pr = SH.proposal;
@@ -7579,6 +7638,7 @@ function shareHTML(){
       <p class="note">«Guarda» la apre qui (con Annulla torni alla tua versione). «Approva» la apre e la rende la versione del link; «Chiedi modifiche» la rimanda al cliente con la tua risposta.</p></div>` : ""}
     <p class="note">${edit ? (ekey ? "Il cliente può modificare il progetto e inviarti le modifiche come proposta." : "Link con modifica, ma la chiave è in un altro browser: crea una chiave nuova con «Permetti le modifiche».") : "Il cliente vede il progetto in sola lettura e lascia commenti."}</p>
     <div class="f"><label class="lbl" for="shLink">Link (scade il ${esc(exp)})</label><input id="shLink" class="inp" readonly value="${esc(link)}"></div>
+    ${tok ? avvisoOwnerHTML() : ""}
     ${tok ? `<div class="f"><label class="lbl" for="shNote">Messaggio con il prossimo aggiornamento</label><textarea id="shNote" class="inp" maxlength="2000" placeholder="Es. ecco la variante con la cucina aperta"></textarea></div>` : ""}
     <div class="btns"><button class="btn" id="shCopy">Copia il link</button>${tok ? `<button class="btn" id="shUpdate">Pubblica questa versione</button>` : ""}<button class="btn" id="shLoad">Leggi i commenti</button>${tok ? `<button class="btn" id="shMode">${edit && ekey ? "Rendi in sola lettura" : "Permetti le modifiche"}</button>` : ""}${tok ? `<button class="btn danger" id="shDelete">Elimina il link</button>` : ""}</div>
     ${tok ? "" : `<p class="note warn">Questo browser non ha il token del link: puoi leggere i commenti ma non aggiornare né eliminare.</p>`}
@@ -7658,7 +7718,7 @@ async function enterViewer(id){
     P = migrate(d.project); P.pid = "condiviso-" + id; S.viewer.name = d.name; S.viewer.expires = d.expires_at; S.viewer.updated = d.updated_at; S.comments = d.comments || [];
     S.level = P.levels[0].id; setSel([]); snap = snapOf(P); past.length = 0; future.length = 0;
     $("#projName").value = d.name; $("#projName").readOnly = true; S.tab = "props"; renderTabs(); setTool("select");
-    refresh(); fitPlan(); applySky(); camPreset("ext"); $("#tag2d")?.insertAdjacentHTML("beforeend", `<span class="viewtag">sola lettura</span>`);
+    refresh(); fitPlan(); applySky(); camPreset("ext"); $("#tag2d")?.insertAdjacentHTML("beforeend", `<span class="viewtag">sola lettura</span>${P.avviso?.on ? `<span class="viewtag avv" title="${esc(P.avviso.testo || AVVISO_DEF)}">ricostruzione illustrativa</span>` : ""}`);
   } catch(e){ S.viewer.error = e.message; renderInspector(); }
   finally { busy(""); }
 }
@@ -7666,7 +7726,7 @@ function viewerPanelHTML(){
   const v = S.viewer;
   if (v.error) return `<div class="sec"><h3>Progetto condiviso</h3><p class="note warn">Non riesco ad aprirlo: ${esc(v.error)}</p><p class="note">Il link potrebbe essere scaduto o eliminato: chiedi un link nuovo a chi te l'ha mandato.</p></div>`;
   const d = v.draft, open = v.open && S.comments.find(c => c.id === v.open);
-  return `<div class="sec"><h3>Progetto condiviso</h3><p class="note"><b>${esc(v.name || "Progetto")}</b> · aggiornato il ${v.updated ? new Date(v.updated).toLocaleDateString("it-IT") : "—"} · il link scade il ${v.expires ? new Date(v.expires).toLocaleDateString("it-IT") : "—"}.</p>
+  return `${avvisoViewerHTML()}<div class="sec"><h3>Progetto condiviso</h3><p class="note"><b>${esc(v.name || "Progetto")}</b> · aggiornato il ${v.updated ? new Date(v.updated).toLocaleDateString("it-IT") : "—"} · il link scade il ${v.expires ? new Date(v.expires).toLocaleDateString("it-IT") : "—"}.</p>
     <p class="note">Gira il modello nel 3D, prova «A piedi» per camminare dentro, cambia piano dalle schede sopra la pianta. Per lasciare un commento premi il pulsante qui sotto e poi clicca il punto della pianta.</p></div>
     ${open ? `<div class="sec"><h3>Commento ${S.comments.indexOf(open) + 1}</h3><p><b>${esc(open.author)}</b>: ${esc(open.text)}</p>${open.cam ? `<button class="btn" data-cgo="${esc(open.id)}">Vista 3D del commento</button>` : ""}</div>` : ""}
     <div class="sec"><h3>Nuovo commento</h3>
@@ -7745,7 +7805,7 @@ async function enterGuest(id, key){
 }
 function guestHTML(){
   const g = S.guest, c = SH.cfg || {};
-  return `<div class="exp"><header><h4>Modifiche per il progettista</h4><span class="tag">link con modifica</span></header>
+  return `${avvisoViewerHTML()}<div class="exp"><header><h4>Modifiche per il progettista</h4><span class="tag">link con modifica</span></header>
     <p class="note">Stai lavorando su una copia di <b>${esc(g.name || "Progetto")}</b>. Le modifiche restano in questo browser finché non le invii; il progettista le riceve come proposta e decide se usarle. Il link scade il ${g.expires ? new Date(g.expires).toLocaleDateString("it-IT") : "—"}.</p>
     ${g.sent ? `<p class="note ok">Modifiche inviate il ${new Date(g.sent).toLocaleString("it-IT", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})}. Puoi continuare e inviarle di nuovo: l'ultimo invio sostituisce il precedente.</p>` : ""}
     ${F("gAuthor", "Il tuo nome", PREFS.cmAuthor || "", 'maxlength="60" autocomplete="name"')}
@@ -8478,6 +8538,643 @@ P_.addEventListener("click", e => { const b = e.target.closest("button"); if (b?
   let n = 0; for (const x of P.openings) if (x !== o && x.type === o.type && wallById(x.wall)?.level === wallById(o.wall)?.level){ if (o.cornice) x.cornice = {...o.cornice}; else delete x.cornice; n++; }
   commit(); toast(`Cornici applicate a ${n} ${o.type === "door" ? "porte" : "finestre"}`); });
 
+/* ---- ../shared/pianta-colori.js ---- */
+/* ============================================================
+   Pianta 2D per l'annuncio: locali colorati per tipo, muri pieni, porte e finestre, nomi e superfici.
+   Funzione pura (geometria in metri → SVG), usata dall'editor per il PNG e dai test.
+   ============================================================ */
+
+/** Versioni della pianta: colori per tipo di locale, toni neutri, bianco e nero. */
+const PIANTA_STILI = {
+  colori:{nome:"A colori", muro:"#2b2f36", linea:"#2b2f36", testo:"#1d2330", sub:"#4a5260", fondo:null},
+  neutri:{nome:"Toni neutri", muro:"#3a3a3a", linea:"#3a3a3a", testo:"#2a2a2a", sub:"#5a5a5a", fondo:null},
+  bn:{nome:"Bianco e nero", muro:"#000000", linea:"#000000", testo:"#000000", sub:"#333333", fondo:null},
+};
+const NEUTRI = {soggiorno:"#ece6dc", pranzo:"#ece6dc", cucina:"#e4ddd1", camera:"#f1ede6", cameretta:"#f1ede6", bagno:"#e0e3e3", disimpegno:"#f5f3ef", ripostiglio:"#e9e6e1", balcone:"#f0f0f0", altro:"#f3efe8"};
+const TIPI_NOMI = {soggiorno:"Soggiorno", pranzo:"Pranzo", cucina:"Cucina", camera:"Camera", cameretta:"Cameretta", bagno:"Bagno", disimpegno:"Disimpegno", ripostiglio:"Ripostiglio", balcone:"Balcone / terrazzo", altro:"Altro"};
+
+const pcEsc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}[c]));
+const pcF2 = v => new Intl.NumberFormat("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2}).format(v);
+function coloreLocale(tipo, stile){ return stile === "bn" ? "#ffffff" : stile === "neutri" ? (NEUTRI[tipo] || NEUTRI.altro) : (ROOM_COLORS[tipo] || ROOM_COLORS.altro); }
+
+/**
+ * @param d {rooms:[{pts, name, area, at}], muri:[[p,p,p,p]], finestre:[[[p,q],...]], porte:[{hinge, open, end, r}], stipiti:[[p,q]]}
+ * @param o {stile, pxm (pixel per metro), titolo, legenda, margine (m)}
+ * Restituisce {svg, w, h}. L'asse y della pianta va verso il basso, come nell'editor.
+ */
+function piantaSVG(d, o = {}){
+  const stile = PIANTA_STILI[o.stile] ? o.stile : "colori", S = PIANTA_STILI[stile], k = o.pxm || 80, m = o.margine ?? .8;
+  const pts = [...d.rooms.flatMap(r => r.pts), ...d.muri.flat()]; if (!pts.length) return {svg:"", w:0, h:0};
+  const x0 = Math.min(...pts.map(p => p[0])) - m, y0 = Math.min(...pts.map(p => p[1])) - m, x1 = Math.max(...pts.map(p => p[0])) + m, y1 = Math.max(...pts.map(p => p[1])) + m;
+  const X = p => ((p[0] - x0) * k).toFixed(1), Y = p => ((p[1] - y0) * k).toFixed(1), P = p => `${X(p)},${Y(p)}`;
+  const tipi = d.rooms.map(r => r.tipo || roomTypeOf(r.name)), usati = [...new Set(tipi)];
+  const legH = o.legenda !== false && stile !== "bn" ? 22 + Math.ceil(usati.length / 4) * 22 : 0, titH = o.titolo ? 46 : 0, totH = 30;
+  const W = Math.round((x1 - x0) * k), Hp = Math.round((y1 - y0) * k), H = titH + Hp + totH + legH;
+  const fs = Math.max(11, Math.min(18, k * .17)), font = `font-family="Archivo, 'Helvetica Neue', Arial, sans-serif"`;
+  const locali = d.rooms.map((r, i) => `<polygon points="${r.pts.map(P).join(" ")}" fill="${coloreLocale(tipi[i], stile)}"/>`).join("");
+  const muri = `<path d="${d.muri.map(q => "M" + q.map(P).join("L") + "Z").join("")}" fill="${S.muro}" stroke="${S.muro}" stroke-width="0.6" stroke-linejoin="round"/>`;
+  const lw = Math.max(.8, k * .012).toFixed(2);
+  const fin = (d.finestre || []).map(ls => ls.map(([a, b]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`).join("")).join("");
+  const stip = (d.stipiti || []).map(([a, b]) => `<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}"/>`).join("");
+  const porte = (d.porte || []).map(p => { const r = p.r * k, a1 = Math.atan2(p.open[1] - p.hinge[1], p.open[0] - p.hinge[0]), a2 = Math.atan2(p.end[1] - p.hinge[1], p.end[0] - p.hinge[0]); let dd = a2 - a1; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI;
+    return `<line x1="${X(p.hinge)}" y1="${Y(p.hinge)}" x2="${X(p.open)}" y2="${Y(p.open)}"/><path d="M${P(p.open)}A${r.toFixed(1)},${r.toFixed(1)} 0 0 ${dd > 0 ? 1 : 0} ${P(p.end)}" stroke-dasharray="${(k * .05).toFixed(1)},${(k * .04).toFixed(1)}" fill="none"/>`; }).join("");
+  const etichette = d.rooms.map(r => { const xs = r.pts.map(p => p[0]), lw0 = (Math.max(...xs) - Math.min(...xs)) * k, nome = (r.name || TIPI_NOMI[roomTypeOf(r.name)] || "Locale").toUpperCase(), ar = r.area ? `${pcF2(r.area)} m²` : "";
+    const s = Math.min(fs, lw0 * .9 / Math.max(4, nome.length * .62)), at = r.at || [xs.reduce((a, b) => a + b, 0) / xs.length, r.pts.reduce((a, p) => a + p[1], 0) / r.pts.length];
+    if (s < 6) return "";
+    return `<text x="${X(at)}" y="${(+Y(at) - s * .15).toFixed(1)}" font-size="${s.toFixed(1)}" font-weight="600" letter-spacing="0.06em" fill="${S.testo}" text-anchor="middle">${pcEsc(nome)}</text>${ar ? `<text x="${X(at)}" y="${(+Y(at) + s * 1.05).toFixed(1)}" font-size="${(s * .86).toFixed(1)}" fill="${S.sub}" text-anchor="middle">${pcEsc(ar)}</text>` : ""}`; }).join("");
+  const tot = d.rooms.reduce((s, r) => s + (r.area || 0), 0);
+  const legenda = legH ? usati.map((t, i) => { const cx = 20 + (i % 4) * Math.max(140, (W - 40) / 4), cy = titH + Hp + totH + 10 + Math.floor(i / 4) * 22;
+    return `<rect x="${cx}" y="${cy}" width="14" height="14" rx="2" fill="${coloreLocale(t, stile)}" stroke="${S.linea}" stroke-width="0.6"/><text x="${cx + 20}" y="${cy + 11.5}" font-size="12" fill="${S.testo}">${pcEsc(TIPI_NOMI[t] || t)}</text>`; }).join("") : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${font}>
+<rect width="100%" height="100%" fill="#ffffff"/>
+${o.titolo ? `<text x="20" y="30" font-size="20" font-weight="700" fill="${S.testo}">${pcEsc(o.titolo)}</text>` : ""}
+<g transform="translate(0 ${titH})">${locali}${muri}<g stroke="${S.linea}" stroke-width="${lw}" fill="none">${stip}${fin}${porte}</g>${etichette}</g>
+${tot ? `<text x="20" y="${titH + Hp + 20}" font-size="13" fill="${S.sub}">Superficie netta dei locali: <tspan font-weight="700" fill="${S.testo}">${pcF2(tot)} m²</tspan> · pianta illustrativa, misure da verificare</text>` : ""}
+${legenda}</svg>`;
+  return {svg, w:W, h:H};
+}
+
+/* ---- ../shared/arredo-auto.js ---- */
+/* ============================================================
+   Arredo automatico per stile (GIA-70 punto 4, PL-04).
+   Funzione pura: locali (poligoni in metri, nome), porte e finestre sul bordo, ingombri del catalogo → arredi posati.
+   Ogni pezzo ha lo schienale contro un muro vero, non copre porte né il loro raggio d'apertura,
+   i pezzi alti non coprono le finestre e davanti a ciascuno resta lo spazio per usarlo.
+   Il catalogo è quello esistente (shared con editor-src/02-lib.js): il fronte dei pezzi è +z, lo schienale −z.
+   ============================================================ */
+
+/** Stili: varianti del catalogo esistente e pavimenti per zona giorno, notte e bagno. */
+const STILI_ARREDO = {
+  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"tessuto_terracotta"}, divano_ang:{tessuto_beige:"tessuto_antracite", cuscino:"tessuto_terracotta"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"tessuto_antracite"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta", cuscino:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite", cuscino:"tessuto_terracotta"}}},
+  classico:{nome:"Classico", divano:["divano_pelle", "velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
+    tessuti:{divano3:{tessuto:"tessuto_blu", cuscino:"tessuto_beige"}, sedia:{legno_chiaro:"legno_scuro", tessuto_beige:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige", cuscino:"tessuto_blu"}}},
+  scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},   // cuscini senape (colore di base)
+  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
+    pav:{giorno:"cemento", notte:"parquet", cucina:"cemento", bagno:"cemento"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite", cuscino:"lenzuola"}, sedia:{legno_chiaro:"metallo_nero", tessuto_beige:"lenzuola"}, letto2:{tessuto_beige:"tessuto_antracite", cuscino:"lenzuola"}}},
+};
+/** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
+const RIPIEGO = {divano_pelle:"velluto", vaso_fiori:null, velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
+const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"cucina", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
+
+/* ---------- geometria nel riferimento del locale ---------- */
+function inPolyL(p, pts){ let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0])) ins = !ins; } return ins; }
+function areaL(pts){ let a = 0; for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a / 2); }
+const hit = (A, B) => A[0] < B[2] - 1e-3 && B[0] < A[2] - 1e-3 && A[1] < B[3] - 1e-3 && B[1] < A[3] - 1e-3;   // [u0, v0, u1, v1]
+
+/** Riferimento del locale allineato al lato più lungo. */
+function riferimento(pts){
+  let best = -1, ang = 0;
+  for (let i = 0; i < pts.length; i++){ const p = pts[i], q = pts[(i + 1) % pts.length], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L > best + 1e-6){ best = L; ang = Math.atan2(q[1] - p[1], q[0] - p[0]); } }
+  const c = Math.cos(ang), s = Math.sin(ang);
+  const toL = p => [p[0] * c + p[1] * s, -p[0] * s + p[1] * c], toW = q => [q[0] * c - q[1] * s, q[0] * s + q[1] * c], dirW = d => [d[0] * c - d[1] * s, d[0] * s + d[1] * c];
+  const lp = pts.map(toL), us = lp.map(p => p[0]), vs = lp.map(p => p[1]);
+  return {toL, toW, dirW, lp, u0:Math.min(...us), u1:Math.max(...us), v0:Math.min(...vs), v1:Math.max(...vs)};
+}
+/* lati del rettangolo d'ingombro: muro, normale verso l'interno n, asse x del pezzo (n ruotata di −90°), coordinata lungo il lato */
+function lati(R){
+  return [
+    {k:0, n:[0, 1], x:[1, 0], at:t => [t, R.v0], lo:R.u0, hi:R.u1, sgn:1},
+    {k:1, n:[-1, 0], x:[0, 1], at:t => [R.u1, t], lo:R.v0, hi:R.v1, sgn:1},
+    {k:2, n:[0, -1], x:[-1, 0], at:t => [t, R.v1], lo:R.u0, hi:R.u1, sgn:-1},
+    {k:3, n:[1, 0], x:[0, -1], at:t => [R.u0, t], lo:R.v0, hi:R.v1, sgn:-1},
+  ];
+}
+const box = (c, x, n, w, d) => { const hu = Math.abs(x[0]) * w / 2 + Math.abs(n[0]) * d / 2, hv = Math.abs(x[1]) * w / 2 + Math.abs(n[1]) * d / 2; return [c[0] - hu, c[1] - hv, c[0] + hu, c[1] + hv]; };
+
+/**
+ * Arreda un locale.
+ * @param room {pts, name, tipo?}  poligono interno (filo dei muri), metri
+ * @param aperture [{a, b, kind:"door"|"window"}]  segmenti sul bordo del locale (asse del muro)
+ * @param dims {ref: {w, d, h, cx, cz}}  ingombri del catalogo (scala 1)
+ * @param stile chiave di STILI_ARREDO
+ * @returns {pezzi:[{ref, x, y, rot}], tipo, note:[…]}
+ */
+function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
+  const ST = STILI_ARREDO[stile] || STILI_ARREDO.contemporaneo, nome = String(room.name || "").toLowerCase();
+  const tipo = room.tipo || (/pranzo/.test(nome) && !/sogg|living/.test(nome) ? "pranzo" : roomTypeOf(room.name));
+  const R = riferimento(room.pts), L = lati(R), pts = R.lp, area = areaL(pts), W = R.u1 - R.u0, H = R.v1 - R.v0;
+  const solidi = [], liberi = [], alti = [], pezzi = [], note = [], dopo = [];   // dopo: pezzi secondari, posati per ultimi
+  const ref = r => { let x = r; for (let i = 0; i < 3 && x && !dims[x]; i++) x = RIPIEGO[x]; return x && dims[x] ? x : null; };
+  const dentro = b => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]], [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]].every(p => inPolyL(p, pts));
+  // porte e finestre: zona libera davanti alle porte (raggio d'apertura), fascia davanti alle finestre per i pezzi alti
+  for (const o of aperture || []){
+    const A = R.toL(o.a), B = R.toL(o.b), m = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    const dl = [Math.abs(m[1] - R.v0), Math.abs(m[0] - R.u1), Math.abs(m[1] - R.v1), Math.abs(m[0] - R.u0)], k = dl.indexOf(Math.min(...dl)), s = L[k];
+    const along = (p, s) => s.k % 2 ? p[1] : p[0], t0 = Math.min(along(A, s), along(B, s)), t1 = Math.max(along(A, s), along(B, s)), w = t1 - t0;
+    if (dl[k] > .6){ const r = Math.max(w, .8); liberi.push([m[0] - r, m[1] - r, m[0] + r, m[1] + r]); continue; }   // apertura non su un lato del rettangolo: zona attorno
+    const c = s.at((t0 + t1) / 2), dep = o.kind === "door" ? w + .1 : .55;
+    const z = box([c[0] + s.n[0] * dep / 2, c[1] + s.n[1] * dep / 2], s.x, s.n, w + (o.kind === "door" ? .1 : .1), dep);
+    (o.kind === "door" ? liberi : alti).push(z);
+  }
+  const libero = (b, alto) => dentro(b) && !solidi.some(z => hit(z, b)) && !liberi.some(z => hit(z, b)) && !(alto && alti.some(z => hit(z, b)));
+  const metti = (r, c, front, zone, spazio) => {
+    const D = dims[r], f = R.dirW(front), a = Math.atan2(-f[0], f[1]), cw = R.toW(c);
+    // il pezzo può non essere centrato sul suo riferimento: si sposta il riferimento in modo che l'ingombro cada nel punto voluto
+    const ox = D.cx || 0, oz = D.cz || 0, x = cw[0] - (ox * Math.cos(a) - oz * Math.sin(a)), y = cw[1] - (ox * Math.sin(a) + oz * Math.cos(a));
+    const pz = {ref:r, x:+x.toFixed(3), y:+y.toFixed(3), rot:+(((a * 180 / Math.PI) % 360 + 360) % 360).toFixed(1)};
+    if (ST.tessuti?.[r]) pz.mats = {...ST.tessuti[r]};   // palette dello stile
+    pezzi.push(pz);
+    if (zone) solidi.push(zone); if (spazio) liberi.push(spazio);
+  };
+  /** Contro un muro. allinea: "centro" | "angolo" | "angoloSx" (lato −x del pezzo contro l'altro muro); largo: ingombro in più ai fianchi (comodini). */
+  const controMuro = (r0, o = {}) => {
+    const r = ref(r0); if (!r) return null; const D = dims[r], w = D.w, d = D.d, alto = (D.h || 0) > 1.2, c0 = o.spazio ?? .6, extra = o.largo || 0, gap = .01;
+    const lontano = o.lontano, dist = (s, t) => { const p = s.at(t); return Math.hypot(p[0] - lontano[0], p[1] - lontano[1]); };
+    const ordine = (o.lati || L).slice(); if (lontano) ordine.sort((a, b) => Math.max(dist(b, b.lo), dist(b, b.hi)) - Math.max(dist(a, a.lo), dist(a, a.hi)));
+    for (const s of ordine){
+      const len = s.hi - s.lo; if (len < w + extra) continue;
+      const ts = []; for (let t = s.lo + (w + extra) / 2; t <= s.hi - (w + extra) / 2 + 1e-6; t += .05) ts.push(t);
+      const mid = (s.lo + s.hi) / 2, pos = o.t != null ? o.t : null;
+      ts.sort((a, b) => lontano ? dist(s, b) - dist(s, a) : pos != null ? Math.abs(a - pos) - Math.abs(b - pos)
+        : o.allinea === "angoloSx" ? s.sgn * (a - b) : o.allinea === "angolo" ? Math.min(a - s.lo, s.hi - a) - Math.min(b - s.lo, s.hi - b) : Math.abs(a - mid) - Math.abs(b - mid));
+      for (const t of ts){
+        const p = s.at(t), c = [p[0] + s.n[0] * (gap + d / 2), p[1] + s.n[1] * (gap + d / 2)];
+        const corpo = box(c, s.x, s.n, w + extra, d), cc = [p[0] + s.n[0] * (gap + d + c0 / 2), p[1] + s.n[1] * (gap + d + c0 / 2)], davanti = c0 > 0 ? box(cc, s.x, s.n, w, c0) : null;
+        if (!libero(corpo, alto) || (davanti && (!dentro(davanti) || solidi.some(z => hit(z, davanti))))) continue;
+        // dietro lo schienale ci dev'essere il muro: due punti appena fuori dal lato sono fuori dal locale
+        const dietro = [-1, 1].map(q => [p[0] + s.x[0] * q * w / 2 * .9 - s.n[0] * .08, p[1] + s.x[1] * q * w / 2 * .9 - s.n[1] * .08]);
+        if (dietro.some(q => inPolyL(q, pts))) continue;
+        metti(r, c, s.n, box(c, s.x, s.n, w + extra, d), davanti);
+        return {r, s, t, c, w, d, davanti};
+      }
+    }
+    return null;
+  };
+  /** Tavolo con le sedie in mezzo al locale, il più vicino possibile al punto indicato. */
+  const tavoloSedie = (tr0, sr0, vicino) => {
+    const tr = ref(tr0), sr = ref(sr0); if (!tr || !sr) return null;
+    const T = dims[tr], S = dims[sr], tondo = /tondo/.test(tr), giro = .35 + S.d;
+    const target = vicino || [(R.u0 + R.u1) / 2, (R.v0 + R.v1) / 2];
+    let best = null;
+    for (const ruota of tondo ? [false] : [false, true]){
+      const tw = ruota ? T.d : T.w, td = ruota ? T.w : T.d;
+      for (let u = R.u0 + tw / 2 + giro; u <= R.u1 - tw / 2 - giro + 1e-6; u += .1) for (let v = R.v0 + td / 2 + giro; v <= R.v1 - td / 2 - giro + 1e-6; v += .1){
+        const zona = [u - tw / 2 - giro, v - td / 2 - giro, u + tw / 2 + giro, v + td / 2 + giro];
+        if (!libero(zona, false)) continue;
+        const dd = Math.hypot(u - target[0], v - target[1]); if (!best || dd < best.dd) best = {u, v, ruota, tw, td, dd, zona};
+      }
+    }
+    if (!best) return null;
+    const {u, v, ruota, tw, td} = best, ax = ruota ? [0, 1] : [1, 0], nx = ruota ? [-1, 0] : [0, 1];
+    metti(tr, [u, v], nx, [u - tw / 2, v - td / 2, u + tw / 2, v + td / 2], null);
+    if (ST.fiori && dims.vaso_fiori){ metti("vaso_fiori", [u, v], nx, null, null); pezzi[pezzi.length - 1].z = +((T.h || .76) - .01).toFixed(3); }   // fiori sul tavolo
+    const posti = tondo ? [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([a, b]) => ({p:[u + a * (T.w / 2 + .2), v + b * (T.w / 2 + .2)], f:[-a, -b]}))
+      : [-.6, 0, .6].filter(k => Math.abs(k) * 2 + S.w <= T.w + .1 || k === 0).flatMap(k => [1, -1].map(sg => ({p:[u + ax[0] * k + nx[0] * sg * (td / 2 + .18), v + ax[1] * k + nx[1] * sg * (td / 2 + .18)], f:[-nx[0] * sg, -nx[1] * sg]})));
+    for (const q of posti){ const z = [q.p[0] - S.w / 2, q.p[1] - S.w / 2, q.p[0] + S.w / 2, q.p[1] + S.w / 2]; metti(sr, q.p, q.f, null, null); solidi.push(z); }
+    liberi.push(best.zona);
+    return best;
+  };
+  const accanto = (base, r0, lato) => { const r = ref(r0); if (!r || !base) return null; const D = dims[r], t = base.t + lato * (base.w / 2 + D.w / 2 + .03); return controMuro(r, {lati:[base.s], t, spazio:0}); };
+  const senzaFinestre = (ls = L) => ls.slice().sort((a, b) => (alti.some(z => hit(z, box(a.at((a.lo + a.hi) / 2), a.x, a.n, a.hi - a.lo, .3))) ? 1 : 0) - (alti.some(z => hit(z, box(b.at((b.lo + b.hi) / 2), b.x, b.n, b.hi - b.lo, .3))) ? 1 : 0) || (b.hi - b.lo) - (a.hi - a.lo));
+  const lunghi = () => L.slice().sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
+
+  if (area < 2.5){ note.push("troppo piccolo"); return {pezzi, tipo, note}; }
+  if (tipo === "camera" || tipo === "cameretta"){
+    const matr = tipo === "camera" && area >= 11 && Math.min(W, H) >= 2.8;
+    const letto = controMuro(matr ? "letto2" : "letto1", matr ? {lati:senzaFinestre(), largo:1.04, spazio:.6} : {lati:senzaFinestre(), allinea:"angolo", spazio:.6});
+    if (!letto) note.push("il letto non entra");
+    else if (matr){
+      if (ST.tappeto && ref("tappeto")){ const T = dims.tappeto, k = letto.d / 2 - .45 + T.w / 2 * 0; metti("tappeto", [letto.c[0] + letto.s.n[0] * (letto.d / 2 - .55), letto.c[1] + letto.s.n[1] * (letto.d / 2 - .55)], letto.s.n, null, null); void k; }
+      for (const sg of [-1, 1]){ const r = ref("comodino"), D = dims[r]; if (r) metti(r, [letto.c[0] + letto.s.x[0] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[0] * (letto.d / 2 - D.d / 2), letto.c[1] + letto.s.x[1] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[1] * (letto.d / 2 - D.d / 2)], letto.s.n, null, null); } }
+    if (!controMuro(matr ? "armadio4" : "armadio2", {spazio:.7}) && matr) controMuro("armadio2", {spazio:.7});
+    if (tipo === "cameretta" || (!matr && area >= 9)){ const sc = controMuro("scrivania", {spazio:.75}); if (sc){ const r = ref("sedia_uff"); if (r) metti(r, [sc.c[0] + sc.s.n[0] * (sc.d / 2 + .3), sc.c[1] + sc.s.n[1] * (sc.d / 2 + .3)], [-sc.s.n[0], -sc.s.n[1]], null, null); } }
+    else if (matr && area >= 14) controMuro("cassettiera", {spazio:.6});
+  }
+  else if (tipo === "bagno"){
+    const vasca = area >= 5.5 && Math.max(W, H) >= 2.1 && controMuro("vasca", {allinea:"angolo", spazio:.6});
+    if (!vasca && !controMuro("doccia", {allinea:"angoloSx", spazio:.6})) note.push("doccia non posata");
+    controMuro("lavabo", {spazio:.6}); controMuro("wc", {spazio:.55, allinea:"angolo"}); if (area >= 3.8) controMuro("bidet", {spazio:.55, allinea:"angolo"});
+  }
+  else if (tipo === "cucina" || tipo === "soggiorno" || tipo === "pranzo"){
+    const conCucina = tipo === "cucina" || /cucin|cottura|kitchen/.test(nome);
+    let cuc = null;
+    if (conCucina){ cuc = controMuro("cucina", {lati:senzaFinestre(lunghi()), allinea:"angolo", spazio:1.0}); if (cuc){ const fr = accanto(cuc, "frigo", 1) || accanto(cuc, "frigo", -1); if (!fr) controMuro("frigo", {spazio:.8, allinea:"angolo"}); } else { note.push("la cucina lineare da 3 m non entra"); controMuro("frigo", {spazio:.8, allinea:"angolo"}); } }
+    if (tipo !== "cucina" && tipo !== "pranzo"){
+      // zona giorno: divano contro il muro lungo senza porte, TV di fronte, tavolino in mezzo, poltrona e lampada
+      const lont = cuc ? cuc.c : null;
+      let div = null; for (const r of ST.divano){ div = controMuro(r, lont ? {lontano:lont, spazio:1.1} : {lati:lunghi(), spazio:1.1}); if (div) break; }
+      if (!div) note.push("il divano non entra");
+      else {
+        const opp = L[(div.s.k + 2) % 4], dist = div.s.k % 2 ? W : H;
+        if (dist - div.d >= 2.2) controMuro("mobile_tv", {lati:[opp], t:div.t, spazio:0});
+        // lo spazio davanti al divano accoglie tavolino e tappeto: si libera e si riprende dopo
+        if (div.davanti){ const i = liberi.indexOf(div.davanti); if (i >= 0) liberi.splice(i, 1); }
+        if (ST.tavolino && ref(ST.tavolino)){ const r = ref(ST.tavolino), D = dims[r], c = [div.c[0] + div.s.n[0] * (div.d / 2 + .4 + D.d / 2), div.c[1] + div.s.n[1] * (div.d / 2 + .4 + D.d / 2)], z = box(c, div.s.x, div.s.n, D.w, D.d);
+          if (libero(z)){ if (ST.tappeto && ref("tappeto")){ const T = dims.tappeto; metti("tappeto", [c[0], c[1]], div.s.n, null, null); void T; } metti(r, c, div.s.n, z, null); } }
+        if (div.davanti) liberi.push(div.davanti);
+        if (ST.lampada) accanto(div, "lampada", 1) || accanto(div, "lampada", -1);
+        if (ST.poltrona) dopo.push(() => controMuro(ST.poltrona, {spazio:.6, allinea:"angolo"}));
+        if (ST.pianta) dopo.push(() => controMuro("vaso_verde", {spazio:0, allinea:"angolo"}));
+      }
+    }
+    const pranzo = tipo === "pranzo" || (tipo === "cucina" && area >= 8) || (tipo === "soggiorno" && (conCucina || area >= 24));
+    if (pranzo){ const vic = cuc ? [cuc.c[0] + cuc.s.n[0] * 2, cuc.c[1] + cuc.s.n[1] * 2] : null;
+      if (!tavoloSedie(tipo === "cucina" && area < 12 ? "tavolo_tondo" : ST.tavolo, ST.sedia, vic) && !tavoloSedie("tavolo_tondo", ST.sedia, vic)) note.push("il tavolo da pranzo non entra"); }
+    if (tipo === "pranzo") controMuro("madia", {spazio:.6});
+    for (const f of dopo) f();
+  }
+  else if (/studio|ufficio/.test(nome)){ const sc = controMuro("scrivania", {spazio:.75}); if (sc){ const r = ref("sedia_uff"); if (r) metti(r, [sc.c[0] + sc.s.n[0] * (sc.d / 2 + .3), sc.c[1] + sc.s.n[1] * (sc.d / 2 + .3)], [-sc.s.n[0], -sc.s.n[1]], null, null); } controMuro("libreria", {spazio:.6}); }
+  else if (tipo === "balcone"){ if (area >= 4) controMuro("tavolo_giard", {spazio:.5}); controMuro("vaso_verde", {spazio:0, allinea:"angolo"}); }
+  else note.push("tipo di locale senza arredo");
+  return {pezzi, tipo, note};
+}
+
+/** Pavimento consigliato dallo stile per il tipo di locale (null: lascia com'è). */
+function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = ZONA[tipo]; return ST && z ? (ST.pav[z] || ST.pav.giorno) : null; }
+
+/* ---- 080-annuncio.js ---- */
+/* ============================================================
+   Per l'annuncio immobiliare (GIA-70): spaccato assonometrico e pianta 2D colorata per tipo di locale.
+   Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
+   parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
+   ============================================================ */
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"bianca", sfondo:"azzurro", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
+const ANN_CUT = 1.2;   // taglio della pianta per le campiture (porte e finestre sezionate a 1,20 m, come in pianta)
+/** Altezza del taglio dello spaccato: 1,90 m (finestre leggibili), 1,30 m (più arredo in vista) o muro intero senza soffitto. */
+const annCut = L => ANN.taglio === "intero" ? Math.max(.5, L.height - .005) : +ANN.taglio || 1.9;
+const AVVISO_DEF = "Ricostruzione illustrativa dalla planimetria catastale: misure, arredi e finiture sono da verificare.";
+
+/** Muri di un piano come quadrilateri in pianta (metri). taglio=true: solo ciò che è pieno a +1,20 m (per le campiture dello spaccato);
+    altrimenti tutti i vani restano aperti, come in una pianta da annuncio. Restituisce anche finestre, porte e stipiti. */
+function annPianta(lid, taglio, cutH = ANN_CUT){
+  const L = level(lid), muri = [], finestre = [], porte = [], stipiti = [];
+  for (const w of wallsOf(lid)){
+    const {f, cuts, solids} = wallSolidRanges(w); if (f.len < .01) continue;
+    const t = w.thick / 2, h = w.height || L.height, q = (s0, s1) => [ptOnWall(w, s0, -t), ptOnWall(w, s1, -t), ptOnWall(w, s1, t), ptOnWall(w, s0, t)];
+    if (taglio && h <= cutH + .005) continue;   // muro più basso del taglio: si vede la sua testa, niente campitura
+    for (const [a, b] of solids) muri.push(q(a, b));
+    for (const c of cuts){
+      const o = c.o, bot = opBot(o), top = Math.min(h, bot + o.h);
+      if (taglio){ if (!(bot < cutH && top > cutH)) muri.push(q(c.s0, c.s1)); continue; }
+      stipiti.push([ptOnWall(w, c.s0, -t), ptOnWall(w, c.s0, t)], [ptOnWall(w, c.s1, -t), ptOnWall(w, c.s1, t)]);
+      if (o.type === "window"){ finestre.push([-t, -t / 4, t / 4, t].map(off => [ptOnWall(w, c.s0, off), ptOnWall(w, c.s1, off)])); continue; }
+      const flip = o.flip || 0, side = (flip & 2) ? -1 : 1, W = c.s1 - c.s0;
+      const anta = (hs, es, r) => { const H = ptOnWall(w, hs, side * t); porte.push({hinge:H, open:[H[0] + f.nx * side * r, H[1] + f.ny * side * r], end:ptOnWall(w, es, side * t), r}); };
+      if (o.style === "doppia" || o.style === "portafinestra"){ const m = (c.s0 + c.s1) / 2; anta(c.s0, m, W / 2); anta(c.s1, m, W / 2); }
+      else if (o.style === "scorrevole" || o.style === "scomparsa") finestre.push([[ptOnWall(w, c.s0, 0), ptOnWall(w, c.s1, 0)]]);
+      else if (o.style !== "basculante") (flip & 1) ? anta(c.s1, c.s0, W) : anta(c.s0, c.s1, W);
+    }
+  }
+  const rooms = P.rooms.filter(r => r.level === lid && r.pts.length > 2).map(r => ({pts:r.pts, name:r.name, area:roomAreas(r).net, at:roomLabelPos(r)}));
+  return {rooms, muri, finestre, porte, stipiti};
+}
+
+/** Campiture dei muri tagliati: poligoni scuri appena sotto il piano di sezione. */
+const ANN_TESTA = {scura:"#25282e", bianca:"#f1efea"};
+const ANN_SFONDO = {trasparente:null, bianco:"#ffffff", azzurro:"#e6eef3"};
+function annCapMesh(L, cutH){
+  const y = L.elev + cutH - .004, pos = [];
+  for (const q of annPianta(L.id, true, cutH).muri){ const v = q.map(p => [p[0], y, p[1]]); pos.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]); }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  // colore voluto in sRGB, convertito in lineare: senza conversione l'uscita sRGB lo schiarisce (#2b2f36 diventava ~#73777f)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:new THREE.Color(ANN_TESTA[ANN.testa] || ANN_TESTA.scura).convertSRGBToLinear(), side:THREE.DoubleSide, toneMapped:false}));
+  m.userData = {cat:"cap", level:L.id}; m.name = "Campitura del taglio"; return m;
+}
+
+/** Direzione prevalente dei muri del piano (radianti, modulo 90°), pesata sulla lunghezza. */
+function annAsseMuri(L){
+  let sx = 0, sy = 0;
+  for (const w of wallsOf(L.id)){ const f = wallFrame(w), a = Math.atan2(f.uy, f.ux) * 4; sx += Math.cos(a) * f.len; sy += Math.sin(a) * f.len; }
+  return (sx || sy) ? -Math.atan2(sy, sx) / 4 : 0;
+}
+/** Lato da cui si guarda lo spaccato, tenendo conto del nord del progetto. */
+function annLato(az){ const a = THREE.MathUtils.degToRad(az); return facadeName(new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a))); }
+
+/** Spaccato assonometrico del piano corrente. Restituisce un canvas ritagliato sul disegno (trasparente se richiesto). */
+function spaccatoCanvas(opt = {}){
+  const L = level(), el = THREE.MathUtils.degToRad(opt.el || ANN.el),
+    // dall'alto: stanze in squadra con la pagina (camera allineata alla direzione prevalente dei muri); altrimenti uno dei 4 angoli
+    az = (opt.el || ANN.el) >= 85 ? annAsseMuri(L) : THREE.MathUtils.degToRad(ANN_AZ[opt.az || ANN.az] ?? 45), cutH = annCut(L), persp = (opt.proiezione || ANN.proiezione) !== "parallela";
+  const prev = {show:S.show3d, vcut:S.vcut, cutH:S.cutH}; S.show3d = "section"; S.vcut = null; S.cutH = cutH; applyVisibility();
+  const gv = groundVis(false), cap = annCapMesh(L, cutH), nascosti = [], luci = annLuceDiffusa(); let camPrima = null; if (cap) modelGroup.add(cap);
+  try {
+    modelGroup.updateMatrixWorld(true);
+    // inquadratura sull'edificio del piano: muri e pavimenti; ciò che sta fuori (alberi, persone, auto in giardino) si nasconde per lo scatto
+    const b = new THREE.Box3(); modelGroup.traverse(o => { if (o.isMesh && visibleChain(o) && ["wall", "floor"].includes(o.userData.cat) && o.userData.level === L.id) b.expandByObject(o); });
+    if (b.isEmpty()) throw new Error("niente da disegnare su questo piano");
+    const dentro = b.clone().expandByScalar(.3), bb = new THREE.Box3();
+    modelGroup.traverse(o => { if (o.isMesh && o.visible && o !== cap && o.userData.cat !== "ground" && !dentro.intersectsBox(bb.setFromObject(o))){ o.visible = false; nascosti.push(o); } });
+    // verde e persone non fanno parte dell'immobile: fuori dallo scatto anche se toccano l'edificio
+    const fuori = new Set(P.objects.filter(ob => { const cat = (ob.kind === "lib" && LIBMAP[libRef(ob.ref)]?.cat) || "";
+      return cat === "Persone" || (cat === "Verde" && !P.rooms.some(r => r.level === ob.level && inPoly([ob.x, ob.y], r.pts))); }).map(ob => ob.id));   // le piante in vaso dentro casa restano
+    modelGroup.traverse(o => { if (o.userData?.cat === "object" && fuori.has(o.userData.objId) && o.visible){ o.visible = false; nascosti.push(o); } });
+    b.max.y = Math.min(b.max.y, L.elev + cutH);
+    const c = b.getCenter(new THREE.Vector3()), R = Math.max(1, b.getSize(new THREE.Vector3()).length());
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const size = renderer.getSize(new THREE.Vector2()), asp = size.x / Math.max(1, size.y);
+    const angoli = []; for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) angoli.push(new THREE.Vector3(x, y, z));
+    let cam, fill;   // fill: frazione del lato lungo della finestra occupata dal disegno (per la risoluzione)
+    if (persp){
+      // prospettiva leggera (campo visivo 15°, come i servizi per le agenzie): niente effetto «deformato» della proiezione parallela
+      const fov = 15, d = R / Math.sin(THREE.MathUtils.degToRad(fov / 2)) * .62;
+      cam = new THREE.PerspectiveCamera(fov, asp, Math.max(.05, d - R * 1.5), d + R * 1.5); cam.position.copy(c).addScaledVector(dir, d); cam.up.set(0, 1, 0); cam.lookAt(c); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
+      let m = 0, ex = [Infinity, -Infinity, Infinity, -Infinity];
+      for (const p0 of angoli){ const p = p0.clone().project(cam); m = Math.max(m, Math.abs(p.x), Math.abs(p.y)); ex = [Math.min(ex[0], p.x), Math.max(ex[1], p.x), Math.min(ex[2], p.y), Math.max(ex[3], p.y)]; }
+      cam.zoom = .9 / m; cam.updateProjectionMatrix();
+      const fx = (ex[1] - ex[0]) / 2 * cam.zoom, fy = (ex[3] - ex[2]) / 2 * cam.zoom; fill = asp >= 1 ? Math.max(fx, fy / asp) : Math.max(fx * asp, fy);
+    } else {
+      cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, R * 8); cam.position.copy(c).addScaledVector(dir, R * 3); cam.up.set(0, 1, 0); cam.lookAt(c); cam.updateMatrixWorld(true);
+      const inv = cam.matrixWorldInverse; let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      for (const p0 of angoli){ const p = p0.clone().applyMatrix4(inv); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+      const pad = .06 * Math.max(x1 - x0, y1 - y0);
+      let hw = (x1 - x0) / 2 + pad, hh = (y1 - y0) / 2 + pad; if (hw / hh > asp) hh = hw / asp; else hw = hh * asp;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; Object.assign(cam, {left:cx - hw, right:cx + hw, top:cy + hh, bottom:cy - hh, near:Math.max(.01, -z1 - 1), far:-z0 + 1}); cam.updateProjectionMatrix();
+      fill = Math.max(x1 - x0 + 2 * pad, y1 - y0 + 2 * pad) / (asp >= 1 ? 2 * hw : 2 * hh);
+    }
+    const su = (col) => () => { const bg = scene.background; scene.background = new THREE.Color(col); return () => { scene.background = bg; }; };
+    // prospettiva: la camera principale prende l'inquadratura dello spaccato, così il rendering di qualità aggiunge l'occlusione ambientale (SSAO):
+    // l'ombra morbida negli angoli e sotto gli arredi che dà profondità senza ombre portate. Parallela: camera temporanea, senza SSAO.
+    const ao = persp && (opt.ao ?? ANN.ao);
+    if (ao){ camPrima = {p:camera.position.clone(), q:camera.quaternion.clone(), fov:camera.fov, zoom:camera.zoom, near:camera.near, far:camera.far, aspect:camera.aspect};
+      camera.position.copy(cam.position); camera.quaternion.copy(cam.quaternion); Object.assign(camera, {fov:cam.fov, zoom:cam.zoom, near:cam.near, far:cam.far, aspect:cam.aspect}); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+    else viewCamOverride = cam;
+    // risoluzione richiesta sul disegno ritagliato, non sull'intera finestra (renderAt resta entro 4096 px)
+    const long = Math.round((opt.res || ANN.res) / Math.max(.2, fill)), hq = ao ? {hq:true} : {plain:true};
+    const A = renderAt(1, su("#000000"), {longSide:long, ...hq}), B = (opt.alpha ?? ANN.alpha) ? renderAt(1, su("#ffffff"), {longSide:long, ...hq}) : null;
+    viewCamOverride = null;
+    const out = annMatte(A, B, opt.alpha ?? ANN.alpha), fondo = ANN_SFONDO[opt.sfondo || ANN.sfondo];
+    if (!fondo) return out;
+    const c2 = document.createElement("canvas"); c2.width = out.width; c2.height = out.height; const g2 = c2.getContext("2d"); g2.fillStyle = fondo; g2.fillRect(0, 0, c2.width, c2.height); g2.drawImage(out, 0, 0); return c2;
+  } finally {
+    viewCamOverride = null; luci(); for (const o of nascosti) o.visible = true;
+    if (camPrima){ camera.position.copy(camPrima.p); camera.quaternion.copy(camPrima.q); Object.assign(camera, {fov:camPrima.fov, zoom:camPrima.zoom, near:camPrima.near, far:camPrima.far, aspect:camPrima.aspect}); camera.updateProjectionMatrix(); }
+    if (cap){ modelGroup.remove(cap); cap.geometry.dispose(); cap.material.dispose(); }
+    groundVis(gv); S.show3d = prev.show; S.vcut = prev.vcut; S.cutH = prev.cutH; applyVisibility(); placeSun(); render3D();
+  }
+}
+/** Luce dello scatto: diffusa e uniforme come nelle planimetrie 3D per le agenzie. Niente chiazze di sole né lampade accese:
+    una luce dall'alto, morbida, che lascia solo l'ombra sotto gli arredi, e la luce del cielo. Restituisce la funzione che rimette tutto com'era. */
+function annLuceDiffusa(){
+  const Lc = Object.assign({sole:1.9, cielo:.3, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
+  const prima = {tm:renderer.toneMapping, cs:sun.castShadow, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
+  scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && o.visible){ o.visible = false; lampade.push(o); } });
+  const c = sun.target.position, r = Math.max(10, archBox().getSize(new THREE.Vector3()).length());
+  // luce alta (68°) e di lato rispetto a chi guarda: le pareti girate verso la luce sono chiare, le altre in mezzatinta, le ombre restano corte sotto gli arredi
+  const la = THREE.MathUtils.degToRad(Lc.az), le = THREE.MathUtils.degToRad(Lc.el);
+  sun.visible = true; sun.position.set(c.x + Math.sin(la) * Math.cos(le) * r * 2, c.y + Math.sin(le) * r * 2, c.z + Math.cos(la) * Math.cos(le) * r * 2); sun.intensity = Lc.sole; sun.color.set("#fff6ea"); sun.shadow.radius = 6; sun.castShadow = !!Lc.ombre;   // senza ombre: gli ambienti si leggono dal colore e dalle pareti in mezzatinta
+  hemi.intensity = Lc.cielo; scene.environment = Lc.env ? roomEnv : null; renderer.toneMappingExposure = Lc.esp; if (Lc.tm != null) renderer.toneMapping = Lc.tm;
+  return () => { for (const o of lampade) o.visible = true; sun.visible = prima.sun; sun.intensity = prima.si; sun.color.copy(prima.sc); sun.position.copy(prima.sp); sun.shadow.radius = prima.sr; hemi.intensity = prima.hi; scene.environment = prima.env; renderer.toneMappingExposure = prima.exp; renderer.toneMapping = prima.tm; sun.castShadow = prima.cs; };
+}
+/** Trasparenza per differenza: la stessa scena su nero (A) e su bianco (B). alfa = 1 − (B − A); colore = A / alfa. Ritaglia sul disegno. */
+function annMatte(A, B, alpha){
+  const w = A.width, h = A.height, a = A.getContext("2d").getImageData(0, 0, w, h), d = a.data;
+  const b = B ? B.getContext("2d").getImageData(0, 0, w, h).data : null;
+  let mx0 = w, my0 = h, mx1 = -1, my1 = -1;
+  // colore reale dello sfondo nelle due passate (il rendering di qualità può non dare nero e bianco esatti): letto nell'angolo
+  const k0 = [d[0], d[1], d[2]], k1 = b ? [b[0], b[1], b[2]] : [255, 255, 255], span = Math.max(30, (k1[0] - k0[0]) + (k1[1] - k0[1]) + (k1[2] - k0[2]));
+  for (let i = 0, p = 0; i < d.length; i += 4, p++){
+    let al;
+    if (b){ al = 1 - ((b[i] - d[i]) + (b[i + 1] - d[i + 1]) + (b[i + 2] - d[i + 2])) / span; al = al < .035 ? 0 : al > .985 ? 1 : al;   // velo del rendering di qualità sullo sfondo: trasparente
+      if (al > .004) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, (d[i + c] - k0[c] * (1 - al)) / al));
+      d[i + 3] = Math.round(al * 255); }
+    else { al = Math.abs(d[i] - k0[0]) + Math.abs(d[i + 1] - k0[1]) + Math.abs(d[i + 2] - k0[2]) > 6 ? 1 : 0; if (!al){ d[i] = d[i + 1] = d[i + 2] = 255; } d[i + 3] = 255; }
+    if (al > .03){ const x = p % w, y = (p / w) | 0; if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y; }
+  }
+  A.getContext("2d").putImageData(a, 0, 0);
+  if (mx1 < 0) return A;
+  const m = Math.round(.03 * Math.max(mx1 - mx0, my1 - my0)), x0 = Math.max(0, mx0 - m), y0 = Math.max(0, my0 - m), x1 = Math.min(w, mx1 + m), y1 = Math.min(h, my1 + m);
+  const out = document.createElement("canvas"); out.width = x1 - x0; out.height = y1 - y0; const g = out.getContext("2d");
+  if (!b){ g.fillStyle = "#fff"; g.fillRect(0, 0, out.width, out.height); }
+  g.drawImage(A, x0, y0, out.width, out.height, 0, 0, out.width, out.height); return out;
+}
+
+/** Pianta colorata del piano corrente come SVG e PNG (2 px per pixel di disegno). */
+function annPiantaSVG(stile){ const L = level(); return piantaSVG(annPianta(L.id, false), {stile:stile || ANN.stile, pxm:90, legenda:ANN.legenda, titolo:`${P.name || "Progetto"}${P.levels.length > 1 ? " — " + L.name : ""}`}); }
+async function svgToPng(svg, w, h, k = 2){
+  const url = URL.createObjectURL(new Blob([svg], {type:"image/svg+xml"}));
+  try { const im = new Image(); await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error("disegno non leggibile")); im.src = url; });
+    const c = document.createElement("canvas"); c.width = w * k; c.height = h * k; const g = c.getContext("2d"); g.scale(k, k); g.drawImage(im, 0, 0, w, h); return c; }
+  finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- arredo automatico per stile (shared/arredo-auto.js) ---------- */
+const ARR_REFS = ["divano3", "divano_ang", "velluto", "divano_pelle", "vaso_fiori", "poltrona", "poltroncina", "pouf", "tavolino", "tavolino_t", "mobile_tv", "tappeto", "lampada", "tavolo6", "tavolo_tondo", "sedia", "sedia_design", "sedia_capitonne", "madia", "cucina", "frigo", "letto2", "letto1", "comodino", "armadio2", "armadio4", "cassettiera", "scrivania", "sedia_uff", "libreria", "wc", "bidet", "lavabo", "doccia", "vasca", "vaso_verde", "tavolo_giard"];
+/** Ingombri del catalogo; i pezzi da file si caricano prima (se non arrivano, l'arredo usa l'equivalente disegnato). */
+async function arrDims(stile){
+  const ST = STILI_ARREDO[stile], dalFile = ARR_REFS.filter(r => LIBMAP[r]?.load && Object.values(ST).flat().includes(r));
+  for (const r of dalFile) if (!TPL[r] || TPL[r].status !== "ok"){ try { await loadTpl(r, true); } catch(_){} }
+  const D = {}; for (const r of ARR_REFS){ if (!LIBMAP[r] || (LIBMAP[r].load && TPL[r]?.status !== "ok")) continue; const f = objFootprint({kind:"lib", ref:r, scale:1}); D[r] = {w:f.w, d:f.d, h:f.h, cx:f.cx, cz:f.cz}; }
+  return D;
+}
+/** Porte e finestre sul bordo di un locale: segmenti sull'asse del muro. */
+function arrAperture(r){
+  const out = [];
+  for (const o of P.openings){ const w = wallById(o.wall); if (!w || w.level !== r.level) continue;
+    const f = wallFrame(w), a = ptOnWall(w, o.t - o.w / 2, 0), b = ptOnWall(w, o.t + o.w / 2, 0), m = ptOnWall(w, o.t, 0), off = w.thick / 2 + .15;
+    if ([1, -1].some(sg => inPoly([m[0] + f.nx * sg * off, m[1] + f.ny * sg * off], r.pts))) out.push({a, b, kind:o.type === "door" ? "door" : "window"}); }
+  return out;
+}
+async function arredaPiano(){
+  const L = level(), stile = ANN.stileArredo, D = await arrDims(stile), rooms = P.rooms.filter(r => r.level === L.id && r.pts.length > 2);
+  const dentro = (o, r) => o.level === r.level && inPoly([o.x, o.y], r.pts);
+  let n = 0, k = 0; const salt = [];
+  for (const r of rooms){
+    const pieni = P.objects.some(o => dentro(o, r) && !o.auto);
+    if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
+    P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
+    const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:p.z || 0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
+    if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
+    if (res.pezzi.length){ n += res.pezzi.length; k++; }
+    for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);
+  }
+  commit(); rebuild3D();
+  ANN.arrRep = `${n} arredi in ${k} locali, stile ${STILI_ARREDO[stile].nome.toLowerCase()}.${salt.length ? " Da vedere: " + salt.join("; ") + "." : ""}`;
+  renderExport(); toast(`Arredati ${k} locali`);
+}
+
+function annuncioHTML(){
+  const L = level(), nr = P.rooms.filter(r => r.level === L?.id && r.pts.length > 2).length, nw = L ? wallsOf(L.id).length : 0;
+  const opt = (v, cur, t) => `<option value="${v}"${String(v) === String(cur) ? " selected" : ""}>${t}</option>`;
+  return `<h5 class="exp-sec">Per l'annuncio immobiliare</h5>
+  <div class="exp" id="packBox"><header><h4>Pacchetto per l'annuncio</h4><span class="tag">un clic · .zip</span></header>
+    <p class="note">Spaccato 3D e vista dall'alto in formato 4:3 per i portali (immobiliare.it, idealista…), spaccato su fondo trasparente, pianta a colori e in bianco e nero, e un testo con le superfici dei locali e il link per il cliente. Usa lo stile e le scelte qui sotto.</p>
+    <div class="btns"><button class="btn primary" id="annPack"${nw ? "" : " disabled"}>Prepara il pacchetto (.zip)</button></div>
+    ${ANN.packRep ? `<p class="note" role="status">${esc(ANN.packRep)}</p>` : ""}</div>
+  <div class="exp" id="arrBox"><header><h4>Arredo automatico</h4><span class="tag">${Object.keys(STILI_ARREDO).length} stili</span></header>
+    <p class="note">Arreda i locali del piano «${esc(L?.name || "")}» dal loro nome (camere, bagni, soggiorno, cucina…). Ogni pezzo va contro un muro, lascia libere porte e passaggi; i pezzi alti non coprono le finestre. Tutto resta modificabile e si annulla con ⌘Z / Ctrl+Z.</p>
+    <div class="row"><div class="f"><label class="lbl" for="arrStile">Stile</label><select id="arrStile" class="inp">${Object.entries(STILI_ARREDO).map(([k, s]) => opt(k, ANN.stileArredo, s.nome)).join("")}</select></div>
+      <div class="f"><label class="chk"><input type="checkbox" id="arrVuoti"${ANN.soloVuoti ? " checked" : ""}> Solo i locali senza arredi</label><label class="chk"><input type="checkbox" id="arrPav"${ANN.pavimenti ? " checked" : ""}> Pavimenti dello stile</label></div></div>
+    <div class="btns"><button class="btn primary" id="arrVai"${nr ? "" : " disabled"}>Arreda i locali</button><button class="btn" id="arrTogli"${P.objects.some(o => o.auto && o.level === L?.id) ? "" : " disabled"}>Togli l'arredo automatico</button></div>
+    ${ANN.arrRep ? `<p class="note" role="status">${esc(ANN.arrRep)}</p>` : ""}</div>
+  <div class="exp" id="annBox"><header><h4>Spaccato assonometrico</h4><span class="tag">PNG · sfondo trasparente</span></header>
+    <p class="note">Il piano «${esc(L?.name || "")}» senza soffitto e copertura, visto dall'alto, con i muri tagliati campiti in scuro. Luce diffusa e uniforme, senza sole né lampade accese. Pronto da mettere nell'annuncio.</p>
+    <div class="row"><div class="f"><label class="lbl" for="annAz">Visto da</label><select id="annAz" class="inp">${Object.keys(ANN_AZ).map(k => opt(k, ANN.az, annLato(ANN_AZ[k]))).join("")}</select></div>
+      <div class="f"><label class="lbl" for="annEl">Inclinazione</label><select id="annEl" class="inp">${opt(40, ANN.el, "40° (più profondità)")}${opt(55, ANN.el, "55° (equilibrata)")}${opt(70, ANN.el, "70° (più pianta)")}${opt(88, ANN.el, "Dall'alto (per i portali)")}</select></div></div>
+    <div class="row"><div class="f"><label class="lbl" for="annTaglio">Muri tagliati a</label><select id="annTaglio" class="inp">${opt("1.3", ANN.taglio, "1,30 m (come le planimetrie 3D)")}${opt("1.9", ANN.taglio, "1,90 m (finestre più leggibili)")}${opt("intero", ANN.taglio, "Muro intero, senza soffitto")}</select></div>
+      <div class="f"><label class="lbl" for="annTesta">Testa dei muri</label><select id="annTesta" class="inp">${opt("scura", ANN.testa, "Scura (più contrasto)")}${opt("bianca", ANN.testa, "Bianca (come gli studi per agenzie)")}</select></div></div>
+    <div class="row"><div class="f"><label class="lbl" for="annSfondo">Sfondo</label><select id="annSfondo" class="inp">${opt("trasparente", ANN.sfondo, "Trasparente (PNG)")}${opt("bianco", ANN.sfondo, "Bianco (per i portali)")}${opt("azzurro", ANN.sfondo, "Azzurro chiaro")}</select></div>
+      <label class="chk"><input type="checkbox" id="annAo"${ANN.ao ? " checked" : ""}> Ombre morbide negli angoli</label></div>
+    <div class="row"><div class="f"><label class="lbl" for="annRes">Lato lungo</label><select id="annRes" class="inp">${opt(2000, ANN.res, "2000 px")}${opt(3000, ANN.res, "3000 px")}${opt(4096, ANN.res, "4096 px")}</select></div>
+      <label class="chk"><input type="checkbox" id="annAlpha"${ANN.alpha ? " checked" : ""}> Sfondo trasparente</label></div>
+    <div class="btns"><button class="btn primary" id="annSpac"${nw ? "" : " disabled"}>Scarica lo spaccato (PNG)</button><button class="btn" id="annSpacTutti"${nw ? "" : " disabled"}>Tutti e 4 i lati (.zip)</button></div>
+    ${ANN.preview ? `<img class="annPrev" alt="Anteprima dello spaccato" src="${ANN.preview}">` : ""}</div>
+  <div class="exp"><header><h4>Pianta colorata</h4><span class="tag">PNG · SVG</span></header>
+    <p class="note">Locali colorati per tipo (dal nome: soggiorno, cucina, camere, bagni…), nomi e superfici nette, porte e finestre. ${nr ? `${nr} locali su questo piano.` : "<b>Disegna o riconosci prima i pavimenti dei locali.</b>"}</p>
+    <div class="row"><div class="f"><label class="lbl" for="annStile">Versione</label><select id="annStile" class="inp">${Object.entries(PIANTA_STILI).map(([k, s]) => opt(k, ANN.stile, s.nome)).join("")}</select></div>
+      <label class="chk"><input type="checkbox" id="annLeg"${ANN.legenda ? " checked" : ""}> Legenda dei colori</label></div>
+    <div class="btns"><button class="btn primary" id="annPng"${nr ? "" : " disabled"}>Scarica la pianta (PNG)</button><button class="btn" id="annSvg"${nr ? "" : " disabled"}>SVG</button><button class="btn" id="annTutte"${nr ? "" : " disabled"}>Tutte e 3 le versioni (.zip)</button></div></div>`;
+}
+
+async function annuncioClick(b){
+  if (ANN.busy) return; const base = slug() + (P.levels.length > 1 ? "-" + slugify(level().name) : "");
+  try {
+    ANN.busy = true;
+    if (b.id === "annPack"){ const files = await annPacchetto(); await saveFile(`${base}-annuncio.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); ANN.packRep = `Pacchetto pronto: ${Object.keys(files).length} file.`; renderExport(); toast("Pacchetto per l'annuncio pronto"); }
+    if (b.id === "arrVai"){ busy("Arredo i locali…"); await sleep(20); await arredaPiano(); }
+    if (b.id === "arrTogli"){ const L = level(); P.objects = P.objects.filter(o => !(o.auto && o.level === L.id)); ANN.arrRep = "Arredo automatico tolto."; commit(); rebuild3D(); renderExport(); }
+    if (b.id === "annSpac" || b.id === "annSpacTutti"){
+      busy("Preparo lo spaccato…"); await sleep(30);
+      if (b.id === "annSpac"){ const c = spaccatoCanvas(); ANN.preview = annThumb(c); await saveFile(`${base}-spaccato-${ANN.az}.png`, new Blob([await canvasBytes(c)], {type:"image/png"})); }
+      else { const files = {}; for (const k of Object.keys(ANN_AZ)){ busy(`Spaccato visto da ${annLato(ANN_AZ[k])}…`); await sleep(20); files[`${base}-spaccato-${slugify(annLato(ANN_AZ[k]))}.png`] = await canvasBytes(spaccatoCanvas({az:k})); }
+        await saveFile(`${base}-spaccati.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); }
+      renderExport(); toast("Spaccato pronto");
+    }
+    if (b.id === "annPng" || b.id === "annSvg"){ const {svg, w, h} = annPiantaSVG();
+      if (b.id === "annSvg") await saveFile(`${base}-pianta-${ANN.stile}.svg`, new Blob([svg], {type:"image/svg+xml"}));
+      else await saveFile(`${base}-pianta-${ANN.stile}.png`, new Blob([await canvasBytes(await svgToPng(svg, w, h))], {type:"image/png"})); }
+    if (b.id === "annTutte"){ const files = {}; for (const k of Object.keys(PIANTA_STILI)){ const {svg, w, h} = annPiantaSVG(k); files[`${base}-pianta-${k}.png`] = await canvasBytes(await svgToPng(svg, w, h)); }
+      await saveFile(`${base}-piante.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); }
+  } catch(e){ console.error(e); toast("Annuncio: " + (e.message || e), true); }
+  finally { ANN.busy = false; busy(""); }
+}
+/** Immagine per i portali: il disegno centrato in un 4:3 (2400×1800) su fondo pieno, con margine. */
+function annPortale(c, fondo = "#ffffff", W = 2400, H = 1800){
+  const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d"); g.fillStyle = fondo; g.fillRect(0, 0, W, H);
+  const k = Math.min(W * .9 / c.width, H * .9 / c.height); g.imageSmoothingQuality = "high"; g.drawImage(c, (W - c.width * k) / 2, (H - c.height * k) / 2, c.width * k, c.height * k); return o;
+}
+/** Testo d'accompagnamento del pacchetto: superfici dei locali, avviso, link per il cliente. */
+function annLeggimi(){
+  const L = level(), rooms = P.rooms.filter(r => r.level === L.id && r.pts.length > 2), tot = rooms.reduce((s0, r) => s0 + roomAreas(r).net, 0), f2 = v => v.toLocaleString("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const link = typeof myShareLink === "function" ? myShareLink() : "";
+  return [`${P.name || "Progetto"}${P.levels.length > 1 ? " — " + L.name : ""}`, `Pacchetto per l'annuncio preparato con Pianta Libera il ${new Date().toLocaleDateString("it-IT")}.`, "",
+    "Superfici nette dei locali:", ...rooms.map(r => `  ${(r.name || "Locale").padEnd(24)} ${f2(roomAreas(r).net).padStart(8)} m²`), `  ${"Totale".padEnd(24)} ${f2(tot).padStart(8)} m²`, "",
+    link ? `Modello 3D da esplorare (link per il cliente): ${link}` : "Link per il cliente: non ancora creato (Esporta → Condividi con il cliente).", "",
+    P.avviso?.on ? P.avviso.testo || AVVISO_DEF : "Immagini e superfici illustrative: misure, arredi e finiture da verificare.",
+    "", "File: 01 spaccato 3D e 02 vista dall'alto in formato 4:3 per i portali; 03 spaccato su fondo trasparente; 04 e 05 pianta a colori e in bianco e nero."].join("\r\n");
+}
+/** Tutto per l'annuncio in un file: spaccato e vista dall'alto per i portali, PNG trasparente, piante, testo con superfici e link. */
+async function annPacchetto(){
+  const fondo = ANN_SFONDO[ANN.sfondo] || "#ffffff", f = {}, jpg = async c => canvasBytes(c, "image/jpeg");
+  busy("Spaccato 3D…"); await sleep(20); f["01 Spaccato 3D.jpg"] = await jpg(annPortale(spaccatoCanvas({sfondo:"trasparente"}), fondo));
+  busy("Vista dall'alto…"); await sleep(20); f["02 Vista dall'alto.jpg"] = await jpg(annPortale(spaccatoCanvas({sfondo:"trasparente", el:88}), fondo));
+  busy("Spaccato trasparente…"); await sleep(20); f["03 Spaccato (sfondo trasparente).png"] = await canvasBytes(spaccatoCanvas({sfondo:"trasparente"}));
+  if (P.rooms.some(r => r.level === level().id && r.pts.length > 2)){ busy("Piante…"); await sleep(20);
+    for (const [k, nome] of [["colori", "04 Pianta a colori.png"], ["bn", "05 Pianta in bianco e nero.png"]]){ const {svg, w, h} = annPiantaSVG(k); f[nome] = await canvasBytes(await svgToPng(svg, w, h)); } }
+  f["Leggimi.txt"] = fflate.strToU8(annLeggimi());
+  return f;
+}
+function annThumb(c){ const k = 360 / Math.max(c.width, c.height), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext("2d").drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/png"); }
+
+$("#panel-export").addEventListener("click", e => { const b = e.target.closest("button"); if (b && /^(ann|arr)/.test(b.id)) annuncioClick(b); });
+$("#panel-export").addEventListener("change", e => { const t = e.target;
+  if (t.id === "annAz") ANN.az = t.value; if (t.id === "annEl") ANN.el = +t.value; if (t.id === "annRes") ANN.res = +t.value; if (t.id === "annAlpha") ANN.alpha = t.checked;
+  if (t.id === "arrStile") ANN.stileArredo = t.value; if (t.id === "arrVuoti") ANN.soloVuoti = t.checked; if (t.id === "arrPav") ANN.pavimenti = t.checked;
+  if (t.id === "annStile") ANN.stile = t.value; if (t.id === "annLeg") ANN.legenda = t.checked;
+  if (t.id === "annTesta") ANN.testa = t.value; if (t.id === "annSfondo") ANN.sfondo = t.value; if (t.id === "annAo") ANN.ao = t.checked;
+  if (t.id === "annTaglio") ANN.taglio = t.value; if (t.id === "annProi") ANN.proiezione = t.value;
+  if (["annAz", "annEl", "annTaglio", "annProi", "annTesta", "annSfondo", "annAo"].includes(t.id)) ANN.preview = null;
+  if (t.id === "shAvviso"){ P.avviso = {on:t.checked, testo:P.avviso?.testo || AVVISO_DEF}; commit(); renderExport(); }
+  if (t.id === "shAvvisoTxt"){ P.avviso = {on:!!P.avviso?.on, testo:t.value.trim().slice(0, 300) || AVVISO_DEF}; commit(); }
+});
+
+/* ---------- avviso ai clienti nel link condiviso ---------- */
+function avvisoOwnerHTML(){ const a = P.avviso;
+  return `<label class="chk"><input type="checkbox" id="shAvviso"${a?.on ? " checked" : ""}> Mostra al cliente un avviso sul modello</label>
+  ${a?.on ? `<div class="f"><label class="lbl" for="shAvvisoTxt">Testo dell'avviso</label><textarea id="shAvvisoTxt" class="inp" maxlength="300">${esc(a.testo || AVVISO_DEF)}</textarea></div>
+  <p class="note">Consigliato quando il modello nasce da una planimetria catastale. Il cliente lo vede dopo «Pubblica questa versione».</p>` : ""}`; }
+function avvisoViewerHTML(){ const a = P.avviso; return a?.on ? `<div class="sec avviso" role="note"><b>Avviso</b> ${esc(a.testo || AVVISO_DEF)}</div>` : ""; }
+
+/* ---- 081-agenzia.js ---- */
+/* ============================================================
+   Modalità agenzia (PL-13): dalla planimetria catastale all'annuncio, senza modellare.
+   Scheda (PDF o immagine) → lettura e riconoscimento (078/076) → modello BIM → arredo per stile (080)
+   → spaccato, vista dall'alto, pianta → pacchetto. All'agente resta solo da confermare i locali dubbi.
+   Si apre con ?agenzia nell'indirizzo o dal pannello della planimetria catastale.
+   ============================================================ */
+const AG = {stile:"contemporaneo", fase:0, err:"", res:null, busy:false, dubbi:[], file:null};
+const AG_FASI = ["Leggo la scheda e copro i dati personali", "Riconosco muri, porte, finestre e locali", "Creo il modello 3D", "Arredo i locali", "Preparo spaccato, vista dall'alto e pianta"];
+const AG_TIPI = [["Soggiorno", "soggiorno"], ["Soggiorno e cucina", "soggiorno"], ["Cucina", "cucina"], ["Camera", "camera"], ["Cameretta", "cameretta"], ["Bagno", "bagno"], ["Disimpegno", "disimpegno"], ["Ripostiglio", "ripostiglio"], ["Studio", "altro"], ["Balcone", "balcone"]];
+
+function agHTML(){
+  const r = AG.res, fasi = AG_FASI.map((t, i) => `<li class="${AG.busy && i === AG.fase ? "now" : (AG.busy ? i < AG.fase : r) ? "ok" : ""}">${esc(t)}</li>`).join("");
+  const stili = Object.entries(STILI_ARREDO).map(([k, s]) => `<label class="agStile${AG.stile === k ? " on" : ""}"><input type="radio" name="agStile" value="${k}"${AG.stile === k ? " checked" : ""}> ${esc(s.nome)}</label>`).join("");
+  return `<div class="agCard" role="dialog" aria-modal="true" aria-labelledby="agTit">
+    <header><h2 id="agTit">Dalla planimetria catastale all'annuncio</h2><button class="btn" id="agChiudi" title="Apri l'editor completo">Editor completo</button></header>
+    ${r ? "" : `<p class="note">Carica la scheda catastale (PDF dell'Agenzia delle Entrate, scansione o foto dritta). Pianta Libera ricostruisce la pianta, la arreda e prepara le immagini per i portali. La scheda resta su questo dispositivo: i dati personali vengono coperti prima di tutto.</p>
+    <div class="agStili" role="radiogroup" aria-label="Stile dell'arredo">${stili}</div>
+    <div class="btns"><button class="btn primary big" id="agScegli"${AG.busy ? " disabled" : ""}>Carica la planimetria catastale</button></div>`}
+    ${AG.busy || AG.err ? `<ol class="agFasi">${fasi}</ol>` : ""}
+    ${AG.err ? `<p class="agErr" role="alert">${esc(AG.err)}</p><div class="btns"><button class="btn" id="agScegli">Prova con un'altra scheda</button><button class="btn" id="agChiudi2">Apri nell'editor</button></div>` : ""}
+    ${r ? `<p class="agOk" role="status"><b>${esc(r.titolo)}</b> · ${esc(r.sup)}</p>
+      ${AG.dubbi.length ? `<div class="agDubbi"><h3>Controlla ${AG.dubbi.length === 1 ? "questo locale" : `questi ${AG.dubbi.length} locali`}</h3><p class="note">Il tipo è stato dedotto da superficie e forma: correggilo se serve, l'arredo si aggiorna.</p>
+        ${AG.dubbi.map(d => `<label class="agDubbio"><span>${esc(d.etichetta)}</span><select class="inp" data-agroom="${esc(d.id)}">${AG_TIPI.map(([n]) => `<option${n === d.nome ? " selected" : ""}>${esc(n)}</option>`).join("")}</select></label>`).join("")}
+        <div class="btns"><button class="btn" id="agAggiorna"${AG.busy ? " disabled" : ""}>Aggiorna le immagini</button></div></div>` : ""}
+      <div class="agImg">${r.img.map(([t, u]) => `<figure><img src="${u}" alt="${esc(t)}"><figcaption>${esc(t)}</figcaption></figure>`).join("")}</div>
+      <div class="agStili" role="radiogroup" aria-label="Cambia stile">${stili}</div>
+      <div class="btns"><button class="btn primary big" id="agPack"${AG.busy ? " disabled" : ""}>Scarica il pacchetto per l'annuncio (.zip)</button>
+        <button class="btn" id="agRestyle"${AG.busy ? " disabled" : ""}>Rifai con lo stile scelto</button><button class="btn" id="agScegli2">Nuova scheda</button><button class="btn" id="agChiudi3">Correggi nell'editor</button></div>
+      <p class="note">Immagini illustrative ricostruite dalla planimetria catastale: misure, arredi e finiture sono da verificare. Il link 3D per il cliente si crea dall'editor (Esporta → Condividi).</p>` : ""}
+  </div>`;
+}
+function agRender(){ let el = $("#agenzia"); if (!el){ el = document.createElement("div"); el.id = "agenzia"; document.body.appendChild(el); } el.innerHTML = agHTML(); el.hidden = false; document.body.classList.add("agOn"); }
+function agClose(){ const el = $("#agenzia"); if (el) el.hidden = true; document.body.classList.remove("agOn"); refresh(); }
+const agStep = async i => { AG.fase = i; agRender(); await sleep(40); };
+
+/** Tutta la catena sulla scheda scelta. */
+async function agDaScheda(file){
+  Object.assign(AG, {busy:true, err:"", res:null, dubbi:[], file});
+  try {
+    newBlankProject(); P.name = file.name.replace(/\.[^.]+$/, ""); if ($("#projName")) $("#projName").value = P.name;
+    await agStep(0);
+    Object.assign(CATS, {file, page:1, pages:0, info:null, scale:"auto"}); await catLoad();
+    await agStep(1);
+    if (!A3S.preview) throw new Error(CATS.info?.lines?.slice(-1)[0] || "Non riesco a riconoscere la pianta: prova una scansione più nitida e dritta, o apri l'editor.");
+    const guessed = A3S.preview.m.rooms.map(r => r.conf?.ok === false);
+    await agStep(2); a3Generate();
+    const L = level(), rooms = P.rooms.filter(r => r.level === L.id);
+    if (!wallsOf(L.id).length) throw new Error("Il modello non ha muri: la scheda va controllata nell'editor.");
+    AG.dubbi = rooms.map((r, i) => guessed[i] ? {id:r.id, nome:AG_TIPI.find(([n]) => n.toLowerCase() === String(r.name).toLowerCase())?.[0] || "Camera", etichetta:`${r.name} · ${fmt(roomAreas(r).net, 1)} m²`} : null).filter(Boolean);
+    for (const d of AG.dubbi){ const r = P.rooms.find(x => x.id === d.id); if (r) r.name = d.nome; }
+    AG.titolo = A3S.report?.title || "Pianta ricostruita";
+    await agImmagini();
+  } catch(e){ console.error(e); AG.err = e.message || String(e); }
+  finally { AG.busy = false; agRender(); }
+}
+/** Arredo nello stile scelto e immagini d'anteprima (le stesse che vanno nel pacchetto). */
+async function agImmagini(){
+  await agStep(3); Object.assign(ANN, {stileArredo:AG.stile, soloVuoti:false, pavimenti:true}); await arredaPiano();
+  await agStep(4);
+  const L = level(), rooms = P.rooms.filter(r => r.level === L.id), tot = rooms.reduce((s0, r) => s0 + roomAreas(r).net, 0);
+  const anteprima = c => annThumb2(c, 900), fondo = ANN_SFONDO[ANN.sfondo] || "#ffffff";
+  const img = [["Spaccato 3D", anteprima(annPortale(spaccatoCanvas({sfondo:"trasparente", res:1600}), fondo))], ["Vista dall'alto", anteprima(annPortale(spaccatoCanvas({sfondo:"trasparente", el:88, res:1600}), fondo))]];
+  if (rooms.length){ const {svg, w, h} = annPiantaSVG("colori"); img.push(["Pianta a colori", anteprima(await svgToPng(svg, w, h, 1))]); }
+  AG.res = {titolo:AG.titolo, sup:`${rooms.length} locali, ${tot.toLocaleString("it-IT", {minimumFractionDigits:2, maximumFractionDigits:2})} m² netti`, img};
+}
+function annThumb2(c, max){ const k = Math.min(1, max / Math.max(c.width, c.height)), t = document.createElement("canvas"); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); const g = t.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, t.width, t.height); return t.toDataURL("image/jpeg", .88); }
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#agenzia button"); if (!b || AG.busy && !/agChiudi/.test(b.id)) return;
+  if (b.id === "agScegli" || b.id === "agScegli2"){ const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".pdf,image/*"; inp.onchange = () => { const f = inp.files[0]; if (f) agDaScheda(f); }; inp.click(); }
+  if (/^agChiudi/.test(b.id)) agClose();
+  if (b.id === "agPack"){ AG.busy = true; agRender(); try { const files = await annPacchetto(); await saveFile(`${slug()}-annuncio.zip`, new Blob([fflate.zipSync(files, {level:0})], {type:"application/zip"})); toast("Pacchetto per l'annuncio pronto"); } catch(err){ toast("Pacchetto: " + (err.message || err), true); } finally { AG.busy = false; busy(""); agRender(); } }
+  if (b.id === "agRestyle" || b.id === "agAggiorna"){ AG.busy = true; try { await agImmagini(); } catch(err){ AG.err = err.message || String(err); } finally { AG.busy = false; busy(""); agRender(); } }
+});
+document.addEventListener("change", e => {
+  const t = e.target; if (!t.closest?.("#agenzia")) return;
+  if (t.name === "agStile"){ AG.stile = t.value; if (!AG.busy) agRender(); }
+  if (t.dataset.agroom){ const r = P.rooms.find(x => x.id === t.dataset.agroom), d = AG.dubbi.find(x => x.id === t.dataset.agroom); if (r){ r.name = t.value; if (d) d.nome = t.value; commit(); } }
+});
+if (new URLSearchParams(location.search).has("agenzia")) setTimeout(agRender, 0);
+
 /* ---- 09-init.js ---- */
 /* ============================================================
    Progetto di esempio, migrazione, avvio
@@ -8565,6 +9262,7 @@ function sanitizeProject(p){
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
+  if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
   return p;
@@ -8581,7 +9279,8 @@ function migrate(p){
   sanitizeProject(p);
   p.materials = p.materials || {}; p.dims = p.dims || []; p.cameras = p.cameras || []; p.sky = p.sky || {kind:"asset", id:"giorno"}; p.sun = p.sun || {az:245, el:36};
   for (const L of p.levels){ L.roof = L.roof || {type:"none", pitch:30, overhang:.5, mat:"tegole"}; L.slab = L.slab ?? .25; }
-  for (const o of p.objects || []) if (o.kind === "lib") o.ref = libRef(o.ref);
+  for (const o of p.objects || []){ if (o.kind === "lib") o.ref = libRef(o.ref);
+    if (o.mats && typeof o.mats === "object"){ const m = {}; for (const [k, v] of Object.entries(o.mats)) if (MATS[k] && MATS[v]) m[k] = v; if (Object.keys(m).length) o.mats = m; else delete o.mats; } else delete o.mats; }
   if (!p.pid) p.pid = uid();
   p.version = SCHEMA_VERSION; return p;
 }
@@ -8622,7 +9321,7 @@ function init(){
   new MutationObserver(() => { readCanvasColors(); applySky(); }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
   if (document.fonts?.ready) document.fonts.ready.then(draw2D);
   capReady.then(() => { if (S.tab === "export") renderExport(); });
-  loadPersonalIndex();
+  loadPersonalIndex(); loadPhIndex();
   const shareId = new URLSearchParams(location.search).get("condividi");
   const editKey = (location.hash.match(/(?:^#|&)modifica=([a-f0-9]{48})/) || [])[1];
   if (shareId && editKey) enterGuest(shareId, editKey); else if (shareId) enterViewer(shareId);

@@ -77,7 +77,9 @@ function ensureComposer(){
   composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
   return composer;
 }
+let viewCamOverride = null;   // camera temporanea (es. assonometria a proiezione parallela dello spaccato)
 function drawFrame(useHQ = S.hq){
+  if (viewCamOverride){ renderer.render(scene, viewCamOverride); return; }
   if (useHQ){ ensureComposer(); const s = renderer.getSize(new THREE.Vector2()); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(s.x, s.y); composer.render(); }
   else renderer.render(scene, camera);
 }
@@ -277,7 +279,7 @@ function applyVisibility(){
     if (o.userData.cat === "ceiling") o.visible = S.show3d !== "section" && S.ceilings !== false;
     if (o.userData.cat === "roof" || o.userData.cat === "gable") o.visible = S.show3d === "all" || (lv && cur && lv.elev < cur.elev);
   });
-  const planes = cut && cur ? [new THREE.Plane(new THREE.Vector3(0,-1,0), cur.elev + 1.2)] : [];
+  const planes = cut && cur ? [new THREE.Plane(new THREE.Vector3(0,-1,0), cur.elev + (S.cutH || 1.2))] : [];   // S.cutH: altezza del taglio (lo spaccato la cambia per lo scatto)
   if (S.vcut?.axis){ const b = archBox(), x = S.vcut.axis === "x", lo = x ? b.min.x : b.min.z, hi = x ? b.max.x : b.max.z, at = lo + (hi - lo) * S.vcut.pos / 100; planes.push(new THREE.Plane(x ? new THREE.Vector3(-1,0,0) : new THREE.Vector3(0,0,-1), at)); }
   renderer.clippingPlanes = planes;
 }
