@@ -83,3 +83,9 @@ Su indicazione di Gian, dopo il confronto con i servizi del settore (RoomSketche
 - **Vista.** Prospettiva leggera con campo visivo di 15°, inclinazione predefinita 55° (oppure 40° o 70°). L'assonometria parallela resta come opzione: dà l'effetto «deformato», perché le parti lontane sembrano più grandi.
 - **Luce dello scatto.** Diffusa e uniforme: niente chiazze di sole, lampade spente. Una luce dall'alto, morbida, lascia solo l'ombra sotto gli arredi; si aggiunge la luce del cielo. Al termine la luce del progetto torna com'era.
 - **Cosa resta fuori.** Il verde e le persone non entrano nello scatto.
+
+**Rettifica del 2026-12-08, su indicazione di Gian:**
+- taglio predefinito a 1,30 m (1,90 m resta un'opzione);
+- solo prospettiva leggera: la proiezione parallela è tolta dall'interfaccia;
+- luce con contrasto: sole alto a 68°, di lato rispetto a chi guarda, intensità 2,2; luce del cielo 0,7; niente riflessi d'ambiente uniformi; esposizione 0,95. Le pareti girate verso la luce sono chiare, le altre in mezzatinta, le ombre corte sotto gli arredi;
+- inclinazioni a scelta: 40°, 55°, 70°.

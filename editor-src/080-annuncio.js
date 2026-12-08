@@ -3,7 +3,7 @@
    Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
    parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
    ============================================================ */
-const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, taglio:"1.9", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
 const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
 const ANN_CUT = 1.2;   // taglio della pianta per le campiture (porte e finestre sezionate a 1,20 m, come in pianta)
 /** Altezza del taglio dello spaccato: 1,90 m (finestre leggibili), 1,30 m (più arredo in vista) o muro intero senza soffitto. */
@@ -100,12 +100,15 @@ function spaccatoCanvas(opt = {}){
 /** Luce dello scatto: diffusa e uniforme come nelle planimetrie 3D per le agenzie. Niente chiazze di sole né lampade accese:
     una luce dall'alto, morbida, che lascia solo l'ombra sotto gli arredi, e la luce del cielo. Restituisce la funzione che rimette tutto com'era. */
 function annLuceDiffusa(){
-  const prima = {sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
+  const Lc = Object.assign({sole:2.2, cielo:.7, esp:.95, env:0, tm:null, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
+  const prima = {tm:renderer.toneMapping, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
   scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && o.visible){ o.visible = false; lampade.push(o); } });
   const c = sun.target.position, r = Math.max(10, archBox().getSize(new THREE.Vector3()).length());
-  sun.visible = true; sun.position.set(c.x + r * .12, c.y + r * 2, c.z + r * .18); sun.intensity = .85; sun.color.set("#fffaf2"); sun.shadow.radius = 6;
-  hemi.intensity = .4; scene.environment = roomEnv; renderer.toneMappingExposure = .86;
-  return () => { for (const o of lampade) o.visible = true; sun.visible = prima.sun; sun.intensity = prima.si; sun.color.copy(prima.sc); sun.position.copy(prima.sp); sun.shadow.radius = prima.sr; hemi.intensity = prima.hi; scene.environment = prima.env; renderer.toneMappingExposure = prima.exp; };
+  // luce alta (68°) e di lato rispetto a chi guarda: le pareti girate verso la luce sono chiare, le altre in mezzatinta, le ombre restano corte sotto gli arredi
+  const la = THREE.MathUtils.degToRad(Lc.az), le = THREE.MathUtils.degToRad(Lc.el);
+  sun.visible = true; sun.position.set(c.x + Math.sin(la) * Math.cos(le) * r * 2, c.y + Math.sin(le) * r * 2, c.z + Math.cos(la) * Math.cos(le) * r * 2); sun.intensity = Lc.sole; sun.color.set("#fff6ea"); sun.shadow.radius = 6;
+  hemi.intensity = Lc.cielo; scene.environment = Lc.env ? roomEnv : null; renderer.toneMappingExposure = Lc.esp; if (Lc.tm != null) renderer.toneMapping = Lc.tm;
+  return () => { for (const o of lampade) o.visible = true; sun.visible = prima.sun; sun.intensity = prima.si; sun.color.copy(prima.sc); sun.position.copy(prima.sp); sun.shadow.radius = prima.sr; hemi.intensity = prima.hi; scene.environment = prima.env; renderer.toneMappingExposure = prima.exp; renderer.toneMapping = prima.tm; };
 }
 /** Trasparenza per differenza: la stessa scena su nero (A) e su bianco (B). alfa = 1 − (B − A); colore = A / alfa. Ritaglia sul disegno. */
 function annMatte(A, B, alpha){
@@ -186,8 +189,8 @@ function annuncioHTML(){
     <p class="note">Il piano «${esc(L?.name || "")}» senza soffitto e copertura, visto dall'alto, con i muri tagliati campiti in scuro. Luce diffusa e uniforme, senza sole né lampade accese. Pronto da mettere nell'annuncio.</p>
     <div class="row"><div class="f"><label class="lbl" for="annAz">Visto da</label><select id="annAz" class="inp">${Object.keys(ANN_AZ).map(k => opt(k, ANN.az, annLato(ANN_AZ[k]))).join("")}</select></div>
       <div class="f"><label class="lbl" for="annEl">Inclinazione</label><select id="annEl" class="inp">${opt(40, ANN.el, "40° (più profondità)")}${opt(55, ANN.el, "55° (equilibrata)")}${opt(70, ANN.el, "70° (più pianta)")}</select></div></div>
-    <div class="row"><div class="f"><label class="lbl" for="annTaglio">Muri tagliati a</label><select id="annTaglio" class="inp">${opt("1.9", ANN.taglio, "1,90 m (finestre leggibili)")}${opt("1.3", ANN.taglio, "1,30 m (più arredo in vista)")}${opt("intero", ANN.taglio, "Muro intero, senza soffitto")}</select></div>
-      <div class="f"><label class="lbl" for="annProi">Vista</label><select id="annProi" class="inp">${opt("prospettiva", ANN.proiezione, "Prospettiva leggera (consigliata)")}${opt("parallela", ANN.proiezione, "Assonometria parallela")}</select></div></div>
+    <div class="row"><div class="f"><label class="lbl" for="annTaglio">Muri tagliati a</label><select id="annTaglio" class="inp">${opt("1.3", ANN.taglio, "1,30 m (come le planimetrie 3D)")}${opt("1.9", ANN.taglio, "1,90 m (finestre più leggibili)")}${opt("intero", ANN.taglio, "Muro intero, senza soffitto")}</select></div>
+      <div></div></div>
     <div class="row"><div class="f"><label class="lbl" for="annRes">Lato lungo</label><select id="annRes" class="inp">${opt(2000, ANN.res, "2000 px")}${opt(3000, ANN.res, "3000 px")}${opt(4096, ANN.res, "4096 px")}</select></div>
       <label class="chk"><input type="checkbox" id="annAlpha"${ANN.alpha ? " checked" : ""}> Sfondo trasparente</label></div>
     <div class="btns"><button class="btn primary" id="annSpac"${nw ? "" : " disabled"}>Scarica lo spaccato (PNG)</button><button class="btn" id="annSpacTutti"${nw ? "" : " disabled"}>Tutti e 4 i lati (.zip)</button></div>
