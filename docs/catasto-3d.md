@@ -89,3 +89,10 @@ Su indicazione di Gian, dopo il confronto con i servizi del settore (RoomSketche
 - solo prospettiva leggera: la proiezione parallela è tolta dall'interfaccia;
 - luce senza ombre e meno luminosa: sole alto a 68° di lato, intensità 1,6, senza ombre; cielo 0,45; niente riflessi d'ambiente uniformi; esposizione 0,75. Gli ambienti si leggono dalle pareti in mezzatinta e dal colore dei pavimenti;
 - inclinazioni a scelta: 40°, 55° (predefinita, scelta da Gian), 70°.
+- **Muri tagliati scuri.** Campitura #25282e, convertita da sRGB a lineare: prima il colore usciva schiarito fino a circa #73777f.
+- **Luce.** Sole 1,9 e cielo 0,3, per più stacco tra le pareti in luce e quelle in mezzatinta.
+- **Arredi più curati, per stile.**
+  - Palette dei tessuti con 4 materiali nuovi: salvia, terracotta, antracite, tappeto grigio. Si applicano per oggetto (`o.mats`, sostituzione del materiale in `decorateObject3D`, ripulito in `sanitizeProject`), senza cambiare il catalogo.
+  - Tappeto sotto il letto matrimoniale; pianta in vaso nel soggiorno.
+  - Pavimenti: legno nella zona giorno e nella zona notte; gres, marmo o cemento in cucina e bagno, secondo lo stile.
+  - Le piante dentro casa restano nello scatto; escono il verde fuori dai locali e le persone.

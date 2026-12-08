@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0yWMPEHLc/t6YIl58nUZxtX+JkOn9k1sJSxkGQbDo5w=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HxXXntX4QMSacFyKBFcYc8mTpoWclnBEuCT5uADzVuE=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -506,6 +506,10 @@ const MATS = {
   tessuto:       {nome:"Tessuto grigio",        color:"#8b8882", rough:1,   tex:"fabric",   size:.5},
   tessuto_beige: {nome:"Tessuto beige",         color:"#c9b79c", rough:1,   tex:"fabric",   size:.5},
   tessuto_blu:   {nome:"Tessuto blu",           color:"#3f5a78", rough:1,   tex:"fabric",   size:.5},
+  tessuto_salvia:{nome:"Tessuto salvia",        color:"#8a9a7b", rough:1,   tex:"fabric",   size:.5},
+  tessuto_terracotta:{nome:"Tessuto terracotta", color:"#b5694a", rough:1,  tex:"fabric",   size:.5},
+  tessuto_antracite:{nome:"Tessuto antracite",  color:"#4b4e54", rough:1,   tex:"fabric",   size:.5},
+  tappeto_grigio:{nome:"Tappeto grigio",        color:"#8e8a84", rough:1,   tex:"rug",      size:2.4},
   lenzuola:      {nome:"Lino bianco",           color:"#eeece6", rough:1,   tex:"fabric",   size:.5},
   pelle:         {nome:"Pelle cognac",          color:"#8a5232", rough:.55, tex:"leather",  size:.5},
   tappeto:       {nome:"Tappeto",               color:"#b4a58e", rough:1,   tex:"rug",      size:2.4},
@@ -2807,7 +2811,10 @@ function objLights(o){ const t = objTemplate(o); let n = 0; t?.traverse(x => { i
 /* applicato a ogni oggetto del modello 3D dopo la copia del modello di libreria */
 function decorateObject3D(c, o){
   const on = lightsOn() && o.light?.on !== false, k = o.light?.k || 3000, col = kelvinColor(k);
+  // tessuti e finiture scelti per questo oggetto (es. palette dello stile dell'arredo automatico): sostituisce il materiale, non lo modifica
+  const sw = o.mats && Object.keys(o.mats).length ? o.mats : null;
   c.traverse(x => {
+    if (sw && x.isMesh && !Array.isArray(x.material)){ const k0 = x.material?.userData?.key, v = k0 && sw[k0]; if (v && MATS[v]) x.material = getMat(v); }
     if (x.isPointLight){ const lm = o.light?.lm ?? x.userData.lm ?? 800; x.visible = on; x.intensity = lm / 1000 * 2; x.distance = 4 + Math.sqrt(lm) / 7; x.color.copy(col); x.castShadow = false; }
     if (x.isMesh && x.userData.bulb) x.material = getMat(on ? "lampadina" : "ceramica");
   });
@@ -8552,14 +8559,22 @@ ${legenda}</svg>`;
 
 /** Stili: varianti del catalogo esistente e pavimenti per zona giorno, notte e bagno. */
 const STILI_ARREDO = {
-  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:false, pav:{giorno:"gres", notte:"parquet", bagno:"gres"}},
-  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:false, pav:{giorno:"parquet_scuro", notte:"parquet_scuro", bagno:"marmo"}},
-  scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true, pav:{giorno:"parquet", notte:"parquet", bagno:"gres"}},
-  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false, pav:{giorno:"cemento", notte:"cemento", bagno:"cemento"}},
+  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite"}, divano_ang:{tessuto_beige:"tessuto_antracite"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite"}}},
+  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
+    tessuti:{divano3:{tessuto:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige"}}},
+  scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},
+  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
+    pav:{giorno:"cemento", notte:"parquet", cucina:"cemento", bagno:"cemento"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite"}, letto2:{tessuto_beige:"tessuto_antracite"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
 const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
-const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"giorno", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
+const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"cucina", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
 
 /* ---------- geometria nel riferimento del locale ---------- */
 function inPolyL(p, pts){ let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0])) ins = !ins; } return ins; }
@@ -8616,7 +8631,9 @@ function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     const D = dims[r], f = R.dirW(front), a = Math.atan2(-f[0], f[1]), cw = R.toW(c);
     // il pezzo può non essere centrato sul suo riferimento: si sposta il riferimento in modo che l'ingombro cada nel punto voluto
     const ox = D.cx || 0, oz = D.cz || 0, x = cw[0] - (ox * Math.cos(a) - oz * Math.sin(a)), y = cw[1] - (ox * Math.sin(a) + oz * Math.cos(a));
-    pezzi.push({ref:r, x:+x.toFixed(3), y:+y.toFixed(3), rot:+(((a * 180 / Math.PI) % 360 + 360) % 360).toFixed(1)});
+    const pz = {ref:r, x:+x.toFixed(3), y:+y.toFixed(3), rot:+(((a * 180 / Math.PI) % 360 + 360) % 360).toFixed(1)};
+    if (ST.tessuti?.[r]) pz.mats = {...ST.tessuti[r]};   // palette dello stile
+    pezzi.push(pz);
     if (zone) solidi.push(zone); if (spazio) liberi.push(spazio);
   };
   /** Contro un muro. allinea: "centro" | "angolo" | "angoloSx" (lato −x del pezzo contro l'altro muro); largo: ingombro in più ai fianchi (comodini). */
@@ -8675,7 +8692,9 @@ function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     const matr = tipo === "camera" && area >= 11 && Math.min(W, H) >= 2.8;
     const letto = controMuro(matr ? "letto2" : "letto1", matr ? {lati:senzaFinestre(), largo:1.04, spazio:.6} : {lati:senzaFinestre(), allinea:"angolo", spazio:.6});
     if (!letto) note.push("il letto non entra");
-    else if (matr){ for (const sg of [-1, 1]){ const r = ref("comodino"), D = dims[r]; if (r) metti(r, [letto.c[0] + letto.s.x[0] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[0] * (letto.d / 2 - D.d / 2), letto.c[1] + letto.s.x[1] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[1] * (letto.d / 2 - D.d / 2)], letto.s.n, null, null); } }
+    else if (matr){
+      if (ST.tappeto && ref("tappeto")){ const T = dims.tappeto, k = letto.d / 2 - .45 + T.w / 2 * 0; metti("tappeto", [letto.c[0] + letto.s.n[0] * (letto.d / 2 - .55), letto.c[1] + letto.s.n[1] * (letto.d / 2 - .55)], letto.s.n, null, null); void k; }
+      for (const sg of [-1, 1]){ const r = ref("comodino"), D = dims[r]; if (r) metti(r, [letto.c[0] + letto.s.x[0] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[0] * (letto.d / 2 - D.d / 2), letto.c[1] + letto.s.x[1] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[1] * (letto.d / 2 - D.d / 2)], letto.s.n, null, null); } }
     if (!controMuro(matr ? "armadio4" : "armadio2", {spazio:.7}) && matr) controMuro("armadio2", {spazio:.7});
     if (tipo === "cameretta" || (!matr && area >= 9)){ const sc = controMuro("scrivania", {spazio:.75}); if (sc){ const r = ref("sedia_uff"); if (r) metti(r, [sc.c[0] + sc.s.n[0] * (sc.d / 2 + .3), sc.c[1] + sc.s.n[1] * (sc.d / 2 + .3)], [-sc.s.n[0], -sc.s.n[1]], null, null); } }
     else if (matr && area >= 14) controMuro("cassettiera", {spazio:.6});
@@ -8720,7 +8739,7 @@ function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
 }
 
 /** Pavimento consigliato dallo stile per il tipo di locale (null: lascia com'è). */
-function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = ZONA[tipo]; return ST && z ? ST.pav[z] : null; }
+function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = ZONA[tipo]; return ST && z ? (ST.pav[z] || ST.pav.giorno) : null; }
 
 /* ---- 080-annuncio.js ---- */
 /* ============================================================
@@ -8766,7 +8785,8 @@ function annCapMesh(L, cutH){
   for (const q of annPianta(L.id, true, cutH).muri){ const v = q.map(p => [p[0], y, p[1]]); pos.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]); }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:"#2b2f36", side:THREE.DoubleSide, toneMapped:false}));
+  // colore voluto in sRGB, convertito in lineare: senza conversione l'uscita sRGB lo schiarisce (#2b2f36 diventava ~#73777f)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:new THREE.Color("#25282e").convertSRGBToLinear(), side:THREE.DoubleSide, toneMapped:false}));
   m.userData = {cat:"cap", level:L.id}; m.name = "Campitura del taglio"; return m;
 }
 
@@ -8786,7 +8806,8 @@ function spaccatoCanvas(opt = {}){
     const dentro = b.clone().expandByScalar(.3), bb = new THREE.Box3();
     modelGroup.traverse(o => { if (o.isMesh && o.visible && o !== cap && o.userData.cat !== "ground" && !dentro.intersectsBox(bb.setFromObject(o))){ o.visible = false; nascosti.push(o); } });
     // verde e persone non fanno parte dell'immobile: fuori dallo scatto anche se toccano l'edificio
-    const fuori = new Set(P.objects.filter(ob => /^(Verde|Persone)$/.test((ob.kind === "lib" && LIBMAP[libRef(ob.ref)]?.cat) || "")).map(ob => ob.id));
+    const fuori = new Set(P.objects.filter(ob => { const cat = (ob.kind === "lib" && LIBMAP[libRef(ob.ref)]?.cat) || "";
+      return cat === "Persone" || (cat === "Verde" && !P.rooms.some(r => r.level === ob.level && inPoly([ob.x, ob.y], r.pts))); }).map(ob => ob.id));   // le piante in vaso dentro casa restano
     modelGroup.traverse(o => { if (o.userData?.cat === "object" && fuori.has(o.userData.objId) && o.visible){ o.visible = false; nascosti.push(o); } });
     b.max.y = Math.min(b.max.y, L.elev + cutH);
     const c = b.getCenter(new THREE.Vector3()), R = Math.max(1, b.getSize(new THREE.Vector3()).length());
@@ -8825,7 +8846,7 @@ function spaccatoCanvas(opt = {}){
 /** Luce dello scatto: diffusa e uniforme come nelle planimetrie 3D per le agenzie. Niente chiazze di sole né lampade accese:
     una luce dall'alto, morbida, che lascia solo l'ombra sotto gli arredi, e la luce del cielo. Restituisce la funzione che rimette tutto com'era. */
 function annLuceDiffusa(){
-  const Lc = Object.assign({sole:1.6, cielo:.45, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
+  const Lc = Object.assign({sole:1.9, cielo:.3, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
   const prima = {tm:renderer.toneMapping, cs:sun.castShadow, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
   scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && o.visible){ o.visible = false; lampade.push(o); } });
   const c = sun.target.position, r = Math.max(10, archBox().getSize(new THREE.Vector3()).length());
@@ -8890,7 +8911,7 @@ async function arredaPiano(){
     if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
     P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
     const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
-    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true});
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
     if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
     if (res.pezzi.length){ n += res.pezzi.length; k++; }
     for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);
@@ -9072,7 +9093,8 @@ function migrate(p){
   sanitizeProject(p);
   p.materials = p.materials || {}; p.dims = p.dims || []; p.cameras = p.cameras || []; p.sky = p.sky || {kind:"asset", id:"giorno"}; p.sun = p.sun || {az:245, el:36};
   for (const L of p.levels){ L.roof = L.roof || {type:"none", pitch:30, overhang:.5, mat:"tegole"}; L.slab = L.slab ?? .25; }
-  for (const o of p.objects || []) if (o.kind === "lib") o.ref = libRef(o.ref);
+  for (const o of p.objects || []){ if (o.kind === "lib") o.ref = libRef(o.ref);
+    if (o.mats && typeof o.mats === "object"){ const m = {}; for (const [k, v] of Object.entries(o.mats)) if (MATS[k] && MATS[v]) m[k] = v; if (Object.keys(m).length) o.mats = m; else delete o.mats; } else delete o.mats; }
   if (!p.pid) p.pid = uid();
   p.version = SCHEMA_VERSION; return p;
 }

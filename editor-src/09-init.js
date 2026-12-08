@@ -101,7 +101,8 @@ function migrate(p){
   sanitizeProject(p);
   p.materials = p.materials || {}; p.dims = p.dims || []; p.cameras = p.cameras || []; p.sky = p.sky || {kind:"asset", id:"giorno"}; p.sun = p.sun || {az:245, el:36};
   for (const L of p.levels){ L.roof = L.roof || {type:"none", pitch:30, overhang:.5, mat:"tegole"}; L.slab = L.slab ?? .25; }
-  for (const o of p.objects || []) if (o.kind === "lib") o.ref = libRef(o.ref);
+  for (const o of p.objects || []){ if (o.kind === "lib") o.ref = libRef(o.ref);
+    if (o.mats && typeof o.mats === "object"){ const m = {}; for (const [k, v] of Object.entries(o.mats)) if (MATS[k] && MATS[v]) m[k] = v; if (Object.keys(m).length) o.mats = m; else delete o.mats; } else delete o.mats; }
   if (!p.pid) p.pid = uid();
   p.version = SCHEMA_VERSION; return p;
 }

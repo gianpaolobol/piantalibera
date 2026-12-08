@@ -9,14 +9,22 @@ import { roomTypeOf } from "./catasto.js";
 
 /** Stili: varianti del catalogo esistente e pavimenti per zona giorno, notte e bagno. */
 export const STILI_ARREDO = {
-  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:false, pav:{giorno:"gres", notte:"parquet", bagno:"gres"}},
-  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:false, pav:{giorno:"parquet_scuro", notte:"parquet_scuro", bagno:"marmo"}},
-  scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true, pav:{giorno:"parquet", notte:"parquet", bagno:"gres"}},
-  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false, pav:{giorno:"cemento", notte:"cemento", bagno:"cemento"}},
+  contemporaneo:{nome:"Contemporaneo", divano:["divano_ang", "divano3"], poltrona:"poltrona", sedia:"sedia_design", tavolo:"tavolo6", tavolino:"tavolino", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"gres", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite"}, divano_ang:{tessuto_beige:"tessuto_antracite"}, poltrona:{tessuto_blu:"tessuto_terracotta"}, tappeto:{tappeto:"tappeto_grigio"}, letto2:{tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"}, letto1:{tessuto_blu:"tessuto_antracite"}}},
+  classico:{nome:"Classico", divano:["velluto", "divano3"], poltrona:"poltroncina", sedia:"sedia_capitonne", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet_scuro", notte:"parquet_scuro", cucina:"marmo", bagno:"marmo"},
+    tessuti:{divano3:{tessuto:"tessuto_blu"}, letto2:{tessuto:"tessuto_blu", tessuto_beige:"tessuto_beige"}}},
+  scandinavo:{nome:"Scandinavo", divano:["divano3"], poltrona:"pouf", sedia:"sedia", tavolo:"tavolo6", tavolino:"tavolino_t", tappeto:true, lampada:true, pianta:true,
+    pav:{giorno:"parquet", notte:"parquet", cucina:"parquet", bagno:"gres"},
+    tessuti:{divano3:{tessuto:"tessuto_salvia"}, letto2:{tessuto_beige:"tessuto_salvia"}, letto1:{tessuto_blu:"tessuto_salvia"}}},
+  minimal:{nome:"Minimal", divano:["divano3"], poltrona:null, sedia:"sedia_design", tavolo:"tavolo_tondo", tavolino:null, tappeto:false, lampada:false, pianta:false,
+    pav:{giorno:"cemento", notte:"parquet", cucina:"cemento", bagno:"cemento"},
+    tessuti:{divano3:{tessuto:"tessuto_antracite"}, letto2:{tessuto_beige:"tessuto_antracite"}}},
 };
 /** Pezzi caricati da file: se non sono disponibili si usa l'equivalente disegnato. */
 export const RIPIEGO = {velluto:"divano3", poltroncina:"poltrona", sedia_capitonne:"sedia", divano_ang:"divano3"};
-const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"giorno", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
+const ZONA = {soggiorno:"giorno", pranzo:"giorno", cucina:"cucina", disimpegno:"giorno", altro:"giorno", camera:"notte", cameretta:"notte", bagno:"bagno"};
 
 /* ---------- geometria nel riferimento del locale ---------- */
 function inPolyL(p, pts){ let ins = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){ const a = pts[i], b = pts[j]; if (((a[1] > p[1]) !== (b[1] > p[1])) && (p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0])) ins = !ins; } return ins; }
@@ -73,7 +81,9 @@ export function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     const D = dims[r], f = R.dirW(front), a = Math.atan2(-f[0], f[1]), cw = R.toW(c);
     // il pezzo può non essere centrato sul suo riferimento: si sposta il riferimento in modo che l'ingombro cada nel punto voluto
     const ox = D.cx || 0, oz = D.cz || 0, x = cw[0] - (ox * Math.cos(a) - oz * Math.sin(a)), y = cw[1] - (ox * Math.sin(a) + oz * Math.cos(a));
-    pezzi.push({ref:r, x:+x.toFixed(3), y:+y.toFixed(3), rot:+(((a * 180 / Math.PI) % 360 + 360) % 360).toFixed(1)});
+    const pz = {ref:r, x:+x.toFixed(3), y:+y.toFixed(3), rot:+(((a * 180 / Math.PI) % 360 + 360) % 360).toFixed(1)};
+    if (ST.tessuti?.[r]) pz.mats = {...ST.tessuti[r]};   // palette dello stile
+    pezzi.push(pz);
     if (zone) solidi.push(zone); if (spazio) liberi.push(spazio);
   };
   /** Contro un muro. allinea: "centro" | "angolo" | "angoloSx" (lato −x del pezzo contro l'altro muro); largo: ingombro in più ai fianchi (comodini). */
@@ -132,7 +142,9 @@ export function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
     const matr = tipo === "camera" && area >= 11 && Math.min(W, H) >= 2.8;
     const letto = controMuro(matr ? "letto2" : "letto1", matr ? {lati:senzaFinestre(), largo:1.04, spazio:.6} : {lati:senzaFinestre(), allinea:"angolo", spazio:.6});
     if (!letto) note.push("il letto non entra");
-    else if (matr){ for (const sg of [-1, 1]){ const r = ref("comodino"), D = dims[r]; if (r) metti(r, [letto.c[0] + letto.s.x[0] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[0] * (letto.d / 2 - D.d / 2), letto.c[1] + letto.s.x[1] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[1] * (letto.d / 2 - D.d / 2)], letto.s.n, null, null); } }
+    else if (matr){
+      if (ST.tappeto && ref("tappeto")){ const T = dims.tappeto, k = letto.d / 2 - .45 + T.w / 2 * 0; metti("tappeto", [letto.c[0] + letto.s.n[0] * (letto.d / 2 - .55), letto.c[1] + letto.s.n[1] * (letto.d / 2 - .55)], letto.s.n, null, null); void k; }
+      for (const sg of [-1, 1]){ const r = ref("comodino"), D = dims[r]; if (r) metti(r, [letto.c[0] + letto.s.x[0] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[0] * (letto.d / 2 - D.d / 2), letto.c[1] + letto.s.x[1] * sg * (letto.w / 2 + .02 + D.w / 2) - letto.s.n[1] * (letto.d / 2 - D.d / 2)], letto.s.n, null, null); } }
     if (!controMuro(matr ? "armadio4" : "armadio2", {spazio:.7}) && matr) controMuro("armadio2", {spazio:.7});
     if (tipo === "cameretta" || (!matr && area >= 9)){ const sc = controMuro("scrivania", {spazio:.75}); if (sc){ const r = ref("sedia_uff"); if (r) metti(r, [sc.c[0] + sc.s.n[0] * (sc.d / 2 + .3), sc.c[1] + sc.s.n[1] * (sc.d / 2 + .3)], [-sc.s.n[0], -sc.s.n[1]], null, null); } }
     else if (matr && area >= 14) controMuro("cassettiera", {spazio:.6});
@@ -177,4 +189,4 @@ export function arredaLocale(room, aperture, dims, stile = "contemporaneo"){
 }
 
 /** Pavimento consigliato dallo stile per il tipo di locale (null: lascia com'è). */
-export function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = ZONA[tipo]; return ST && z ? ST.pav[z] : null; }
+export function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = ZONA[tipo]; return ST && z ? (ST.pav[z] || ST.pav.giorno) : null; }

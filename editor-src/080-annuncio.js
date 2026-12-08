@@ -41,7 +41,8 @@ function annCapMesh(L, cutH){
   for (const q of annPianta(L.id, true, cutH).muri){ const v = q.map(p => [p[0], y, p[1]]); pos.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]); }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:"#2b2f36", side:THREE.DoubleSide, toneMapped:false}));
+  // colore voluto in sRGB, convertito in lineare: senza conversione l'uscita sRGB lo schiarisce (#2b2f36 diventava ~#73777f)
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:new THREE.Color("#25282e").convertSRGBToLinear(), side:THREE.DoubleSide, toneMapped:false}));
   m.userData = {cat:"cap", level:L.id}; m.name = "Campitura del taglio"; return m;
 }
 
@@ -61,7 +62,8 @@ function spaccatoCanvas(opt = {}){
     const dentro = b.clone().expandByScalar(.3), bb = new THREE.Box3();
     modelGroup.traverse(o => { if (o.isMesh && o.visible && o !== cap && o.userData.cat !== "ground" && !dentro.intersectsBox(bb.setFromObject(o))){ o.visible = false; nascosti.push(o); } });
     // verde e persone non fanno parte dell'immobile: fuori dallo scatto anche se toccano l'edificio
-    const fuori = new Set(P.objects.filter(ob => /^(Verde|Persone)$/.test((ob.kind === "lib" && LIBMAP[libRef(ob.ref)]?.cat) || "")).map(ob => ob.id));
+    const fuori = new Set(P.objects.filter(ob => { const cat = (ob.kind === "lib" && LIBMAP[libRef(ob.ref)]?.cat) || "";
+      return cat === "Persone" || (cat === "Verde" && !P.rooms.some(r => r.level === ob.level && inPoly([ob.x, ob.y], r.pts))); }).map(ob => ob.id));   // le piante in vaso dentro casa restano
     modelGroup.traverse(o => { if (o.userData?.cat === "object" && fuori.has(o.userData.objId) && o.visible){ o.visible = false; nascosti.push(o); } });
     b.max.y = Math.min(b.max.y, L.elev + cutH);
     const c = b.getCenter(new THREE.Vector3()), R = Math.max(1, b.getSize(new THREE.Vector3()).length());
@@ -100,7 +102,7 @@ function spaccatoCanvas(opt = {}){
 /** Luce dello scatto: diffusa e uniforme come nelle planimetrie 3D per le agenzie. Niente chiazze di sole né lampade accese:
     una luce dall'alto, morbida, che lascia solo l'ombra sotto gli arredi, e la luce del cielo. Restituisce la funzione che rimette tutto com'era. */
 function annLuceDiffusa(){
-  const Lc = Object.assign({sole:1.6, cielo:.45, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
+  const Lc = Object.assign({sole:1.9, cielo:.3, esp:.75, env:0, tm:null, ombre:false, el:68, az:ANN_AZ[ANN.az] + 70}, ANN.luce || {});
   const prima = {tm:renderer.toneMapping, cs:sun.castShadow, sun:sun.visible, si:sun.intensity, sc:sun.color.clone(), sp:sun.position.clone(), sr:sun.shadow.radius, hi:hemi.intensity, env:scene.environment, exp:renderer.toneMappingExposure}, lampade = [];
   scene.traverse(o => { if ((o.isPointLight || o.isSpotLight) && o.visible){ o.visible = false; lampade.push(o); } });
   const c = sun.target.position, r = Math.max(10, archBox().getSize(new THREE.Vector3()).length());
@@ -165,7 +167,7 @@ async function arredaPiano(){
     if (ANN.soloVuoti && pieni){ salt.push(`${r.name || "locale"}: ha già arredi`); continue; }
     P.objects = P.objects.filter(o => !(o.auto && dentro(o, r)));
     const res = arredaLocale({pts:r.pts, name:r.name}, arrAperture(r), D, stile);
-    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true});
+    for (const p of res.pezzi) P.objects.push({id:uid(), level:L.id, kind:"lib", ref:p.ref, name:LIBMAP[p.ref]?.nome || p.ref, x:p.x, y:p.y, rot:p.rot, scale:1, z:0, auto:true, ...(p.mats ? {mats:p.mats} : {})});
     if (ANN.pavimenti){ const m = pavimentoStile(res.tipo, stile); if (m && MATS[m]) r.mat = m; }
     if (res.pezzi.length){ n += res.pezzi.length; k++; }
     for (const x of res.note) if (x !== "tipo di locale senza arredo" && x !== "troppo piccolo") salt.push(`${r.name || "locale"}: ${x}`);

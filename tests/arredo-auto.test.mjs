@@ -39,7 +39,7 @@ test("bagno: sanitari e doccia; soggiorno con cucina: cucina, divano, TV, tavolo
 });
 test("stili: varianti e pavimenti; ripiego se un pezzo caricato da file manca", () => {
   assert.deepEqual(Object.keys(STILI_ARREDO), ["contemporaneo", "classico", "scandinavo", "minimal"]);
-  assert.equal(pavimentoStile("bagno", "classico"), "marmo"); assert.equal(pavimentoStile("camera", "scandinavo"), "parquet"); assert.equal(pavimentoStile("balcone", "minimal"), null);
+  assert.equal(pavimentoStile("bagno", "classico"), "marmo"); assert.equal(pavimentoStile("camera", "scandinavo"), "parquet"); assert.equal(pavimentoStile("cucina", "contemporaneo"), "gres"); assert.equal(pavimentoStile("balcone", "minimal"), null);
   const c = arredaLocale({pts:rect(0, 0, 6, 4.5), name:"Soggiorno"}, [], D, "classico");   // velluto non c'è: divano3
   assert.ok(c.pezzi.some(p => p.ref === "divano3"));
   assert.deepEqual(arredaLocale({pts:rect(0, 0, 1.2, 1.5), name:"Ripostiglio"}, [], D).pezzi, []);
@@ -47,4 +47,9 @@ test("stili: varianti e pavimenti; ripiego se un pezzo caricato da file manca", 
 test("tavolo da 6 girato di 90°: sempre 6 sedie sui lati lunghi", () => {
   const p = arredaLocale({pts:rect(0, 0, 4.2, 6.5), name:"Pranzo"}, [{a:[4.2, 5], b:[4.2, 5.9], kind:"door"}], D, "scandinavo").pezzi;
   assert.equal(p.filter(x => x.ref === "sedia").length, 6);
+});
+test("palette dello stile sui tessuti e tappeto sotto il letto matrimoniale", () => {
+  const p = arredaLocale({pts:rect(0, 0, 4.4, 3.8), name:"Camera"}, [{a:[3.2, 3.8], b:[4, 3.8], kind:"door"}], D, "contemporaneo").pezzi;
+  assert.deepEqual(p.find(x => x.ref === "letto2").mats, {tessuto:"tessuto_antracite", tessuto_beige:"tessuto_terracotta"});
+  assert.equal(p.filter(x => x.ref === "tappeto").length, 1);
 });
