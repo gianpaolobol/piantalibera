@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HxXXntX4QMSacFyKBFcYc8mTpoWclnBEuCT5uADzVuE=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sESjySW/WWKwq+rT2EI1eoTcIdpOaQZPRqqeZWeu+2g=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -8747,7 +8747,7 @@ function pavimentoStile(tipo, stile){ const ST = STILI_ARREDO[stile]; const z = 
    Lo spaccato usa la sezione a +1,20 m già presente (S.show3d = "section"), con una camera a proiezione
    parallela, i muri tagliati campiti in scuro e lo sfondo trasparente (due passate, su nero e su bianco).
    ============================================================ */
-const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
+const ANN = {stileArredo:"contemporaneo", soloVuoti:true, pavimenti:true, testa:"scura", sfondo:"trasparente", ao:true, taglio:"1.3", proiezione:"prospettiva", az:"se", el:55, res:3000, alpha:true, stile:"colori", legenda:true, busy:false, preview:null};
 const ANN_AZ = {se:45, so:-45, no:-135, ne:135};
 const ANN_CUT = 1.2;   // taglio della pianta per le campiture (porte e finestre sezionate a 1,20 m, come in pianta)
 /** Altezza del taglio dello spaccato: 1,90 m (finestre leggibili), 1,30 m (più arredo in vista) o muro intero senza soffitto. */
@@ -8780,13 +8780,15 @@ function annPianta(lid, taglio, cutH = ANN_CUT){
 }
 
 /** Campiture dei muri tagliati: poligoni scuri appena sotto il piano di sezione. */
+const ANN_TESTA = {scura:"#25282e", bianca:"#f1efea"};
+const ANN_SFONDO = {trasparente:null, bianco:"#ffffff", azzurro:"#e6eef3"};
 function annCapMesh(L, cutH){
   const y = L.elev + cutH - .004, pos = [];
   for (const q of annPianta(L.id, true, cutH).muri){ const v = q.map(p => [p[0], y, p[1]]); pos.push(...v[0], ...v[1], ...v[2], ...v[0], ...v[2], ...v[3]); }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   // colore voluto in sRGB, convertito in lineare: senza conversione l'uscita sRGB lo schiarisce (#2b2f36 diventava ~#73777f)
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:new THREE.Color("#25282e").convertSRGBToLinear(), side:THREE.DoubleSide, toneMapped:false}));
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:new THREE.Color(ANN_TESTA[ANN.testa] || ANN_TESTA.scura).convertSRGBToLinear(), side:THREE.DoubleSide, toneMapped:false}));
   m.userData = {cat:"cap", level:L.id}; m.name = "Campitura del taglio"; return m;
 }
 
@@ -8797,7 +8799,7 @@ function annLato(az){ const a = THREE.MathUtils.degToRad(az); return facadeName(
 function spaccatoCanvas(opt = {}){
   const L = level(), az = THREE.MathUtils.degToRad(ANN_AZ[opt.az || ANN.az] ?? 45), el = THREE.MathUtils.degToRad(opt.el || ANN.el), cutH = annCut(L), persp = (opt.proiezione || ANN.proiezione) !== "parallela";
   const prev = {show:S.show3d, vcut:S.vcut, cutH:S.cutH}; S.show3d = "section"; S.vcut = null; S.cutH = cutH; applyVisibility();
-  const gv = groundVis(false), cap = annCapMesh(L, cutH), nascosti = [], luci = annLuceDiffusa(); if (cap) modelGroup.add(cap);
+  const gv = groundVis(false), cap = annCapMesh(L, cutH), nascosti = [], luci = annLuceDiffusa(); let camPrima = null; if (cap) modelGroup.add(cap);
   try {
     modelGroup.updateMatrixWorld(true);
     // inquadratura sull'edificio del piano: muri e pavimenti; ciò che sta fuori (alberi, persone, auto in giardino) si nasconde per lo scatto
@@ -8833,13 +8835,23 @@ function spaccatoCanvas(opt = {}){
       fill = Math.max(x1 - x0 + 2 * pad, y1 - y0 + 2 * pad) / (asp >= 1 ? 2 * hw : 2 * hh);
     }
     const su = (col) => () => { const bg = scene.background; scene.background = new THREE.Color(col); return () => { scene.background = bg; }; };
-    viewCamOverride = cam;
+    // prospettiva: la camera principale prende l'inquadratura dello spaccato, così il rendering di qualità aggiunge l'occlusione ambientale (SSAO):
+    // l'ombra morbida negli angoli e sotto gli arredi che dà profondità senza ombre portate. Parallela: camera temporanea, senza SSAO.
+    const ao = persp && (opt.ao ?? ANN.ao);
+    if (ao){ camPrima = {p:camera.position.clone(), q:camera.quaternion.clone(), fov:camera.fov, zoom:camera.zoom, near:camera.near, far:camera.far, aspect:camera.aspect};
+      camera.position.copy(cam.position); camera.quaternion.copy(cam.quaternion); Object.assign(camera, {fov:cam.fov, zoom:cam.zoom, near:cam.near, far:cam.far, aspect:cam.aspect}); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); }
+    else viewCamOverride = cam;
     // risoluzione richiesta sul disegno ritagliato, non sull'intera finestra (renderAt resta entro 4096 px)
-    const long = Math.round((opt.res || ANN.res) / Math.max(.2, fill)), A = renderAt(1, su("#000000"), {longSide:long, plain:true}), B = (opt.alpha ?? ANN.alpha) ? renderAt(1, su("#ffffff"), {longSide:long, plain:true}) : null;
+    const long = Math.round((opt.res || ANN.res) / Math.max(.2, fill)), hq = ao ? {hq:true} : {plain:true};
+    const A = renderAt(1, su("#000000"), {longSide:long, ...hq}), B = (opt.alpha ?? ANN.alpha) ? renderAt(1, su("#ffffff"), {longSide:long, ...hq}) : null;
     viewCamOverride = null;
-    return annMatte(A, B, opt.alpha ?? ANN.alpha);
+    const out = annMatte(A, B, opt.alpha ?? ANN.alpha), fondo = ANN_SFONDO[opt.sfondo || ANN.sfondo];
+    if (!fondo) return out;
+    const c2 = document.createElement("canvas"); c2.width = out.width; c2.height = out.height; const g2 = c2.getContext("2d"); g2.fillStyle = fondo; g2.fillRect(0, 0, c2.width, c2.height); g2.drawImage(out, 0, 0); return c2;
   } finally {
-    viewCamOverride = null; luci(); for (const o of nascosti) o.visible = true; if (cap){ modelGroup.remove(cap); cap.geometry.dispose(); cap.material.dispose(); }
+    viewCamOverride = null; luci(); for (const o of nascosti) o.visible = true;
+    if (camPrima){ camera.position.copy(camPrima.p); camera.quaternion.copy(camPrima.q); Object.assign(camera, {fov:camPrima.fov, zoom:camPrima.zoom, near:camPrima.near, far:camPrima.far, aspect:camPrima.aspect}); camera.updateProjectionMatrix(); }
+    if (cap){ modelGroup.remove(cap); cap.geometry.dispose(); cap.material.dispose(); }
     groundVis(gv); S.show3d = prev.show; S.vcut = prev.vcut; S.cutH = prev.cutH; applyVisibility(); placeSun(); render3D();
   }
 }
@@ -8861,11 +8873,14 @@ function annMatte(A, B, alpha){
   const w = A.width, h = A.height, a = A.getContext("2d").getImageData(0, 0, w, h), d = a.data;
   const b = B ? B.getContext("2d").getImageData(0, 0, w, h).data : null;
   let mx0 = w, my0 = h, mx1 = -1, my1 = -1;
+  // colore reale dello sfondo nelle due passate (il rendering di qualità può non dare nero e bianco esatti): letto nell'angolo
+  const k0 = [d[0], d[1], d[2]], k1 = b ? [b[0], b[1], b[2]] : [255, 255, 255], span = Math.max(30, (k1[0] - k0[0]) + (k1[1] - k0[1]) + (k1[2] - k0[2]));
   for (let i = 0, p = 0; i < d.length; i += 4, p++){
     let al;
-    if (b){ al = 1 - ((b[i] - d[i]) + (b[i + 1] - d[i + 1]) + (b[i + 2] - d[i + 2])) / 765; al = al < 0 ? 0 : al > 1 ? 1 : al;
-      if (al > .004){ d[i] = Math.min(255, d[i] / al); d[i + 1] = Math.min(255, d[i + 1] / al); d[i + 2] = Math.min(255, d[i + 2] / al); } d[i + 3] = Math.round(al * 255); }
-    else { al = d[i] + d[i + 1] + d[i + 2] > 3 ? 1 : 0; if (!al){ d[i] = d[i + 1] = d[i + 2] = 255; } d[i + 3] = 255; }
+    if (b){ al = 1 - ((b[i] - d[i]) + (b[i + 1] - d[i + 1]) + (b[i + 2] - d[i + 2])) / span; al = al < 0 ? 0 : al > 1 ? 1 : al;
+      if (al > .004) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.min(255, (d[i + c] - k0[c] * (1 - al)) / al));
+      d[i + 3] = Math.round(al * 255); }
+    else { al = Math.abs(d[i] - k0[0]) + Math.abs(d[i + 1] - k0[1]) + Math.abs(d[i + 2] - k0[2]) > 6 ? 1 : 0; if (!al){ d[i] = d[i + 1] = d[i + 2] = 255; } d[i + 3] = 255; }
     if (al > .03){ const x = p % w, y = (p / w) | 0; if (x < mx0) mx0 = x; if (x > mx1) mx1 = x; if (y < my0) my0 = y; if (y > my1) my1 = y; }
   }
   A.getContext("2d").putImageData(a, 0, 0);
@@ -8936,7 +8951,9 @@ function annuncioHTML(){
     <div class="row"><div class="f"><label class="lbl" for="annAz">Visto da</label><select id="annAz" class="inp">${Object.keys(ANN_AZ).map(k => opt(k, ANN.az, annLato(ANN_AZ[k]))).join("")}</select></div>
       <div class="f"><label class="lbl" for="annEl">Inclinazione</label><select id="annEl" class="inp">${opt(40, ANN.el, "40° (più profondità)")}${opt(55, ANN.el, "55° (equilibrata)")}${opt(70, ANN.el, "70° (più pianta)")}</select></div></div>
     <div class="row"><div class="f"><label class="lbl" for="annTaglio">Muri tagliati a</label><select id="annTaglio" class="inp">${opt("1.3", ANN.taglio, "1,30 m (come le planimetrie 3D)")}${opt("1.9", ANN.taglio, "1,90 m (finestre più leggibili)")}${opt("intero", ANN.taglio, "Muro intero, senza soffitto")}</select></div>
-      <div></div></div>
+      <div class="f"><label class="lbl" for="annTesta">Testa dei muri</label><select id="annTesta" class="inp">${opt("scura", ANN.testa, "Scura (più contrasto)")}${opt("bianca", ANN.testa, "Bianca (come gli studi per agenzie)")}</select></div></div>
+    <div class="row"><div class="f"><label class="lbl" for="annSfondo">Sfondo</label><select id="annSfondo" class="inp">${opt("trasparente", ANN.sfondo, "Trasparente (PNG)")}${opt("bianco", ANN.sfondo, "Bianco (per i portali)")}${opt("azzurro", ANN.sfondo, "Azzurro chiaro")}</select></div>
+      <label class="chk"><input type="checkbox" id="annAo"${ANN.ao ? " checked" : ""}> Ombre morbide negli angoli</label></div>
     <div class="row"><div class="f"><label class="lbl" for="annRes">Lato lungo</label><select id="annRes" class="inp">${opt(2000, ANN.res, "2000 px")}${opt(3000, ANN.res, "3000 px")}${opt(4096, ANN.res, "4096 px")}</select></div>
       <label class="chk"><input type="checkbox" id="annAlpha"${ANN.alpha ? " checked" : ""}> Sfondo trasparente</label></div>
     <div class="btns"><button class="btn primary" id="annSpac"${nw ? "" : " disabled"}>Scarica lo spaccato (PNG)</button><button class="btn" id="annSpacTutti"${nw ? "" : " disabled"}>Tutti e 4 i lati (.zip)</button></div>
@@ -8976,8 +8993,9 @@ $("#panel-export").addEventListener("change", e => { const t = e.target;
   if (t.id === "annAz") ANN.az = t.value; if (t.id === "annEl") ANN.el = +t.value; if (t.id === "annRes") ANN.res = +t.value; if (t.id === "annAlpha") ANN.alpha = t.checked;
   if (t.id === "arrStile") ANN.stileArredo = t.value; if (t.id === "arrVuoti") ANN.soloVuoti = t.checked; if (t.id === "arrPav") ANN.pavimenti = t.checked;
   if (t.id === "annStile") ANN.stile = t.value; if (t.id === "annLeg") ANN.legenda = t.checked;
+  if (t.id === "annTesta") ANN.testa = t.value; if (t.id === "annSfondo") ANN.sfondo = t.value; if (t.id === "annAo") ANN.ao = t.checked;
   if (t.id === "annTaglio") ANN.taglio = t.value; if (t.id === "annProi") ANN.proiezione = t.value;
-  if (["annAz", "annEl", "annTaglio", "annProi"].includes(t.id)) ANN.preview = null;
+  if (["annAz", "annEl", "annTaglio", "annProi", "annTesta", "annSfondo", "annAo"].includes(t.id)) ANN.preview = null;
   if (t.id === "shAvviso"){ P.avviso = {on:t.checked, testo:P.avviso?.testo || AVVISO_DEF}; commit(); renderExport(); }
   if (t.id === "shAvvisoTxt"){ P.avviso = {on:!!P.avviso?.on, testo:t.value.trim().slice(0, 300) || AVVISO_DEF}; commit(); }
 });

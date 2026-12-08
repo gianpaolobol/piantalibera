@@ -96,3 +96,19 @@ Su indicazione di Gian, dopo il confronto con i servizi del settore (RoomSketche
   - Tappeto sotto il letto matrimoniale; pianta in vaso nel soggiorno.
   - Pavimenti: legno nella zona giorno e nella zona notte; gres, marmo o cemento in cucina e bagno, secondo lo stile.
   - Le piante dentro casa restano nello scatto; escono il verde fuori dai locali e le persone.
+
+### Allineamento a planimetriacasa.it [Claude, 2026-12-08]
+
+Su richiesta di Gian. Le loro planimetrie 3D (servizio a 37–39 €, 3–4 giorni) hanno:
+- sfondo bianco o azzurro chiaro;
+- teste dei muri bianche;
+- legno chiaro nella zona giorno e nella zona notte, gres grigio in cucina e bagno;
+- arredi moderni con pochi accenti di colore;
+- ombre morbide con occlusione negli angoli;
+- nessuna scritta.
+
+Aggiunto allo spaccato:
+- **Ombre morbide negli angoli** (SSAO, attivo per impostazione): per lo scatto la camera principale prende l'inquadratura e si usa il rendering di qualità.
+- **Testa dei muri:** scura (predefinita, scelta da Gian) o bianca, come gli studi.
+- **Sfondo:** trasparente, bianco per i portali, o azzurro chiaro.
+- **Trasparenza:** calcolata sul colore reale dello sfondo, letto nell'angolo, perché il rendering di qualità non dà nero e bianco esatti.
