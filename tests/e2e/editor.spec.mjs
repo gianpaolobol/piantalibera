@@ -345,8 +345,8 @@ test("[Claude] comparativa: stato di fatto fissato, gialli e rossi nella pianta 
   expect(r.show).toBe(true); expect(r.dem).toBeGreaterThan(.2); expect(r.nuovo).toBeGreaterThan(.1);
   const pages = await page.evaluate(() => buildSheets().pages.map(p => p.title));
   expect(pages[1]).toMatch(/^Comparativa .*: stato di fatto e progetto$/);
-  expect(pages).toContain("Prospetti e sezione comparativi");   // la porta nuova è in un muro di facciata
-  const sv2 = await page.evaluate(() => pageSVG(buildSheets().pages.find(p => p.title === "Prospetti e sezione comparativi")));
+  expect(pages).toContain("Prospetti e sezioni comparativi");   // la porta nuova è in un muro di facciata
+  const sv2 = await page.evaluate(() => pageSVG(buildSheets().pages.find(p => p.title === "Prospetti e sezioni comparativi")));
   expect(sv2).toContain(`fill="#f2c200"`); expect(sv2).toContain("in vista");
   const svg = await page.evaluate(() => pageSVG(buildSheets().pages[1]));
   expect(svg).toContain(`fill="#f2c200"`); expect(svg).toContain(`fill="#e0281e"`); expect(svg).toContain("Demolizioni");
@@ -361,6 +361,24 @@ test("[Claude] comparativa: stato di fatto fissato, gialli e rossi nella pianta 
   await page.click('[data-tab="export"]'); await page.click("#cmpDel");
   expect(await page.evaluate(() => !!P.sdf)).toBe(false);
   await page.evaluate(() => undo()); expect(await page.evaluate(() => !!P.sdf)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("[Claude] più sezioni: B-B aggiunta, segnata in pianta, con il suo foglio; si toglie e resta nel progetto salvato (P7-01)", async ({ page }) => {
+  const errors = await open(page);
+  await page.click('[data-tab="export"]');
+  await page.click("#tvSecAdd");
+  await expect(page.locator("#tvSecA0")).toHaveValue("z");   // la seconda sezione nasce perpendicolare alla A-A
+  await page.fill("#tvSecP0", "2,5"); await page.press("#tvSecP0", "Tab");
+  expect(await page.evaluate(() => tav().more[0].pos)).toBeCloseTo(2.5, 5);
+  const titles = await page.evaluate(() => buildSheets().pages.map(p => p.title));
+  expect(titles).toContain("Sezione A-A"); expect(titles).toContain("Sezione B-B");
+  const plan = await page.evaluate(() => pageSVG(buildSheets().pages[0]));
+  expect(plan).toMatch(/>B<\/text>/); expect(plan).toMatch(/>A<\/text>/);
+  const kept = await page.evaluate(async () => { const d = projectData(); await openProjectData(JSON.parse(JSON.stringify(d))); return tav().more?.length; });
+  expect(kept).toBe(1);
+  await page.click('[data-tab="export"]'); await page.click('[data-secdel="0"]');
+  expect(await page.evaluate(() => buildSheets().pages.map(p => p.title))).not.toContain("Sezione B-B");
   expect(errors).toEqual([]);
 });
 

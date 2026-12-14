@@ -29,7 +29,7 @@ Un progetto con versione superiore a quella dell'editor viene aperto comunque, c
 | `sun` | `{az, el}` | gradi |
 | `site` | `{auto, city, lat, lon, tz, dst, north, date:"AAAA-MM-GG", hour}` | sole da luogo, data e ora |
 | `lightsMode` | `"auto"` · `"on"` · `"off"` | |
-| `tav` | `{paper:"A4"…"A1", scale:50·100·200, color, chains, furniture, comp, cmp, cmpShow, sec:{axis:"x"·"z", pos, dir:±1}}` | impostazioni delle tavole; `cmp` tavole comparative, `cmpShow` gialli e rossi nella pianta |
+| `tav` | `{paper:"A4"…"A1", scale:50·100·200, color, chains, furniture, comp, cmp, cmpShow, sec:{axis:"x"·"z", pos, dir:±1}, more?:[{axis, pos, dir}]}` | impostazioni delle tavole; `more` fino a cinque sezioni oltre la A-A (B-B … F-F); `cmp` tavole comparative, `cmpShow` gialli e rossi nella pianta |
 | `sdf` | `{date:"AAAA-MM-GG", levels:[{id, name, elev, height}], walls:[{id, level, a, b, thick, height?}], openings:[{wall, t, w, type, sill?, h?}]}` | facoltativo: stato di fatto per la comparativa gialli e rossi (`shared/comparativa.js`); solo geometria, nessun dato personale |
 | `prices` | `{[voce]: numero}` | prezzi unitari del computo (non inviati con il link per il cliente) |
 | `share` | `{id, expires_at}` | link per il cliente attivo; il token per modificarlo resta fuori dal progetto |

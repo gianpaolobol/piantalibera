@@ -44,19 +44,19 @@ function cmpLegend(g, x, y, lv, where){
   row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² ${where}`);
   row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² ${where}`);
 }
-/* fogli «Prospetti e sezione comparativi»: solo le viste con differenze, dopo la sezione A-A (chiamata da buildSheets) */
-function cmpOrthoSheets(newPage, T, notes, views, sec){
+/* fogli «Prospetti e sezioni comparativi»: solo le viste con differenze, dopo le sezioni (chiamata da buildSheets) */
+function cmpOrthoSheets(newPage, T, notes, views, secs){
   if (!P.sdf || T.cmp === false) return;
   const items = [], has = dv => dv.demoliti.length || dv.costruiti.length;
   for (const x of views){ const d = [x.d.x, x.d.z], dv = viewDiff(elevationRects(P.sdf, d), elevationRects(P, d)); if (has(dv)) items.push({v:x.v, ex:x.ex, dv, title:x.name[0].toUpperCase() + x.name.slice(1)}); }
-  if (sec?.ex){ const s = sec.s, dv = viewDiff(sectionRects(P.sdf, s.axis, s.pos, s.dir), sectionRects(P, s.axis, s.pos, s.dir)); if (has(dv)) items.push({v:sec.v, ex:sec.ex, dv, title:"Sezione A-A"}); }
+  for (const sc of secs || []){ const s = sc.s, dv = viewDiff(sectionRects(P.sdf, s.axis, s.pos, s.dir), sectionRects(P, s.axis, s.pos, s.dir)); if (has(dv)) items.push({v:sc.v, ex:sc.ex, dv, title:`Sezione ${s.name}-${s.name}`}); }
   if (!items.length) return;
   const [W, H] = PAPERS[T.paper] || PAPERS.A3, A = titleBlock(new VRec(), {w:W, h:H}, "", "", 1, 1), LEG = 18;
   const wm = Math.max(...items.map(x => x.ex.u1 - x.ex.u0)) + 3, hm = Math.max(...items.map(x => x.ex.y1 - x.ex.y0)) + 4.5;
   const fits = ([c, r]) => wm * 1000 / T.scale <= A.w / c - 14 && hm * 1000 / T.scale <= (A.h - LEG) / r - 10;
   const [cols, rows] = [[2, 2], [2, 1], [1, 2], [1, 1]].find(fits) || [2, 2], per = cols * rows, N = Math.ceil(items.length / per);
   for (let p0 = 0; p0 < items.length; p0 += per){ const part = items.slice(p0, p0 + per), pg = newPage();
-    pg.title = `Prospetti e sezione comparativi${N > 1 ? ` (${p0 / per + 1}/${N})` : ""}`; pg.draw = area => {
+    pg.title = `Prospetti e sezioni comparativi${N > 1 ? ` (${p0 / per + 1}/${N})` : ""}`; pg.draw = area => {
       const g = pg.g, cw = area.w / cols, ch = (area.h - LEG) / rows, sc = fitScale(wm, hm, {w:cw - 14, h:ch - 10}, T.scale), k = 1000 / sc; if (sc !== T.scale && p0 === 0) notes.push(`Prospetti comparativi: scala 1:${sc} per stare nel foglio`); pg.scaleTxt = `1:${sc}`;
       let dem = 0, nuovo = 0;
       part.forEach((x, i) => { const cx = area.x + (i % cols) * cw, cy = area.y + Math.floor(i / cols) * ch, dw = (x.ex.u1 - x.ex.u0) * k, dh = (x.ex.y1 - x.ex.y0) * k;
