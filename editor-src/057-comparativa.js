@@ -33,16 +33,47 @@ function cmpSheets(newPage, T, notes, lvls){
       draw2D({g, cmp:true, after:gg => { if (T.chains) autoChains(gg, L.id); }});
       g.restore(); hidden.forEach(o => delete o.hidden);
       northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
-      cmpLegend(g, area.x + 4, area.y + area.h - 19, lv);
+      cmpLegend(g, area.x + 4, area.y + area.h - 19, lv, "in pianta");
     };
   }
 }
-function cmpLegend(g, x, y, lv){
+function cmpLegend(g, x, y, lv, where){
   const row = (dy, fill, line, label) => { g.poly([[x, y + dy - 2.6], [x + 6, y + dy - 2.6], [x + 6, y + dy + .4], [x, y + dy + .4]], {fill, stroke:line, lw:.2}); g.text(label, x + 8, y + dy, 2.5); };
   g.text(`Legenda · stato di fatto del ${cmpDate(P.sdf.date) || "—"}`, x, y - 4, 2.4, {bold:true});
   row(0, "#1c1c1c", "#1c1c1c", "Esistente da conservare");
-  row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² in pianta`);
-  row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² in pianta`);
+  row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² ${where}`);
+  row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² ${where}`);
+}
+/* fogli «Prospetti e sezione comparativi»: solo le viste con differenze, dopo la sezione A-A (chiamata da buildSheets) */
+function cmpOrthoSheets(newPage, T, notes, views, sec){
+  if (!P.sdf || T.cmp === false) return;
+  const items = [], has = dv => dv.demoliti.length || dv.costruiti.length;
+  for (const x of views){ const d = [x.d.x, x.d.z], dv = viewDiff(elevationRects(P.sdf, d), elevationRects(P, d)); if (has(dv)) items.push({v:x.v, ex:x.ex, dv, title:x.name[0].toUpperCase() + x.name.slice(1)}); }
+  if (sec?.ex){ const s = sec.s, dv = viewDiff(sectionRects(P.sdf, s.axis, s.pos, s.dir), sectionRects(P, s.axis, s.pos, s.dir)); if (has(dv)) items.push({v:sec.v, ex:sec.ex, dv, title:"Sezione A-A"}); }
+  if (!items.length) return;
+  const [W, H] = PAPERS[T.paper] || PAPERS.A3, A = titleBlock(new VRec(), {w:W, h:H}, "", "", 1, 1), LEG = 18;
+  const wm = Math.max(...items.map(x => x.ex.u1 - x.ex.u0)) + 3, hm = Math.max(...items.map(x => x.ex.y1 - x.ex.y0)) + 4.5;
+  const fits = ([c, r]) => wm * 1000 / T.scale <= A.w / c - 14 && hm * 1000 / T.scale <= (A.h - LEG) / r - 10;
+  const [cols, rows] = [[2, 2], [2, 1], [1, 2], [1, 1]].find(fits) || [2, 2], per = cols * rows, N = Math.ceil(items.length / per);
+  for (let p0 = 0; p0 < items.length; p0 += per){ const part = items.slice(p0, p0 + per), pg = newPage();
+    pg.title = `Prospetti e sezione comparativi${N > 1 ? ` (${p0 / per + 1}/${N})` : ""}`; pg.draw = area => {
+      const g = pg.g, cw = area.w / cols, ch = (area.h - LEG) / rows, sc = fitScale(wm, hm, {w:cw - 14, h:ch - 10}, T.scale), k = 1000 / sc; if (sc !== T.scale && p0 === 0) notes.push(`Prospetti comparativi: scala 1:${sc} per stare nel foglio`); pg.scaleTxt = `1:${sc}`;
+      let dem = 0, nuovo = 0;
+      part.forEach((x, i) => { const cx = area.x + (i % cols) * cw, cy = area.y + Math.floor(i / cols) * ch, dw = (x.ex.u1 - x.ex.u0) * k, dh = (x.ex.y1 - x.ex.y0) * k;
+        const ox = cx + (cw - dw) / 2 + 4, oy = cy + (ch + dh) / 2 - 2; drawOrtho(g, x.v, ox, oy, k, T.color, x.ex); drawOrthoCmp(g, x, ox, oy, k);
+        g.text(x.title, cx + cw / 2, oy + 6, 3, {align:"center", bold:true});
+        for (const r of x.dv.demoliti) dem += (r.x1 - r.x0) * (r.y1 - r.y0); for (const r of x.dv.costruiti) nuovo += (r.x1 - r.x0) * (r.y1 - r.y0); });
+      cmpLegend(g, area.x + 4, area.y + area.h - 10, {areaDem:dem, areaNew:nuovo}, "in vista");
+    }; }
+}
+/* gialli e rossi sopra una vista ortogonale; dentro i gialli si ridisegnano telai, vetri e porte del progetto */
+function drawOrthoCmp(g, x, ox, oy, k){
+  const X = u => ox + (u - x.ex.u0) * k, Y = y => oy - (y - x.ex.y0) * k, box = r => [[X(r.x0), Y(r.y0)], [X(r.x1), Y(r.y0)], [X(r.x1), Y(r.y1)], [X(r.x0), Y(r.y1)]];
+  for (const r of x.dv.costruiti) g.poly(box(r), {fill:CMP_COL.nuovo, stroke:CMP_COL.nuovoLine, lw:.18});
+  for (const r of x.dv.demoliti){ g.poly(box(r), {fill:CMP_COL.dem, stroke:CMP_COL.demLine, lw:.18});
+    for (const p of x.v.polys){ if (!["frame", "glass", "door", "sill"].includes(p.cat)) continue;
+      if (!p.pts.some(q => q[0] > r.x0 - 1e-3 && q[0] < r.x1 + 1e-3 && q[1] > r.y0 - 1e-3 && q[1] < r.y1 + 1e-3)) continue;
+      const pts = p.pts.map(q => [X(q[0]), Y(q[1])]); for (let i = 0; i < pts.length; i++) if (p.e[i]) g.line(pts[i], pts[(i + 1) % pts.length], .2, "#222"); } }
 }
 
 /* ---------- scheda Esporta → Tavole tecniche ---------- */

@@ -94,7 +94,7 @@ test("piani con id diversi ma stessa quota si confrontano fra loro", () => {
 test("copia dello stato di fatto: arrotonda al millimetro e conserva solo il necessario", () => {
   const p = {...casa(), name:"X", objects:[{id:"o"}], openings:[{id:"q", wall:"s", t:1.00049, w:.8, h:2.1, sill:0, type:"door", style:"battente"}]};
   const s = sdfSnapshot(p, "2026-12-14");
-  assert.equal(s.date, "2026-12-14"); assert.equal(s.walls.length, 5); assert.deepEqual(s.openings, [{wall:"s", t:1, w:.8, type:"door"}]);
+  assert.equal(s.date, "2026-12-14"); assert.equal(s.walls.length, 5); assert.deepEqual(s.openings, [{wall:"s", t:1, w:.8, type:"door", sill:0, h:2.1}]);
   assert.equal(s.objects, undefined);
   const c = comparativa(s, p); assert.equal(c.demoliti.length, 0); assert.equal(c.costruiti.length, 0);
 });
@@ -104,4 +104,48 @@ test("i rettangoli pieni seguono i vani e allungano i capi di mezzo spessore", (
   const r = wallSolidRects(w, [{wall:"s", t:2, w:1, type:"window"}]);
   assert.deepEqual(r.map(q => [q.u0, q.u1]), [[-.15, 1.5], [2.5, 4.15]]);
   assert.deepEqual(rectCorners(r[0]).map(p => p.map(v => +v.toFixed(3))), [[-.15, -.15], [1.5, -.15], [1.5, .15], [-.15, .15]]);
+});
+
+import { elevationRects, sectionRects, viewDiff } from "../shared/comparativa.js";
+const casaH = () => { const c = casa(); c.levels = [{id:"L0", name:"Piano terra", elev:0, height:3}]; return c; };
+const area2 = rs => rs.reduce((s, r) => s + (r.x1 - r.x0) * (r.y1 - r.y0), 0);
+
+test("prospetto nord: finestra nuova nel muro esistente = demolizione della sua sagoma", () => {
+  // la y della pianta cresce verso sud: il muro «s» (y = 0) è il muro nord; d = [0, 1] guarda verso sud, quindi lo ha davanti
+  const p = casaH(); p.openings = [{wall:"s", t:1, w:1.2, h:1.4, sill:.9, type:"window"}];
+  const dv = viewDiff(elevationRects(casaH(), [0, 1]), elevationRects(p, [0, 1]));
+  near(area2(dv.demoliti), 1.2 * 1.4); assert.equal(dv.costruiti.length, 0);
+});
+
+test("prospetto: un muro interno nascosto dalla facciata non compare, anche se demolito", () => {
+  const s = casaH(); s.walls.push({id:"i", level:"L0", a:[1, 1.5], b:[3, 1.5], thick:.1});   // parallelo alla facciata, dietro
+  const dv = viewDiff(elevationRects(s, [0, 1]), elevationRects(casaH(), [0, 1]));
+  assert.equal(dv.demoliti.length, 0); assert.equal(dv.costruiti.length, 0);
+});
+
+test("prospetto: porta allargata e finestra alzata", () => {
+  const s = casaH(); s.openings = [{wall:"s", t:1, w:.8, h:2.1, sill:0, type:"door"}, {wall:"s", t:3, w:1, h:1.2, sill:1, type:"window"}];
+  const p = casaH(); p.openings = [{wall:"s", t:1, w:1, h:2.1, sill:0, type:"door"}, {wall:"s", t:3, w:1, h:1.2, sill:1.2, type:"window"}];
+  const dv = viewDiff(elevationRects(s, [0, 1]), elevationRects(p, [0, 1]));
+  near(area2(dv.demoliti), 2 * .1 * 2.1 + 1 * .2);   // due strisce della porta + la fascia sopra la finestra (1,20 → 2,40 era 1,00 → 2,20)
+  near(area2(dv.costruiti), 1 * .2);                  // davanzale rialzato: la fascia 1,00 → 1,20 si tampona
+});
+
+test("sezione: il taglio attraverso il tramezzo demolito è giallo, alto quanto il piano", () => {
+  const p = casaH(); p.walls = p.walls.filter(w => w.id !== "t");
+  // sezione orizzontale in pianta a y = 1,5, che taglia il tramezzo verticale a x = 2
+  const dv = viewDiff(sectionRects(casaH(), "z", 1.5, 1), sectionRects(p, "z", 1.5, 1));
+  near(area2(dv.demoliti), .1 * 3); assert.equal(dv.costruiti.length, 0);
+});
+
+test("sezione attraverso una porta: il vano non è muro tagliato", () => {
+  const s = casaH(); s.openings = [{wall:"t", t:1.5, w:.8, h:2.1, sill:0, type:"door"}];
+  const r = sectionRects(s, "z", 1.5, 1).filter(q => q.x0 < -1.9 && q.x1 > -2.1);   // u = −x guardando verso +y
+  near(area2(r), .1 * (3 - 2.1));   // resta solo l'architrave sopra la porta
+});
+
+test("stato di fatto senza altezze (copie del primo giorno): valori del piano e tipici", () => {
+  const s = casaH(); delete s.levels[0].height; s.openings = [{wall:"s", t:1, w:1, type:"window"}];
+  const r = elevationRects(s, [0, 1]), hole = 4.3 * 2.7 - area2(r.filter(q => q.y1 <= 2.7 + 1e-9));
+  near(hole, 1 * 1.2, 1e-6);   // finestra tipica: davanzale 0,90, altezza 1,20; piano alto 2,70
 });

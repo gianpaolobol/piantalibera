@@ -345,6 +345,9 @@ test("[Claude] comparativa: stato di fatto fissato, gialli e rossi nella pianta 
   expect(r.show).toBe(true); expect(r.dem).toBeGreaterThan(.2); expect(r.nuovo).toBeGreaterThan(.1);
   const pages = await page.evaluate(() => buildSheets().pages.map(p => p.title));
   expect(pages[1]).toMatch(/^Comparativa .*: stato di fatto e progetto$/);
+  expect(pages).toContain("Prospetti e sezione comparativi");   // la porta nuova è in un muro di facciata
+  const sv2 = await page.evaluate(() => pageSVG(buildSheets().pages.find(p => p.title === "Prospetti e sezione comparativi")));
+  expect(sv2).toContain(`fill="#f2c200"`); expect(sv2).toContain("in vista");
   const svg = await page.evaluate(() => pageSVG(buildSheets().pages[1]));
   expect(svg).toContain(`fill="#f2c200"`); expect(svg).toContain(`fill="#e0281e"`); expect(svg).toContain("Demolizioni");
   // la pianta dell'editor mostra i colori quando è attivo «Mostra gialli e rossi»

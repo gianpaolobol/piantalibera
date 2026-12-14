@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PByq60+umTFt1ugUIdCNZ7O1epxZCT1UlvH+yCivY2Q=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kmYEN+ULyNnXdVjF1+XxEuplWqh31rQ1071jlTXFmY4=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -900,10 +900,72 @@ function comparativa(sdf, prog){
 /* copia dello stato di fatto da conservare nel progetto: solo ciò che serve al confronto */
 function sdfSnapshot(p, date){
   const r3 = v => Math.round(v * 1000) / 1000;
-  return {date, levels:p.levels.map(L => ({id:L.id, name:L.name, elev:L.elev})),
-    walls:p.walls.map(w => ({id:w.id, level:w.level, a:[r3(w.a[0]), r3(w.a[1])], b:[r3(w.b[0]), r3(w.b[1])], thick:r3(w.thick)})),
-    openings:p.openings.map(o => ({wall:o.wall, t:r3(o.t), w:r3(o.w), type:o.type}))};
+  return {date, levels:p.levels.map(L => ({id:L.id, name:L.name, elev:L.elev, height:L.height})),
+    walls:p.walls.map(w => ({id:w.id, level:w.level, a:[r3(w.a[0]), r3(w.a[1])], b:[r3(w.b[0]), r3(w.b[1])], thick:r3(w.thick), ...(w.height > 0 ? {height:r3(w.height)} : {})})),
+    openings:p.openings.map(o => ({wall:o.wall, t:r3(o.t), w:r3(o.w), type:o.type, sill:r3(o.sill || 0), h:r3(o.h || 0)}))};
 }
+
+/* ---------- prospetti e sezioni (rettangoli nel piano della vista: u in orizzontale, y in quota) ----------
+   La vista guarda lungo d = [dx, dz] in pianta (come projectTris in editor-src/050-tavole.js, con z = y della pianta):
+   u = −dz·x + dx·y, profondità = dx·x + dz·y (più piccola = più vicina a chi guarda). */
+const lvlOf = (st, id) => (st.levels || []).find(L => L.id === id) || {elev:0, height:2.7};
+function wallH(st, w){ const L = lvlOf(st, w.level); return {e:L.elev || 0, h:w.height > 0 ? w.height : (L.height > 0 ? L.height : 2.7)}; }
+const opH = o => ({sill:o.sill != null ? o.sill : (o.type === "door" ? 0 : .9), h:o.h > 0 ? o.h : (o.type === "door" ? 2.1 : 1.2)});
+
+/* rettangolo meno rettangolo, in {x0, x1, y0, y1} */
+function sub2(p, q){
+  if (q.x0 >= p.x1 || q.x1 <= p.x0 || q.y0 >= p.y1 || q.y1 <= p.y0) return [p];
+  const out = [], X0 = Math.max(p.x0, q.x0), X1 = Math.min(p.x1, q.x1);
+  if (q.x0 > p.x0) out.push({...p, x1:q.x0}); if (q.x1 < p.x1) out.push({...p, x0:q.x1});
+  if (q.y0 > p.y0) out.push({...p, x0:X0, x1:X1, y1:q.y0}); if (q.y1 < p.y1) out.push({...p, x0:X0, x1:X1, y0:q.y1});
+  return out;
+}
+function rects2Minus(A, B, min = CMP_MIN){
+  const out = [];
+  for (const a of A){ let ps = [{...a}]; for (const b of B){ ps = ps.flatMap(p => sub2(p, b)); if (!ps.length) break; }
+    for (const p of ps) if (p.x1 - p.x0 >= min && p.y1 - p.y0 >= min) out.push(p); }
+  return out;
+}
+
+/* parti di muro viste nel prospetto che guarda lungo d: solo i muri paralleli al piano della vista,
+   meno ciò che è coperto da muri più vicini; i vani (porte e finestre) sono buchi */
+function elevationRects(st, d){
+  const [dx, dz] = d, U = p => -dz * p[0] + dx * p[1], D = p => dx * p[0] + dz * p[1], items = [];
+  for (const w of st.walls || []){
+    const f = frameOf(w); if (Math.abs(f.u[0] * dx + f.u[1] * dz) > SIN_TOL) continue;
+    const ext = w.thick / 2, {e, h} = wallH(st, w), A = [w.a[0] - f.u[0] * ext, w.a[1] - f.u[1] * ext], B = [w.b[0] + f.u[0] * ext, w.b[1] + f.u[1] * ext];
+    const full = {x0:Math.min(U(A), U(B)), x1:Math.max(U(A), U(B)), y0:e, y1:e + h};
+    const holes = (st.openings || []).filter(o => o.wall === w.id).map(o => { const {sill, h:oh} = opH(o), p0 = [w.a[0] + f.u[0] * (o.t - o.w / 2), w.a[1] + f.u[1] * (o.t - o.w / 2)], p1 = [w.a[0] + f.u[0] * (o.t + o.w / 2), w.a[1] + f.u[1] * (o.t + o.w / 2)];
+      return {x0:Math.min(U(p0), U(p1)), x1:Math.max(U(p0), U(p1)), y0:e + sill, y1:Math.min(e + h, e + sill + oh)}; });
+    items.push({full, solid:rects2Minus([full], holes, 0), depth:D([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]) - ext});
+  }
+  const out = [];
+  for (const it of items){ const front = items.filter(o => o !== it && o.depth < it.depth - .05).map(o => o.full); out.push(...rects2Minus(it.solid, front, 0)); }
+  return out;
+}
+
+/* parti di muro tagliate dalla sezione: piano x = pos (axis "x") o y = pos (axis "z") della pianta, vista verso dir */
+function sectionRects(st, axis, pos, dir){
+  const out = [];
+  for (const w of st.walls || []){
+    const f = frameOf(w), ext = w.thick / 2, {e, h} = wallH(st, w);
+    // retta di taglio: P(λ) = (pos, λ) oppure (λ, pos); intervallo di λ dentro un rettangolo del muro (s ∈ [s0, s1], t ∈ [−ext, ext])
+    const P = l => axis === "x" ? [pos, l] : [l, pos], dP = axis === "x" ? [0, 1] : [1, 0];
+    const clip = (s0, s1) => { let lo = -Infinity, hi = Infinity; const p0 = P(0), rel = [p0[0] - w.a[0], p0[1] - w.a[1]];
+      for (const [ax, a0, a1] of [[f.u, s0, s1], [f.n, -ext, ext]]){ const c = rel[0] * ax[0] + rel[1] * ax[1], k = dP[0] * ax[0] + dP[1] * ax[1];
+        if (Math.abs(k) < 1e-9){ if (c < a0 || c > a1) return null; continue; }
+        let l0 = (a0 - c) / k, l1 = (a1 - c) / k; if (l0 > l1) [l0, l1] = [l1, l0]; lo = Math.max(lo, l0); hi = Math.min(hi, l1); }
+      return hi - lo > 1e-6 ? [lo, hi] : null; };
+    const toU = ([l0, l1]) => { const u0 = axis === "x" ? dir * l0 : -dir * l0, u1 = axis === "x" ? dir * l1 : -dir * l1; return [Math.min(u0, u1), Math.max(u0, u1)]; };
+    const span = clip(-ext, f.len + ext); if (!span) continue; const [x0, x1] = toU(span);
+    const holes = (st.openings || []).filter(o => o.wall === w.id).map(o => { const sp = clip(o.t - o.w / 2, o.t + o.w / 2); if (!sp) return null; const [a, b] = toU(sp), {sill, h:oh} = opH(o); return {x0:a, x1:b, y0:e + sill, y1:Math.min(e + h, e + sill + oh)}; }).filter(Boolean);
+    out.push(...rects2Minus([{x0, x1, y0:e, y1:e + h}], holes, 0));
+  }
+  return out;
+}
+
+/* demolito e costruito in una vista: rettangoli {x0, x1, y0, y1} */
+function viewDiff(oldR, newR){ return {demoliti:rects2Minus(oldR, newR), costruiti:rects2Minus(newR, oldR)}; }
 
 /* ---- 02-lib.js ---- */
 /* ============================================================
@@ -7119,6 +7181,7 @@ function buildSheets(){
       const ox = area.x + (area.w - (sex.u1 - sex.u0) * k) / 2 + 4, oy = area.y + (area.h + (sex.y1 - sex.y0) * k) / 2; drawOrtho(pgS.g, sv, ox, oy, k, T.color, sex);
       pgS.g.text("Sezione A-A", ox + (sex.u1 - sex.u0) * k / 2, oy + 7, 3.4, {align:"center", bold:true});
     }; }
+    if (typeof cmpOrthoSheets === "function") cmpOrthoSheets(newPage, T, notes, views, {s, v:sv, ex:sex});   // prospetti e sezione comparativi (057-comparativa.js)
     // computo
     if (T.comp){ const rows = computo(); if (rows.length){ const per = Math.floor((H - 70) / 5.2);
       for (let i = 0; i < rows.length; i += per){ const pg = newPage(), part = rows.slice(i, i + per), last = i + per >= rows.length; pg.title = "Computo delle quantità"; pg.scaleTxt = "—"; pg.draw = area => drawComputo(pg.g, area, part, last ? rows : null); } } }
@@ -8231,16 +8294,47 @@ function cmpSheets(newPage, T, notes, lvls){
       draw2D({g, cmp:true, after:gg => { if (T.chains) autoChains(gg, L.id); }});
       g.restore(); hidden.forEach(o => delete o.hidden);
       northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
-      cmpLegend(g, area.x + 4, area.y + area.h - 19, lv);
+      cmpLegend(g, area.x + 4, area.y + area.h - 19, lv, "in pianta");
     };
   }
 }
-function cmpLegend(g, x, y, lv){
+function cmpLegend(g, x, y, lv, where){
   const row = (dy, fill, line, label) => { g.poly([[x, y + dy - 2.6], [x + 6, y + dy - 2.6], [x + 6, y + dy + .4], [x, y + dy + .4]], {fill, stroke:line, lw:.2}); g.text(label, x + 8, y + dy, 2.5); };
   g.text(`Legenda · stato di fatto del ${cmpDate(P.sdf.date) || "—"}`, x, y - 4, 2.4, {bold:true});
   row(0, "#1c1c1c", "#1c1c1c", "Esistente da conservare");
-  row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² in pianta`);
-  row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² in pianta`);
+  row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² ${where}`);
+  row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² ${where}`);
+}
+/* fogli «Prospetti e sezione comparativi»: solo le viste con differenze, dopo la sezione A-A (chiamata da buildSheets) */
+function cmpOrthoSheets(newPage, T, notes, views, sec){
+  if (!P.sdf || T.cmp === false) return;
+  const items = [], has = dv => dv.demoliti.length || dv.costruiti.length;
+  for (const x of views){ const d = [x.d.x, x.d.z], dv = viewDiff(elevationRects(P.sdf, d), elevationRects(P, d)); if (has(dv)) items.push({v:x.v, ex:x.ex, dv, title:x.name[0].toUpperCase() + x.name.slice(1)}); }
+  if (sec?.ex){ const s = sec.s, dv = viewDiff(sectionRects(P.sdf, s.axis, s.pos, s.dir), sectionRects(P, s.axis, s.pos, s.dir)); if (has(dv)) items.push({v:sec.v, ex:sec.ex, dv, title:"Sezione A-A"}); }
+  if (!items.length) return;
+  const [W, H] = PAPERS[T.paper] || PAPERS.A3, A = titleBlock(new VRec(), {w:W, h:H}, "", "", 1, 1), LEG = 18;
+  const wm = Math.max(...items.map(x => x.ex.u1 - x.ex.u0)) + 3, hm = Math.max(...items.map(x => x.ex.y1 - x.ex.y0)) + 4.5;
+  const fits = ([c, r]) => wm * 1000 / T.scale <= A.w / c - 14 && hm * 1000 / T.scale <= (A.h - LEG) / r - 10;
+  const [cols, rows] = [[2, 2], [2, 1], [1, 2], [1, 1]].find(fits) || [2, 2], per = cols * rows, N = Math.ceil(items.length / per);
+  for (let p0 = 0; p0 < items.length; p0 += per){ const part = items.slice(p0, p0 + per), pg = newPage();
+    pg.title = `Prospetti e sezione comparativi${N > 1 ? ` (${p0 / per + 1}/${N})` : ""}`; pg.draw = area => {
+      const g = pg.g, cw = area.w / cols, ch = (area.h - LEG) / rows, sc = fitScale(wm, hm, {w:cw - 14, h:ch - 10}, T.scale), k = 1000 / sc; if (sc !== T.scale && p0 === 0) notes.push(`Prospetti comparativi: scala 1:${sc} per stare nel foglio`); pg.scaleTxt = `1:${sc}`;
+      let dem = 0, nuovo = 0;
+      part.forEach((x, i) => { const cx = area.x + (i % cols) * cw, cy = area.y + Math.floor(i / cols) * ch, dw = (x.ex.u1 - x.ex.u0) * k, dh = (x.ex.y1 - x.ex.y0) * k;
+        const ox = cx + (cw - dw) / 2 + 4, oy = cy + (ch + dh) / 2 - 2; drawOrtho(g, x.v, ox, oy, k, T.color, x.ex); drawOrthoCmp(g, x, ox, oy, k);
+        g.text(x.title, cx + cw / 2, oy + 6, 3, {align:"center", bold:true});
+        for (const r of x.dv.demoliti) dem += (r.x1 - r.x0) * (r.y1 - r.y0); for (const r of x.dv.costruiti) nuovo += (r.x1 - r.x0) * (r.y1 - r.y0); });
+      cmpLegend(g, area.x + 4, area.y + area.h - 10, {areaDem:dem, areaNew:nuovo}, "in vista");
+    }; }
+}
+/* gialli e rossi sopra una vista ortogonale; dentro i gialli si ridisegnano telai, vetri e porte del progetto */
+function drawOrthoCmp(g, x, ox, oy, k){
+  const X = u => ox + (u - x.ex.u0) * k, Y = y => oy - (y - x.ex.y0) * k, box = r => [[X(r.x0), Y(r.y0)], [X(r.x1), Y(r.y0)], [X(r.x1), Y(r.y1)], [X(r.x0), Y(r.y1)]];
+  for (const r of x.dv.costruiti) g.poly(box(r), {fill:CMP_COL.nuovo, stroke:CMP_COL.nuovoLine, lw:.18});
+  for (const r of x.dv.demoliti){ g.poly(box(r), {fill:CMP_COL.dem, stroke:CMP_COL.demLine, lw:.18});
+    for (const p of x.v.polys){ if (!["frame", "glass", "door", "sill"].includes(p.cat)) continue;
+      if (!p.pts.some(q => q[0] > r.x0 - 1e-3 && q[0] < r.x1 + 1e-3 && q[1] > r.y0 - 1e-3 && q[1] < r.y1 + 1e-3)) continue;
+      const pts = p.pts.map(q => [X(q[0]), Y(q[1])]); for (let i = 0; i < pts.length; i++) if (p.e[i]) g.line(pts[i], pts[(i + 1) % pts.length], .2, "#222"); } }
 }
 
 /* ---------- scheda Esporta → Tavole tecniche ---------- */
@@ -8361,9 +8455,9 @@ function sanitizeProject(p){
   if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, cmp:t.cmp !== false, cmpShow:!!t.cmpShow, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   // stato di fatto per la comparativa (057-comparativa.js): solo geometria di muri, aperture e piani
   if (p.sdf && typeof p.sdf === "object"){ const s = p.sdf, A = k => Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === "object" && !Array.isArray(x)).slice(0, 20000) : [];
-    p.sdf = {date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", levels:A("levels").map(L => ({id:fix(L.id), name:T(L.name, 80), elev:N(L.elev)})),
-      walls:A("walls").map(w => ({id:fix(w.id), level:fix(w.level), a:pt(w.a), b:pt(w.b), thick:clamp(N(w.thick, .3) || .3, .01, 3)})).filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01),
-      openings:A("openings").map(o => ({wall:fix(o.wall), t:N(o.t), w:clamp(N(o.w), 0, 50), type:o.type === "door" ? "door" : "window"}))}; }
+    p.sdf = {date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", levels:A("levels").map(L => ({id:fix(L.id), name:T(L.name, 80), elev:N(L.elev), height:clamp(N(L.height, 2.7) || 2.7, .5, 30)})),
+      walls:A("walls").map(w => ({id:fix(w.id), level:fix(w.level), a:pt(w.a), b:pt(w.b), thick:clamp(N(w.thick, .3) || .3, .01, 3), ...(N(w.height, 0) > 0 ? {height:clamp(N(w.height), .05, 30)} : {})})).filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01),
+      openings:A("openings").map(o => ({wall:fix(o.wall), t:N(o.t), w:clamp(N(o.w), 0, 50), type:o.type === "door" ? "door" : "window", ...(o.sill != null ? {sill:clamp(N(o.sill), 0, 30)} : {}), ...(o.h != null ? {h:clamp(N(o.h), 0, 30)} : {})}))}; }
   else delete p.sdf;
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
   return p;
