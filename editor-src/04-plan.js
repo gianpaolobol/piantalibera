@@ -79,6 +79,7 @@ function draw2D(pr){
   }
   for (const o of P.objects.filter(o=>o.level===L.id)) drawObject2D(g, o);
   drawDims(g);
+  if (P.sdf && (pr ? pr.cmp : P.tav?.cmpShow) && typeof drawCmp === "function") drawCmp(g, L.id);   // gialli e rossi (057-comparativa.js)
   if (pr){ pr.after?.(g); return; }
   drawCommentPins(g);
   const sel = findSel(), multi = S.multi?.length > 1;

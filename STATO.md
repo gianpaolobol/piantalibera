@@ -26,3 +26,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
+- 2026-12-14 [Claude] P7-01, primo passo: stato di fatto e comparativa gialli e rossi in pianta e nelle tavole (`shared/comparativa.js`, `editor-src/057-comparativa.js`).

@@ -116,7 +116,7 @@ function pageDXF(pg){
 /* ---------- impostazioni delle tavole ---------- */
 const PAPERS = {A4:[297, 210], A3:[420, 297], A2:[594, 420], A1:[841, 594]};
 const PRINT_COLORS = {bg:"#ffffff", grid:"#ffffff", gridM:"#ffffff", poche:"#1c1c1c", room:"#ffffff", text:"#151515", ghost:"#dddddd", sel:"#151515", under:"#999999", muted:"#555555", green:"#557a44"};
-function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
+function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, cmp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
 function tav(){ P.tav = {...tavDefaults(), ...(P.tav || {})}; return P.tav; }
 function planBounds(lid){ const pts = []; for (const w of P.walls) if (!lid || w.level === lid) pts.push(w.a, w.b); for (const r of P.rooms) if (!lid || r.level === lid) pts.push(...r.pts); if (!pts.length) return null;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
@@ -253,6 +253,7 @@ function buildSheets(){
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
       };
     }
+    if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
     // prospetti
     const views = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)].map(d => { const v = projectTris(tris, d); return {d, v, ex:orthoExtents(v), name:"Prospetto " + facadeName(d)}; }).filter(x => x.ex);
     // si tiene la scala scelta: 4, 2 o 1 prospetto per foglio; solo se non entra nemmeno da solo si riduce la scala
@@ -353,7 +354,7 @@ function drawComputo(g, area, rows, all){
 function tavoleHTML(){
   const T = tav();
   return `<div class="exp"><header><h4>Tavole tecniche</h4><span class="tag">PDF · SVG · DXF</span></header>
-    <p class="note">Piante con catene di quote, prospetti dei quattro lati, sezione A-A e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
+    <p class="note">Piante con catene di quote, comparative con lo stato di fatto (gialli e rossi), prospetti dei quattro lati, sezione A-A e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
     <div class="row3"><div class="f"><span class="lbl">Foglio</span><select id="tvPaper" class="inp">${Object.keys(PAPERS).map(p => `<option ${T.paper === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Scala</span><select id="tvScale" class="inp">${[50, 100, 200].map(s => `<option value="${s}" ${T.scale === s ? "selected" : ""}>1:${s}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Sezione A-A</span><select id="tvAxis" class="inp"><option value="x" ${T.sec.axis === "x" ? "selected" : ""}>Verticale in pianta</option><option value="z" ${T.sec.axis === "z" ? "selected" : ""}>Orizzontale in pianta</option></select></div></div>
@@ -363,6 +364,7 @@ function tavoleHTML(){
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
+    ${typeof cmpHTML === "function" ? cmpHTML() : ""}
     <div class="btns"><button class="btn primary" id="tvPdf">Tavole in PDF</button><button class="btn" id="tvSvg">SVG (.zip)</button><button class="btn" id="tvDxf">DXF (.zip)</button></div>
     <p class="status" id="tvStatus"></p></div>`;
 }

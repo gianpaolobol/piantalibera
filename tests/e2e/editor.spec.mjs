@@ -332,6 +332,35 @@ test("fase 3: immagine 4K, panorama 360°, coda di render e raccolta progetti", 
   expect(errors).toEqual([]);
 });
 
+test("[Claude] comparativa: stato di fatto fissato, gialli e rossi nella pianta e nelle tavole (P7-01)", async ({ page }) => {
+  const errors = await open(page);
+  await page.click('[data-tab="export"]');
+  await page.click("#cmpFix");
+  await expect(page.locator("#panel-export")).toContainText("Stato di fatto del");
+  // progetto: si apre una porta nel primo muro e si aggiunge un tramezzo
+  const r = await page.evaluate(() => { const w = P.walls[0], len = wallFrame(w).len;
+    P.openings = P.openings.filter(o => o.wall !== w.id); P.openings.push({id:"cmpP", wall:w.id, t:len / 2, w:.9, h:2.1, sill:0, type:"door", flip:0});
+    const b = planBounds(S.level); P.walls.push({id:"cmpT", level:S.level, a:[(b.x0 + b.x1) / 2 + .37, b.y0 + .5], b:[(b.x0 + b.x1) / 2 + .37, b.y0 + 2], thick:.1}); commit();
+    const c = cmpResult(); return {dem:c.areaDem, nuovo:c.areaNew, show:tav().cmpShow}; });
+  expect(r.show).toBe(true); expect(r.dem).toBeGreaterThan(.2); expect(r.nuovo).toBeGreaterThan(.1);
+  const pages = await page.evaluate(() => buildSheets().pages.map(p => p.title));
+  expect(pages[1]).toMatch(/^Comparativa .*: stato di fatto e progetto$/);
+  const svg = await page.evaluate(() => pageSVG(buildSheets().pages[1]));
+  expect(svg).toContain(`fill="#f2c200"`); expect(svg).toContain(`fill="#e0281e"`); expect(svg).toContain("Demolizioni");
+  // la pianta dell'editor mostra i colori quando è attivo «Mostra gialli e rossi»
+  const yellow = await page.evaluate(() => { draw2D(); const cv = document.querySelector("#c2d");
+    const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 230 && d[i + 1] > 180 && d[i + 1] < 210 && d[i + 2] < 30) n++; return n; });
+  expect(yellow).toBeGreaterThan(20);
+  // lo stato di fatto resta nel progetto salvato e riaperto
+  const kept = await page.evaluate(async () => { const d = projectData(); await openProjectData(JSON.parse(JSON.stringify(d))); return {n:P.sdf?.walls.length, dem:cmpResult().areaDem}; });
+  expect(kept.n).toBeGreaterThan(3); expect(kept.dem).toBeCloseTo(r.dem, 5);
+  // togli e annulla
+  await page.click('[data-tab="export"]'); await page.click("#cmpDel");
+  expect(await page.evaluate(() => !!P.sdf)).toBe(false);
+  await page.evaluate(() => undo()); expect(await page.evaluate(() => !!P.sdf)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("fase 4: tavole in PDF, SVG e DXF, computo con prezzi, IFC leggibile", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await open(page);
