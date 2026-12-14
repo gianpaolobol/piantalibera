@@ -33,7 +33,7 @@ function wallInnerSide(w){
   const c = ws.reduce((s, x) => [s[0] + (x.a[0] + x.b[0]) / 2 / ws.length, s[1] + (x.a[1] + x.b[1]) / 2 / ws.length], [0, 0]);
   return Math.hypot(pA[0] - c[0], pA[1] - c[1]) < Math.hypot(pB[0] - c[0], pB[1] - c[1]) ? 1 : -1;
 }
-function setWallsThickness(walls, t, typeId){
+function setWallsThickness(walls, t, typeId, strati){
   if (!(t > .01 && t < 2)) return;
   const type = WALL_TYPE[typeId], set = new Set(walls), plan = new Map();
   for (const w of walls){
@@ -61,7 +61,8 @@ function setWallsThickness(walls, t, typeId){
     for (const o of P.openings) if (o.wall === w.id) o.t = +(o.t - shift).toFixed(4);
   }
   for (const [w, k, X] of moves) w[k] = X.slice();
-  for (const w of walls){ w.thick = t; if (type){ w.wtype = type.id; if (type.layers) w.layers = {...type.layers}; else delete w.layers; } else { delete w.wtype; delete w.layers; } }
+  for (const w of walls){ w.thick = t; if (type){ w.wtype = type.id; if (type.layers) w.layers = {...type.layers}; else delete w.layers; } else { delete w.wtype; delete w.layers; }
+    if (strati) w.strati = strati.map(s => ({...s})); else delete w.strati; }   // strati propri (058-strati.js) solo se dati; altrimenti quelli del tipo
   // il valore scelto vale anche per i muri che si disegnano dopo
   S.defaults.wallThick = t; S.defaults.wallType = type?.id || null; PREFS.wallThick = t; PREFS.wallType = S.defaults.wallType; savePrefs();
   commit();

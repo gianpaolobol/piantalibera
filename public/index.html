@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tiD9lNwF8IVTqcLpLRURpszMx4XjsIjAqyGGR6A4XCg=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BTlZlkaTlAG8rvnu2WWeWErgAcb4ZIyG62MbWNEEXAQ=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -724,6 +724,8 @@ function wallIsExternal(w, rooms){
 function buildIFC(P, opt = {}){
   const matName = opt.matName || (k => k || "materiale"), guid = opt.guid || ifcGuid, tess = opt.tess || (() => null);
   const objInfo = opt.objInfo || (() => ({kind:"furniture"}));
+  // [Claude] strati dei muri (P7-03): opt.wallLayers(w) → [{nome, t}] dal lato +n al lato −n (shared/strati.js); senza, un solo materiale (la finitura)
+  const wallLayers = opt.wallLayers || null;
   const L = [], add = s => { L.push(s); return "#" + L.length; }, R = v => { const x = Math.round(v * 1e6) / 1e6; return Number.isInteger(x) ? x + "." : String(x); };
   const pt3 = (x, y, z) => add(`IFCCARTESIANPOINT((${R(x)},${R(y)},${R(z)}))`), pt2 = (x, y) => add(`IFCCARTESIANPOINT((${R(x)},${R(y)}))`), dir = (x, y, z) => add(`IFCDIRECTION((${R(x)},${R(y)},${R(z)}))`);
   const ax3 = (p, zd, xd) => add(`IFCAXIS2PLACEMENT3D(${p},${zd || "$"},${xd || "$"})`), lp = (rel, a) => add(`IFCLOCALPLACEMENT(${rel || "$"},${a})`);
@@ -746,6 +748,11 @@ function buildIFC(P, opt = {}){
   // materiali (uno per nome, associati agli elementi) e insiemi di proprietà e quantità standard (#57)
   const bim = { mats:new Map(), matRel:new Map(),
     mat(el, key){ const n = matName(key || "intonaco"); let m = this.mats.get(n); if (!m){ m = add(`IFCMATERIAL(${ifcStr(n)},$,$)`); this.mats.set(n, m); } (this.matRel.get(m) || this.matRel.set(m, []).get(m)).push(el); },
+    matN(n){ let m = this.mats.get(n); if (!m){ m = add(`IFCMATERIAL(${ifcStr(n)},$,$)`); this.mats.set(n, m); } return m; },
+    // muro a strati: IfcMaterialLayerSetUsage; il lato +n del muro è a y locale = −spessore/2, gli strati crescono verso +y
+    layers(el, list, thick){ const key = JSON.stringify(list); this.sets = this.sets || new Map(); let set = this.sets.get(key);
+      if (!set){ const ls = list.map(s => add(`IFCMATERIALLAYER(${this.matN(s.nome)},${R(s.t)},$,${ifcStr(s.nome)},$,$,$)`)); set = add(`IFCMATERIALLAYERSET((${ls.join(",")}),${ifcStr(list.map(s => `${s.nome} ${Math.round(s.t * 1000) / 10}`).join(" + "))},$)`); this.sets.set(key, set); }
+      const use = add(`IFCMATERIALLAYERSETUSAGE(${set},.AXIS2.,.POSITIVE.,${R(-thick / 2)},$)`); (this.matRel.get(use) || this.matRel.set(use, []).get(use)).push(el); },
     pset(el, name, props){ const ps = props.map(([k, t, v]) => add(`IFCPROPERTYSINGLEVALUE('${k}',$,${t === "bool" ? `IFCBOOLEAN(${v ? ".T." : ".F."})` : `IFCLABEL(${ifcStr(String(v))})`},$)`));
       add(`IFCRELDEFINESBYPROPERTIES('${guid()}',$,$,$,(${el}),${add(`IFCPROPERTYSET('${guid()}',$,'${name}',$,(${ps.join(",")}))`)})`); },
     qto(el, name, qs){ const T = {len:"IFCQUANTITYLENGTH", area:"IFCQUANTITYAREA", vol:"IFCQUANTITYVOLUME"};
@@ -761,7 +768,8 @@ function buildIFC(P, opt = {}){
       const quad = [[sh.A[0], -t2], [f.len - sh.A[1], -t2], [f.len - sh.B[1], t2], [sh.B[0], t2]];
       const wprof = add(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${add(`IFCPOLYLINE((${[...quad, quad[0]].map(q => pt2(q[0], q[1])).join(",")}))`)})`);
       const wall = add(`IFCWALL('${guid()}',$,${ifcStr(`Muro ${Math.round(w.thick * 100)} cm`)},${ifcStr(matName(w.mat))},$,${wLP},${rep([add(`IFCEXTRUDEDAREASOLID(${wprof},${ax3(O)},${Z},${R(h)})`)])},$,.STANDARD.)`); elems.push(wall); counts.walls++;
-      const ext = wallIsExternal(w, rooms), net = Math.max(0, f.len * h - wallOpeningArea(w, P.openings, h)); bim.mat(wall, w.mat);
+      const ext = wallIsExternal(w, rooms), net = Math.max(0, f.len * h - wallOpeningArea(w, P.openings, h)), wl = wallLayers?.(w);
+      if (wl?.length) bim.layers(wall, wl, w.thick); else bim.mat(wall, w.mat);
       bim.pset(wall, "Pset_WallCommon", [["IsExternal", "bool", ext], ["LoadBearing", "bool", w.thick >= .25 || /portante|esterno/i.test(w.wtype || "")], ["Reference", "label", w.wtype || `Muro ${Math.round(w.thick * 100)} cm`]]);
       bim.qto(wall, "Qto_WallBaseQuantities", [["Length", "len", f.len], ["Width", "len", w.thick], ["Height", "len", h], ["NetSideArea", "area", net], ["NetVolume", "vol", net * w.thick]]);
       for (const o of P.openings.filter(o => o.wall === w.id)){
@@ -966,6 +974,112 @@ function sectionRects(st, axis, pos, dir){
 
 /* demolito e costruito in una vista: rettangoli {x0, x1, y0, y1} */
 function viewDiff(oldR, newR){ return {demoliti:rects2Minus(oldR, newR), costruiti:rects2Minus(newR, oldR)}; }
+
+/* ---- ../shared/strati.js ---- */
+// [Claude] Muri a strati e retini dei materiali (P7-03 e P7-01, docs/obiettivo-plan7.md).
+// Funzioni pure: le usa l'editor (incorporate da scripts/build-editor.mjs) e le provano i test (tests/strati.test.mjs).
+// Strati di un muro: [{m, t}] dal lato +n (normale a sinistra dell'asse a→b, come wallFrame) al lato −n; la somma è lo spessore.
+
+/* materiali degli strati; retino = disegno nelle tavole (convenzioni d'uso comune, non una norma) */
+const STRATI_MAT = {
+  intonaco:   {nome:"Intonaco", breve:"Intonaco", retino:"none", fill:"#e4e4e4"},
+  laterizio:  {nome:"Laterizio (blocchi, muratura)", breve:"Laterizio", retino:"diag", fill:"#ffffff"},
+  forato:     {nome:"Laterizio forato (tramezzi)", breve:"Forato", retino:"diag", fill:"#ffffff"},
+  mattone:    {nome:"Mattone pieno", breve:"Mattone pieno", retino:"diag2", fill:"#ffffff"},
+  ca:         {nome:"Calcestruzzo armato", breve:"C. armato", retino:"cross", fill:"#ffffff"},
+  cls:        {nome:"Calcestruzzo", breve:"Calcestruzzo", retino:"diagw", fill:"#ffffff"},
+  isolante:   {nome:"Isolante (EPS, lana minerale, fibra)", breve:"Isolante", retino:"zigzag", fill:"#ffffff"},
+  cartongesso:{nome:"Cartongesso", breve:"Cartongesso", retino:"none", fill:"#cfcfcf"},
+  legno:      {nome:"Legno", breve:"Legno", retino:"grain", fill:"#ffffff"},
+  pietra:     {nome:"Pietra", breve:"Pietra", retino:"stone", fill:"#ffffff"},
+  aria:       {nome:"Intercapedine d'aria", breve:"Aria", retino:"none", fill:"#ffffff"},
+};
+
+/* composizioni predefinite dei tipi di muro del titolare (editor-src/054-muri.js), dall'interno verso l'esterno */
+const TIPI_STRATI = {
+  t8:  [{m:"intonaco", t:.015}, {m:"forato", t:.05}, {m:"intonaco", t:.015}],
+  t10: [{m:"intonaco", t:.015}, {m:"forato", t:.07}, {m:"intonaco", t:.015}],
+  t12: [{m:"intonaco", t:.015}, {m:"forato", t:.09}, {m:"intonaco", t:.015}],
+  p30: [{m:"intonaco", t:.015}, {m:"laterizio", t:.27}, {m:"intonaco", t:.015}],
+  e55: [{m:"intonaco", t:.015}, {m:"laterizio", t:.385}, {m:"isolante", t:.15}],
+};
+const r4 = v => Math.round(v * 1e4) / 1e4;
+/* strati di un muro senza composizione propria: intonaco, muratura, intonaco */
+function genericStrati(t){ return t < .06 ? [{m:"laterizio", t:r4(t)}] : [{m:"intonaco", t:.015}, {m:"laterizio", t:r4(t - .03)}, {m:"intonaco", t:.015}]; }
+/* composizione «dall'interno» orientata sul muro: side = +1 locale sul lato +n, −1 sul lato −n, 0 nessuno */
+function orientStrati(list, side){ const l = list.map(s => ({...s})); return side < 0 ? l.reverse() : l; }
+/* strati validi (materiali noti, spessori positivi, somma uguale allo spessore entro 1 mm) oppure null */
+function normStrati(list, thick){
+  if (!Array.isArray(list) || !list.length || list.length > 12) return null;
+  const l = list.map(s => ({m:STRATI_MAT[s?.m] ? s.m : "laterizio", t:r4(+s?.t)})); if (l.some(s => !(s.t > 0))) return null;
+  return Math.abs(l.reduce((a, s) => a + s.t, 0) - thick) <= .001 ? l : null;
+}
+/* strati effettivi di un muro: i suoi, se coerenti con lo spessore; altrimenti quelli del tipo (orientati); altrimenti generici */
+function stratiOf(w, side = 0){
+  const own = normStrati(w.strati, w.thick); if (own) return own;
+  const ty = TIPI_STRATI[w.wtype]; if (ty && Math.abs(ty.reduce((a, s) => a + s.t, 0) - w.thick) <= .001) return orientStrati(ty, side);
+  return genericStrati(w.thick);
+}
+/* fasce degli strati nel sistema del muro: v da +spessore/2 (lato +n) a −spessore/2 */
+function layerBands(strati, thick){
+  let top = thick / 2; return strati.map(s => { const b = {m:s.m, v0:top - s.t, v1:top}; top -= s.t; return b; });
+}
+
+/* pezzi di muro da disegnare con gli strati: ai nodi passa il muro più spesso (a parità, il primo),
+   gli altri si fermano contro la sua faccia; i vani di porte e finestre restano vuoti.
+   Restituisce [{wall, m, pts:[4 punti in pianta]}] con pts nell'ordine (u0,v0) (u1,v0) (u1,v1) (u0,v1). */
+function layerPieces(walls, openings, stratiFor){
+  const full = walls.map(w => wallSolidRects(w, [])[0]), out = [];
+  walls.forEach((w, i) => {
+    const stronger = full.filter((r, j) => j !== i && r && (walls[j].thick > w.thick + 1e-6 || (Math.abs(walls[j].thick - w.thick) <= 1e-6 && j < i)));
+    const pieces = rectsMinus(wallSolidRects(w, openings), stronger, .002), bands = layerBands(stratiFor(w), w.thick);
+    for (const p of pieces) for (const b of bands){ const v0 = Math.max(p.v0, b.v0), v1 = Math.min(p.v1, b.v1); if (v1 - v0 < 1e-4) continue;
+      const P = (s, t) => [p.o[0] + p.u[0] * s + p.n[0] * t, p.o[1] + p.u[1] * s + p.n[1] * t];
+      out.push({wall:w.id, m:b.m, pts:[P(p.u0, v0), P(p.u1, v0), P(p.u1, v1), P(p.u0, v1)]}); }
+  });
+  return out;
+}
+
+/* segmento p + λd (λ ∈ [l0, l1]) ritagliato su un poligono convesso; null se fuori */
+function clipConvex(p, d, poly, l0 = -1e9, l1 = 1e9){
+  let area = 0; for (let i = 0; i < poly.length; i++){ const a = poly[i], b = poly[(i + 1) % poly.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  const sg = area >= 0 ? 1 : -1;
+  for (let i = 0; i < poly.length; i++){
+    const a = poly[i], b = poly[(i + 1) % poly.length], nx = -(b[1] - a[1]) * sg, ny = (b[0] - a[0]) * sg;   // normale verso l'interno
+    const num = (p[0] - a[0]) * nx + (p[1] - a[1]) * ny, den = d[0] * nx + d[1] * ny;
+    if (Math.abs(den) < 1e-12){ if (num < 0) return null; continue; }
+    const l = -num / den; if (den > 0) l0 = Math.max(l0, l); else l1 = Math.min(l1, l);
+    if (l0 > l1) return null;
+  }
+  return [[p[0] + d[0] * l0, p[1] + d[1] * l0], [p[0] + d[0] * l1, p[1] + d[1] * l1]];
+}
+function parallelLines(q, ang, sp){
+  const d = [Math.cos(ang), Math.sin(ang)], n = [-d[1], d[0]], cs = q.map(p => p[0] * n[0] + p[1] * n[1]), out = [];
+  for (let c = Math.ceil(Math.min(...cs) / sp) * sp; c <= Math.max(...cs); c += sp){ const s = clipConvex([n[0] * c, n[1] * c], d, q); if (s && Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]) > 1e-6) out.push(s); }
+  return out;
+}
+/* segmenti del retino dentro il quadrilatero q (convesso, ordinato come layerPieces) con passo sp, nelle stesse unità di q.
+   Le linee inclinate sono ancorate a multipli di sp: pezzi vicini dello stesso materiale si raccordano. */
+function hatchSegments(q, retino, sp){
+  const Q = Math.PI / 4;
+  switch (retino){
+    case "diag": return parallelLines(q, -Q, sp);
+    case "diag2": return parallelLines(q, -Q, sp * .6);
+    case "diagw": return parallelLines(q, -Q, sp * 1.8);
+    case "cross": return [...parallelLines(q, -Q, sp), ...parallelLines(q, Q, sp)];
+    case "stone": return [...parallelLines(q, -Q, sp * 2.2), ...parallelLines(q, Q, sp * 3.1)];
+    case "grain": case "zigzag": {
+      const u = [q[1][0] - q[0][0], q[1][1] - q[0][1]], v = [q[3][0] - q[0][0], q[3][1] - q[0][1]], Lu = Math.hypot(...u), Lv = Math.hypot(...v); if (Lu < 1e-9 || Lv < 1e-9) return [];
+      const P = (s, t) => [q[0][0] + u[0] * s / Lu + v[0] * t / Lv, q[0][1] + u[1] * s / Lu + v[1] * t / Lv], out = [];
+      if (retino === "grain"){ const n = Math.max(1, Math.round(Lv / sp)); for (let k = 1; k < n + 1; k++){ const t = Lv * k / (n + 1); out.push([P(0, t), P(Lu, t)]); } return out; }
+      // isolante: dente di sega attraverso lo spessore, con il passo uguale allo spessore
+      const step = Math.max(Lv, sp) / 2, lo = Lv * .1, hi = Lv * .9; let s = 0, up = false;
+      while (s < Lu - 1e-9){ const s1 = Math.min(Lu, s + step), f = (s1 - s) / step, t0 = up ? hi : lo, t1 = up ? lo + (hi - lo) * (1 - f) : lo + (hi - lo) * f; out.push([P(s, t0), P(s1, t1)]); s = s1; up = !up; }
+      return out;
+    }
+    default: return [];
+  }
+}
 
 /* ---- 02-lib.js ---- */
 /* ============================================================
@@ -1856,7 +1970,8 @@ function draw2D(pr){
   const ws = wallsOf(L.id), ranges = ws.map(w => wallSolidRanges(w));
   g.fillStyle = C.poche; g.strokeStyle = C.poche; g.lineWidth = 1.5;
   ws.forEach((w,i) => strokeWall(g, w, ranges[i].solids));
-  ws.forEach((w,i) => fillWall(g, w, ranges[i].solids));
+  if (pr?.strati && typeof drawWallLayers === "function") pr.mats = drawWallLayers(g, ws, pr.hatchSp || 6);   // muri a strati con i retini (058-strati.js)
+  else ws.forEach((w,i) => fillWall(g, w, ranges[i].solids));
   ws.forEach((w,i) => { for (const c of ranges[i].cuts) drawOpening(g, w, c); });
   g.textAlign = "center"; g.textBaseline = "middle";
   for (const r of P.rooms.filter(r=>r.level===L.id)){
@@ -3411,7 +3526,7 @@ function renderInspector(){
     if (S.sel.type === "dim"){ const L0 = Math.hypot(sel.b[0]-sel.a[0], sel.b[1]-sel.a[1]);
       h += `<div class="sec"><h3>Quota</h3><div class="row">${F("dimLen","Lunghezza (m)",fmt(L0,3),'inputmode="decimal"')}${F("dimOff","Distanza dalla linea (m)",fmt(sel.off),'inputmode="decimal"')}</div><p class="note">Cambiando la lunghezza si sposta il secondo punto.</p><div class="btns"><button class="btn danger" id="delSel">Elimina</button></div></div>`; }
     if (S.sel.type === "wall"){ const f = wallFrame(sel);
-      h += `<div class="sec"><h3>Muro</h3><div class="row">${F("wLen","Lunghezza (m)",fmt(f.len),'inputmode="decimal"')}</div>${wallTypeHTML(sel.thick, sel.wtype, "sel")}
+      h += `<div class="sec"><h3>Muro</h3><div class="row">${F("wLen","Lunghezza (m)",fmt(f.len),'inputmode="decimal"')}</div>${wallTypeHTML(sel.thick, sel.wtype, "sel")}${typeof stratiHTML === "function" ? stratiHTML(sel) : ""}
         <div class="row">${F("wH","Altezza (m)",sel.height?fmt(sel.height):"",`inputmode="decimal" placeholder="${fmt(L.height)} (piano)"`)}<div class="f"><span class="lbl">Aperture</span><div class="inp" style="font-family:var(--f-data)">${P.openings.filter(o=>o.wall===sel.id).length}</div></div></div>
         <span class="lbl">Finitura</span>${swatches(WALL_MATS, sel.mat, "wm")}${wallSidesHTML(sel)}
         <div class="btns"><button class="btn" id="wFlip">Inverti verso</button><button class="btn" id="wAll">Applica finitura a tutto il piano</button><button class="btn danger" id="delSel">Elimina</button></div></div>`; }
@@ -7157,9 +7272,11 @@ function buildSheets(){
         S.level = L.id; V.s = k * 4; V.cx = (b.x0 + b.x1) / 2; V.cy = (b.y0 + b.y1) / 2; W2 = area.w * 4; H2 = area.h * 4;
         const hidden = []; if (!T.furniture) for (const o of P.objects) if (o.level === L.id && !LIBMAP[libRef(o.ref)]?.param && !o.hidden){ o.hidden = true; hidden.push(o); }
         g.save(); g.translate(area.x, area.y); g.scale(.25, .25);
-        draw2D({g, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }});
+        const pr = {g, strati:muriMode(T, sc) === "strati", hatchSp:6, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }};
+        draw2D(pr);
         g.restore(); hidden.forEach(o => delete o.hidden);
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
+        if (pr.mats?.size) stratiLegend(g, area.x + 4, area.y + area.h - 12, pr.mats);
       };
     }
     if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
@@ -7282,6 +7399,7 @@ function tavoleHTML(){
     <div class="row3">${F("tvStudio", "Studio / progettista", T.info?.studio || "", 'maxlength="80"')}${F("tvClient", "Committente", T.info?.committente || "", 'maxlength="80"')}${F("tvPlace", "Luogo", T.info?.luogo || "", 'maxlength="80"')}</div>
     <label class="chk"><input type="checkbox" id="tvChains" ${T.chains ? "checked" : ""}> Catene di quote esterne automatiche</label>
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
+    <div class="f"><label class="lbl" for="tvMuri">Muri tagliati in pianta</label><select id="tvMuri" class="inp"><option value="auto" ${(T.muri || "auto") === "auto" ? "selected" : ""}>Automatico: a strati a 1:50, pieni a 1:100 e 1:200</option><option value="strati" ${T.muri === "strati" ? "selected" : ""}>A strati, con i retini dei materiali</option><option value="pieni" ${T.muri === "pieni" ? "selected" : ""}>Pieni (campitura nera)</option></select></div>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
     ${typeof cmpHTML === "function" ? cmpHTML() : ""}
@@ -7289,7 +7407,7 @@ function tavoleHTML(){
     <p class="status" id="tvStatus"></p></div>`;
 }
 $("#panel-export").addEventListener("change", e => { const t = e.target, T = tav(), v = num(t.value);
-  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value,
+  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value, tvMuri:() => T.muri = ["strati", "pieni"].includes(t.value) ? t.value : "auto",
     tvStudio:() => (T.info = {...T.info, studio:t.value.trim().slice(0, 80)}), tvClient:() => (T.info = {...T.info, committente:t.value.trim().slice(0, 80)}), tvPlace:() => (T.info = {...T.info, luogo:t.value.trim().slice(0, 80)}),
     tvChains:() => T.chains = t.checked, tvFurn:() => T.furniture = t.checked, tvColor:() => T.color = t.checked, tvComp:() => T.comp = t.checked}[t.id];
   if (set){ set(); save(); draw2D(); return; }
@@ -7694,6 +7812,7 @@ function exportIFC(){
     return idx.length ? {pts, idx} : null; };
   const objOf = m => { let x = m; while (x && !x.userData?.objId) x = x.parent; return x?.userData.objId; };
   return buildIFC(P, { matName, guid:ifcGuid, fileName:slug() + ".ifc",
+    wallLayers: typeof stratiW === "function" ? w => stratiW(w).map(s => ({nome:STRATI_MAT[s.m]?.nome || s.m, t:s.t})) : null,   // muri a strati (058-strati.js)
     tess: (s, elev) => s.roof ? meshTess(o => (o.userData.cat === "roof" || o.userData.cat === "gable") && o.userData.level === s.roof, elev)
       : meshTess(m => objOf(m) === s.obj && !m.userData.leaves, elev),
     objInfo: ob => { const it = ob.kind === "lib" ? LIBMAP[libRef(ob.ref)] : null; if (it?.cat === "Verde" || it?.cat === "Persone") return null;
@@ -7935,7 +8054,7 @@ function wallInnerSide(w){
   const c = ws.reduce((s, x) => [s[0] + (x.a[0] + x.b[0]) / 2 / ws.length, s[1] + (x.a[1] + x.b[1]) / 2 / ws.length], [0, 0]);
   return Math.hypot(pA[0] - c[0], pA[1] - c[1]) < Math.hypot(pB[0] - c[0], pB[1] - c[1]) ? 1 : -1;
 }
-function setWallsThickness(walls, t, typeId){
+function setWallsThickness(walls, t, typeId, strati){
   if (!(t > .01 && t < 2)) return;
   const type = WALL_TYPE[typeId], set = new Set(walls), plan = new Map();
   for (const w of walls){
@@ -7963,7 +8082,8 @@ function setWallsThickness(walls, t, typeId){
     for (const o of P.openings) if (o.wall === w.id) o.t = +(o.t - shift).toFixed(4);
   }
   for (const [w, k, X] of moves) w[k] = X.slice();
-  for (const w of walls){ w.thick = t; if (type){ w.wtype = type.id; if (type.layers) w.layers = {...type.layers}; else delete w.layers; } else { delete w.wtype; delete w.layers; } }
+  for (const w of walls){ w.thick = t; if (type){ w.wtype = type.id; if (type.layers) w.layers = {...type.layers}; else delete w.layers; } else { delete w.wtype; delete w.layers; }
+    if (strati) w.strati = strati.map(s => ({...s})); else delete w.strati; }   // strati propri (058-strati.js) solo se dati; altrimenti quelli del tipo
   // il valore scelto vale anche per i muri che si disegnano dopo
   S.defaults.wallThick = t; S.defaults.wallType = type?.id || null; PREFS.wallThick = t; PREFS.wallType = S.defaults.wallType; savePrefs();
   commit();
@@ -8388,6 +8508,79 @@ $("#panel-export").addEventListener("click", e => {
   inp.click();
 });
 
+/* ---- 058-strati.js ---- */
+/* ============================================================
+   [Claude] Muri a strati con i retini dei materiali (P7-03 e P7-01, docs/obiettivo-plan7.md)
+   - Ogni muro ha una stratigrafia: la sua (w.strati), altrimenti quella del suo tipo (054-muri.js),
+     orientata con il primo strato verso il locale, altrimenti intonaco + muratura + intonaco.
+   - Nelle tavole i muri tagliati si disegnano pieni (come prima) oppure a strati con i retini:
+     «Automatico» = a strati a 1:50, pieni a 1:100 e 1:200 (consuetudine).
+   - Calcolo in shared/strati.js; qui disegno, legenda e pannello del muro.
+   ============================================================ */
+/* strati del muro nell'ordine geometrico (+n → −n) */
+function stratiW(w){ return stratiOf(w, w.strati || !TIPI_STRATI[w.wtype] ? 0 : wallInnerSide(w)); }
+/* modo dei muri tagliati nelle tavole: "strati" o "pieni" */
+function muriMode(T, scale){ const m = T.muri || "auto"; return m === "auto" ? (scale <= 50 ? "strati" : "pieni") : m; }
+
+/* muri a strati nella pianta (chiamata da draw2D con pr.strati); sp = passo del retino in unità di disegno */
+function drawWallLayers(g, ws, sp){
+  const pieces = layerPieces(ws, P.openings, stratiW), used = new Set();
+  g.save(); g.setLineDash([]);
+  for (const p of pieces){ const q = p.pts.map(toS), M = STRATI_MAT[p.m] || STRATI_MAT.laterizio; used.add(p.m);
+    g.beginPath(); quadPath(g, q); g.fillStyle = M.fill; g.fill();
+    const segs = hatchSegments(q, M.retino, sp); if (segs.length){ g.beginPath(); for (const [a, b] of segs){ g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.strokeStyle = "#2b2b2b"; g.lineWidth = .55; g.stroke(); } }
+  g.beginPath(); for (const p of pieces) quadPath(g, p.pts.map(toS)); g.strokeStyle = "#1c1c1c"; g.lineWidth = .8; g.stroke();
+  g.restore();
+  return used;
+}
+/* legenda dei materiali (in millimetri del foglio), dal basso verso l'alto a partire da y */
+function stratiLegend(g, x, y, mats){
+  const list = [...mats].filter(m => STRATI_MAT[m]); if (!list.length) return;
+  list.forEach((m, i) => { const M = STRATI_MAT[m], yy = y - (list.length - 1 - i) * 4.6, q = [[x, yy - 3], [x + 8, yy - 3], [x + 8, yy + .6], [x, yy + .6]];
+    g.poly(q, {fill:M.fill, stroke:"#1c1c1c", lw:.2});
+    for (const [a, b] of hatchSegments(q, M.retino, 1.1)) g.line(a, b, .12, "#2b2b2b");
+    g.text(M.nome, x + 10, yy, 2.4); });
+  g.text("Materiali dei muri tagliati", x, y - list.length * 4.6 - .4, 2.4, {bold:true});
+}
+
+/* ---------- pannello del muro: stratigrafia ---------- */
+/* strati come li vede l'utente: dal lato del locale verso l'altro lato */
+function stratiView(w){ const geo = stratiW(w), side = wallInnerSide(w); return {side, list:side < 0 ? geo.slice().reverse() : geo}; }
+function stratiHTML(w){
+  const {list} = stratiView(w), own = !!w.strati, opts = cur => Object.entries(STRATI_MAT).map(([k, M]) => `<option value="${k}" ${k === cur ? "selected" : ""} title="${esc(M.nome)}">${esc(M.breve || M.nome)}</option>`).join("");
+  return `<details class="strati" ${S.stratiOpen ? "open" : ""}><summary class="lbl">Stratigrafia · ${list.length} strati · ${fmt(w.thick * 100, 1)} cm${own ? "" : " (dal tipo)"}</summary>
+    <p class="note">Dal lato del locale verso l'altro lato. Cambiando uno spessore cambia lo spessore del muro.</p>
+    ${list.map((s, i) => `<div class="row3 str-row"><div class="f"><label class="lbl" for="strM${i}">Strato ${i + 1}</label><select id="strM${i}" class="inp" data-str="${i}" data-k="m">${opts(s.m)}</select></div>
+      <div class="f"><label class="lbl" for="strT${i}">cm</label><input id="strT${i}" class="inp" data-str="${i}" data-k="t" inputmode="decimal" value="${fmt(s.t * 100, 1)}"></div>
+      <div class="f"><span class="lbl">&nbsp;</span><button class="btn" data-strdel="${i}" ${list.length < 2 ? "disabled" : ""} aria-label="Togli lo strato ${i + 1}">Togli</button></div></div>`).join("")}
+    <div class="btns"><button class="btn" id="strAdd">Aggiungi strato</button><button class="btn" id="strFlip">Inverti gli strati</button>${own ? `<button class="btn" id="strReset">Torna agli strati del tipo</button>` : ""}</div></details>`;
+}
+/* salva la lista vista dall'utente (dal lato del locale) nel muro, aggiornando lo spessore se cambia */
+function stratiSave(w, view, side){
+  const geo = (side < 0 ? view.slice().reverse() : view).map(s => ({m:s.m, t:+s.t.toFixed(4)})), t = +geo.reduce((a, s) => a + s.t, 0).toFixed(4);
+  if (!(t > .01 && t < 2)){ toast("Spessore totale fra 1 e 200 cm", true); renderInspector(); return; }
+  S.stratiOpen = true;
+  if (Math.abs(t - w.thick) > 1e-4) setWallsThickness([w], t, null, geo); else { w.strati = geo; commit(); }
+  setTimeout(renderInspector, 0);
+}
+$("#panel-props").addEventListener("change", e => {
+  const t = e.target; if (t.dataset.str == null) return; const w = selectedWalls()[0]; if (!w) return;
+  const {list, side} = stratiView(w), i = +t.dataset.str, s = list[i]; if (!s) return;
+  if (t.dataset.k === "m") s.m = STRATI_MAT[t.value] ? t.value : s.m;
+  else { const v = num(t.value); if (!(v > 0 && v < 200)){ toast("Spessore dello strato in centimetri, maggiore di zero", true); renderInspector(); return; } s.t = v / 100; }
+  stratiSave(w, list, side);
+});
+$("#panel-props").addEventListener("click", e => {
+  const b = e.target.closest("#strAdd, #strFlip, #strReset, [data-strdel]"); if (!b) return; const w = selectedWalls()[0]; if (!w) return;
+  const {list, side} = stratiView(w);
+  if (b.id === "strReset"){ delete w.strati; S.stratiOpen = true; const ty = WALL_TYPE[w.wtype]; if (ty && Math.abs(ty.t - w.thick) > 1e-4) setWallsThickness([w], ty.t, ty.id); else commit(); setTimeout(renderInspector, 0); return; }
+  if (b.id === "strAdd") list.push({m:"intonaco", t:.015});
+  else if (b.id === "strFlip") list.reverse();
+  else list.splice(+b.dataset.strdel, 1);
+  stratiSave(w, list, side);
+});
+$("#panel-props").addEventListener("toggle", e => { if (e.target.classList?.contains("strati")) S.stratiOpen = e.target.open; }, true);
+
 /* ---- 09-init.js ---- */
 /* ============================================================
    Progetto di esempio, migrazione, avvio
@@ -8445,7 +8638,7 @@ function sanitizeProject(p){
   // valori fisici (#56): altezze e spessori positivi, muri non nulli, aperture con misure positive dentro il muro
   for (const L of p.levels){ if (!(L.height > 0)) L.height = 2.7; if (!(L.slab >= 0)) L.slab = .25; }
   if (!p.levels.length) p.levels.push({id:"L0", name:"Piano terra", elev:0, height:2.9, slab:.25, roof:null, underlay:null});
-  for (const w of arr("walls")){ w.id = fix(w.id); w.level = fix(w.level); w.a = pt(w.a); w.b = pt(w.b); w.thick = N(w.thick, .3) || .3; w.height = Nn(w.height); for (const k of ["mat", "matA", "matB"]) if (w[k] != null) w[k] = K(w[k]); if (w.wtype != null) w.wtype = K(w.wtype); if (w.layers) w.layers = {core:N(w.layers.core), insul:N(w.layers.insul)};
+  for (const w of arr("walls")){ w.id = fix(w.id); w.level = fix(w.level); w.a = pt(w.a); w.b = pt(w.b); w.thick = N(w.thick, .3) || .3; w.height = Nn(w.height); for (const k of ["mat", "matA", "matB"]) if (w[k] != null) w[k] = K(w[k]); if (w.wtype != null) w.wtype = K(w.wtype); if (w.layers) w.layers = {core:N(w.layers.core), insul:N(w.layers.insul)}; if (w.strati != null){ const st = Array.isArray(w.strati) ? w.strati.slice(0, 12).filter(s => s && typeof s === "object").map(s => ({m:K(s.m), t:clamp(N(s.t), 0, 3)})) : []; if (st.length && st.every(s => s.t > 0)) w.strati = st; else delete w.strati; }
     if (w.arc){ w.arc = {g:fix(w.arc.g), i:N(w.arc.i), h:N(w.arc.h), A:pt(w.arc.A), B:pt(w.arc.B)}; } }
   p.walls = p.walls.filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01);
   for (const w of p.walls){ if (!(w.thick > 0)) w.thick = .3; w.thick = Math.min(w.thick, 3); if (w.height != null && !(w.height > 0)) w.height = null; }
@@ -8475,7 +8668,7 @@ function sanitizeProject(p){
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
-  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, cmp:t.cmp !== false, cmpShow:!!t.cmpShow, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(Array.isArray(t.more) && t.more.length ? {more:t.more.filter(s => s && typeof s === "object").slice(0, 5).map(s => ({axis:s.axis === "z" ? "z" : "x", pos:N(s.pos, 5), dir:N(s.dir, 1) < 0 ? -1 : 1}))} : {}), ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
+  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, cmp:t.cmp !== false, cmpShow:!!t.cmpShow, muri:["strati", "pieni"].includes(t.muri) ? t.muri : "auto", sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(Array.isArray(t.more) && t.more.length ? {more:t.more.filter(s => s && typeof s === "object").slice(0, 5).map(s => ({axis:s.axis === "z" ? "z" : "x", pos:N(s.pos, 5), dir:N(s.dir, 1) < 0 ? -1 : 1}))} : {}), ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
   // stato di fatto per la comparativa (057-comparativa.js): solo geometria di muri, aperture e piani
   if (p.sdf && typeof p.sdf === "object"){ const s = p.sdf, A = k => Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === "object" && !Array.isArray(x)).slice(0, 20000) : [];
     p.sdf = {date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", levels:A("levels").map(L => ({id:fix(L.id), name:T(L.name, 80), elev:N(L.elev), height:clamp(N(L.height, 2.7) || 2.7, .5, 30)})),

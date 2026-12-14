@@ -382,6 +382,33 @@ test("[Claude] più sezioni: B-B aggiunta, segnata in pianta, con il suo foglio;
   expect(errors).toEqual([]);
 });
 
+test("[Claude] muri a strati: stratigrafia nel pannello, retini e legenda nelle tavole, salvataggio (P7-03)", async ({ page }) => {
+  const errors = await open(page);
+  // muri esterni «40 + cappotto 15» e tramezzi da 10, come dai tipi del titolare
+  const id = await page.evaluate(() => { const ws = wallsOf(S.level); setWallsThickness(ws.filter(w => w.thick >= .25), .55, "e55"); const i = ws.filter(w => w.thick < .25); if (i.length) setWallsThickness(i, .10, "t10");
+    const w = ws.find(w => w.wtype === "e55"); S.sel = {type:"wall", id:w.id}; S.stratiOpen = true; refresh(); return w.id; });
+  await page.click('[data-tab="props"]');
+  await expect(page.locator("details.strati summary")).toContainText("3 strati");
+  await expect(page.locator("#strM0")).toHaveValue("intonaco");   // dal lato del locale
+  await expect(page.locator("#strM2")).toHaveValue("isolante");
+  // cappotto da 15 a 10 cm: il muro passa a 50 cm e gli strati diventano propri
+  await page.fill("#strT2", "10"); await page.press("#strT2", "Tab");
+  await expect.poll(() => page.evaluate(id => wallById(id).thick, id)).toBeCloseTo(.50, 4);
+  expect(await page.evaluate(id => wallById(id).strati.map(s => s.m).sort().join(","), id)).toBe("intonaco,isolante,laterizio");
+  await page.click("#strFlip");
+  await expect(page.locator("#strM0")).toHaveValue("isolante");
+  await page.click("#strFlip");
+  // tavole a strati: retini e legenda; a «pieni» nessuna legenda
+  const svg = await page.evaluate(() => { Object.assign(tav(), {muri:"strati"}); return pageSVG(buildSheets().pages[0]); });
+  expect(svg).toContain("Materiali dei muri tagliati"); expect(svg).toContain("Isolante (EPS, lana minerale, fibra)"); expect(svg).toContain("Laterizio forato (tramezzi)");
+  expect(await page.evaluate(() => { tav().muri = "pieni"; return pageSVG(buildSheets().pages[0]).includes("Materiali dei muri tagliati"); })).toBe(false);
+  expect(await page.evaluate(() => { tav().muri = "auto"; tav().scale = 50; tav().paper = "A1"; return pageSVG(buildSheets().pages[0]).includes("Materiali dei muri tagliati"); })).toBe(true);
+  // salvato e riaperto
+  const kept = await page.evaluate(async id => { const d = projectData(); await openProjectData(JSON.parse(JSON.stringify(d))); const w = wallById(id); return {t:w.thick, n:w.strati?.length, muri:tav().muri}; }, id);
+  expect(kept).toEqual({t:.5, n:3, muri:"auto"});
+  expect(errors).toEqual([]);
+});
+
 test("fase 4: tavole in PDF, SVG e DXF, computo con prezzi, IFC leggibile", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await open(page);

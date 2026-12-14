@@ -30,3 +30,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 - 2026-12-14 [Claude] Punti P7-01…P7-14 per superare Plan7Architect (`docs/obiettivo-plan7.md`), divisi fra Claude e Codex.
 - 2026-12-14 [Claude] P7-01, primo passo: stato di fatto e comparativa gialli e rossi in pianta e nelle tavole (`shared/comparativa.js`, `editor-src/057-comparativa.js`).
 - 2026-12-14 [Claude] Tolto il blocco «CI di GitHub ferma»: il 14/12 la CI di piantalibera gira ed è verde (PR #119, #120, #121 e main).
+- 2026-12-14 [Claude] P7-03: muri a strati (stratigrafia nel pannello, retini e legenda nelle tavole, IFC con `IfcMaterialLayerSetUsage`).

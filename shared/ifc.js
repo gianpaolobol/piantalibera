@@ -30,6 +30,8 @@ export function wallIsExternal(w, rooms){
 export function buildIFC(P, opt = {}){
   const matName = opt.matName || (k => k || "materiale"), guid = opt.guid || ifcGuid, tess = opt.tess || (() => null);
   const objInfo = opt.objInfo || (() => ({kind:"furniture"}));
+  // [Claude] strati dei muri (P7-03): opt.wallLayers(w) → [{nome, t}] dal lato +n al lato −n (shared/strati.js); senza, un solo materiale (la finitura)
+  const wallLayers = opt.wallLayers || null;
   const L = [], add = s => { L.push(s); return "#" + L.length; }, R = v => { const x = Math.round(v * 1e6) / 1e6; return Number.isInteger(x) ? x + "." : String(x); };
   const pt3 = (x, y, z) => add(`IFCCARTESIANPOINT((${R(x)},${R(y)},${R(z)}))`), pt2 = (x, y) => add(`IFCCARTESIANPOINT((${R(x)},${R(y)}))`), dir = (x, y, z) => add(`IFCDIRECTION((${R(x)},${R(y)},${R(z)}))`);
   const ax3 = (p, zd, xd) => add(`IFCAXIS2PLACEMENT3D(${p},${zd || "$"},${xd || "$"})`), lp = (rel, a) => add(`IFCLOCALPLACEMENT(${rel || "$"},${a})`);
@@ -52,6 +54,11 @@ export function buildIFC(P, opt = {}){
   // materiali (uno per nome, associati agli elementi) e insiemi di proprietà e quantità standard (#57)
   const bim = { mats:new Map(), matRel:new Map(),
     mat(el, key){ const n = matName(key || "intonaco"); let m = this.mats.get(n); if (!m){ m = add(`IFCMATERIAL(${ifcStr(n)},$,$)`); this.mats.set(n, m); } (this.matRel.get(m) || this.matRel.set(m, []).get(m)).push(el); },
+    matN(n){ let m = this.mats.get(n); if (!m){ m = add(`IFCMATERIAL(${ifcStr(n)},$,$)`); this.mats.set(n, m); } return m; },
+    // muro a strati: IfcMaterialLayerSetUsage; il lato +n del muro è a y locale = −spessore/2, gli strati crescono verso +y
+    layers(el, list, thick){ const key = JSON.stringify(list); this.sets = this.sets || new Map(); let set = this.sets.get(key);
+      if (!set){ const ls = list.map(s => add(`IFCMATERIALLAYER(${this.matN(s.nome)},${R(s.t)},$,${ifcStr(s.nome)},$,$,$)`)); set = add(`IFCMATERIALLAYERSET((${ls.join(",")}),${ifcStr(list.map(s => `${s.nome} ${Math.round(s.t * 1000) / 10}`).join(" + "))},$)`); this.sets.set(key, set); }
+      const use = add(`IFCMATERIALLAYERSETUSAGE(${set},.AXIS2.,.POSITIVE.,${R(-thick / 2)},$)`); (this.matRel.get(use) || this.matRel.set(use, []).get(use)).push(el); },
     pset(el, name, props){ const ps = props.map(([k, t, v]) => add(`IFCPROPERTYSINGLEVALUE('${k}',$,${t === "bool" ? `IFCBOOLEAN(${v ? ".T." : ".F."})` : `IFCLABEL(${ifcStr(String(v))})`},$)`));
       add(`IFCRELDEFINESBYPROPERTIES('${guid()}',$,$,$,(${el}),${add(`IFCPROPERTYSET('${guid()}',$,'${name}',$,(${ps.join(",")}))`)})`); },
     qto(el, name, qs){ const T = {len:"IFCQUANTITYLENGTH", area:"IFCQUANTITYAREA", vol:"IFCQUANTITYVOLUME"};
@@ -67,7 +74,8 @@ export function buildIFC(P, opt = {}){
       const quad = [[sh.A[0], -t2], [f.len - sh.A[1], -t2], [f.len - sh.B[1], t2], [sh.B[0], t2]];
       const wprof = add(`IFCARBITRARYCLOSEDPROFILEDEF(.AREA.,$,${add(`IFCPOLYLINE((${[...quad, quad[0]].map(q => pt2(q[0], q[1])).join(",")}))`)})`);
       const wall = add(`IFCWALL('${guid()}',$,${ifcStr(`Muro ${Math.round(w.thick * 100)} cm`)},${ifcStr(matName(w.mat))},$,${wLP},${rep([add(`IFCEXTRUDEDAREASOLID(${wprof},${ax3(O)},${Z},${R(h)})`)])},$,.STANDARD.)`); elems.push(wall); counts.walls++;
-      const ext = wallIsExternal(w, rooms), net = Math.max(0, f.len * h - wallOpeningArea(w, P.openings, h)); bim.mat(wall, w.mat);
+      const ext = wallIsExternal(w, rooms), net = Math.max(0, f.len * h - wallOpeningArea(w, P.openings, h)), wl = wallLayers?.(w);
+      if (wl?.length) bim.layers(wall, wl, w.thick); else bim.mat(wall, w.mat);
       bim.pset(wall, "Pset_WallCommon", [["IsExternal", "bool", ext], ["LoadBearing", "bool", w.thick >= .25 || /portante|esterno/i.test(w.wtype || "")], ["Reference", "label", w.wtype || `Muro ${Math.round(w.thick * 100)} cm`]]);
       bim.qto(wall, "Qto_WallBaseQuantities", [["Length", "len", f.len], ["Width", "len", w.thick], ["Height", "len", h], ["NetSideArea", "area", net], ["NetVolume", "vol", net * w.thick]]);
       for (const o of P.openings.filter(o => o.wall === w.id)){
