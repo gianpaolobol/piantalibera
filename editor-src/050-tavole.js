@@ -251,9 +251,11 @@ function buildSheets(){
         S.level = L.id; V.s = k * 4; V.cx = (b.x0 + b.x1) / 2; V.cy = (b.y0 + b.y1) / 2; W2 = area.w * 4; H2 = area.h * 4;
         const hidden = []; if (!T.furniture) for (const o of P.objects) if (o.level === L.id && !LIBMAP[libRef(o.ref)]?.param && !o.hidden){ o.hidden = true; hidden.push(o); }
         g.save(); g.translate(area.x, area.y); g.scale(.25, .25);
-        draw2D({g, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }});
+        const pr = {g, strati:muriMode(T, sc) === "strati", hatchSp:6, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }};
+        draw2D(pr);
         g.restore(); hidden.forEach(o => delete o.hidden);
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
+        if (pr.mats?.size) stratiLegend(g, area.x + 4, area.y + area.h - 12, pr.mats);
       };
     }
     if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
@@ -376,6 +378,7 @@ function tavoleHTML(){
     <div class="row3">${F("tvStudio", "Studio / progettista", T.info?.studio || "", 'maxlength="80"')}${F("tvClient", "Committente", T.info?.committente || "", 'maxlength="80"')}${F("tvPlace", "Luogo", T.info?.luogo || "", 'maxlength="80"')}</div>
     <label class="chk"><input type="checkbox" id="tvChains" ${T.chains ? "checked" : ""}> Catene di quote esterne automatiche</label>
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
+    <div class="f"><label class="lbl" for="tvMuri">Muri tagliati in pianta</label><select id="tvMuri" class="inp"><option value="auto" ${(T.muri || "auto") === "auto" ? "selected" : ""}>Automatico: a strati a 1:50, pieni a 1:100 e 1:200</option><option value="strati" ${T.muri === "strati" ? "selected" : ""}>A strati, con i retini dei materiali</option><option value="pieni" ${T.muri === "pieni" ? "selected" : ""}>Pieni (campitura nera)</option></select></div>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
     ${typeof cmpHTML === "function" ? cmpHTML() : ""}
@@ -383,7 +386,7 @@ function tavoleHTML(){
     <p class="status" id="tvStatus"></p></div>`;
 }
 $("#panel-export").addEventListener("change", e => { const t = e.target, T = tav(), v = num(t.value);
-  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value,
+  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value, tvMuri:() => T.muri = ["strati", "pieni"].includes(t.value) ? t.value : "auto",
     tvStudio:() => (T.info = {...T.info, studio:t.value.trim().slice(0, 80)}), tvClient:() => (T.info = {...T.info, committente:t.value.trim().slice(0, 80)}), tvPlace:() => (T.info = {...T.info, luogo:t.value.trim().slice(0, 80)}),
     tvChains:() => T.chains = t.checked, tvFurn:() => T.furniture = t.checked, tvColor:() => T.color = t.checked, tvComp:() => T.comp = t.checked}[t.id];
   if (set){ set(); save(); draw2D(); return; }

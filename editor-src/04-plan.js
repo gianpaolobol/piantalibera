@@ -69,7 +69,8 @@ function draw2D(pr){
   const ws = wallsOf(L.id), ranges = ws.map(w => wallSolidRanges(w));
   g.fillStyle = C.poche; g.strokeStyle = C.poche; g.lineWidth = 1.5;
   ws.forEach((w,i) => strokeWall(g, w, ranges[i].solids));
-  ws.forEach((w,i) => fillWall(g, w, ranges[i].solids));
+  if (pr?.strati && typeof drawWallLayers === "function") pr.mats = drawWallLayers(g, ws, pr.hatchSp || 6);   // muri a strati con i retini (058-strati.js)
+  else ws.forEach((w,i) => fillWall(g, w, ranges[i].solids));
   ws.forEach((w,i) => { for (const c of ranges[i].cuts) drawOpening(g, w, c); });
   g.textAlign = "center"; g.textBaseline = "middle";
   for (const r of P.rooms.filter(r=>r.level===L.id)){
