@@ -12,6 +12,7 @@ import { LIMITS, validateRenderRequest, decodeDataUrl, buildModelPrompt, jsonErr
 import { QuotaGate, estimateNeurons, dayKey } from "./quota.js";
 import { handleShare, SHARE } from "../../shared/share.js";
 import { PHOTO, photoMessages, PHOTO_SCHEMA, extractJson, normalizeAnalysis, parseDetections, neuronsFromUsage } from "../../shared/photo.js";
+import { RTC, validateRtCloudRequest, rtCloudJob } from "../../shared/rt-cloud.js";
 export { QuotaGate };
 
 const JSON_HEADERS = { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -84,6 +85,15 @@ function config(env) {
       neurons: num(env.PHOTO_NEURONS_ESTIMATE, 400),
       rate: { in: num(env.PHOTO_NEURONS_PER_M_IN, 24545), out: num(env.PHOTO_NEURONS_PER_M_OUT, 77273) },
       timeoutMs: num(env.PHOTO_TIMEOUT_MS, 90000),
+    },
+    // H-15: render fotorealistico nel cloud (servizio GPU server/rt-cloud/, stesso motore dell'editor)
+    rtCloud: {
+      url: (env.RT_CLOUD_URL || "").replace(/\/+$/, ""),
+      enabled: !!(env.RT_CLOUD_URL && typeof env.RT_CLOUD_TOKEN === "string" && env.RT_CLOUD_TOKEN.length >= 32) && env.RT_CLOUD_ENABLED !== "0",
+      perIpDaily: num(env.RT_CLOUD_PER_IP_DAILY, 2),
+      globalDaily: num(env.RT_CLOUD_GLOBAL_DAILY, 20),
+      ownerDaily: num(env.RT_CLOUD_OWNER_DAILY, 100),
+      timeoutMs: num(env.RT_CLOUD_TIMEOUT_MS, 280000),
     },
     missing, ready: missing.length === 0,
   };
@@ -215,6 +225,8 @@ async function getConfig(request, env, cfg) {
     share: { enabled: cfg.shareReady, ttl_days: SHARE.ttlDays, max_bytes: SHARE.maxBytes, turnstile: cfg.turnstileOn },
     photo: { enabled: enabled && cfg.photo.enabled, model: cfg.photo.model, detect_model: cfg.photo.detect ? cfg.photo.detectModel : null, per_ip_daily: isOwner ? null : cfg.photo.perIpDaily, used_today: st ? st.photo : null, max_side: PHOTO.maxSide,
       privacy: "La foto viene inviata a Cloudflare Workers AI solo per l'analisi e non viene conservata dal server; resta nel tuo progetto, sul tuo dispositivo." },
+    rt_cloud: { enabled: enabled && cfg.rtCloud.enabled, per_ip_daily: isOwner ? null : cfg.rtCloud.perIpDaily, max_side: RTC.maxSide, max_spp: RTC.maxSpp,
+      privacy: "Il progetto viene inviato al server di calcolo di Pianta Libera solo per questo render e cancellato a fine lavoro; l'immagine resta disponibile per un'ora." },
     privacy: "Vista, profondità, contorni, prompt e camera vengono inviati a Cloudflare Workers AI per generare l'immagine. Lavori e immagini sono cancellati dopo il periodo indicato; l'IP è conservato solo come hash per le quote giornaliere.",
   });
 }
@@ -301,6 +313,57 @@ async function photoApi(request, env, cfg) {
   return json(200, { analysis: out, provider: "Cloudflare Workers AI", model: cfg.photo.model, detect_model: cfg.photo.detect ? cfg.photo.detectModel : null, generated: true, neurons_estimated: neurons, neurons_measured: measured, duration_ms: ms, remaining_today: remaining, ...(debug ? { debug: dbg } : {}) });
 }
 
+/* H-15 — render fotorealistico nel cloud: il Worker controlla Turnstile, quote e interruttore, poi passa il lavoro
+   al servizio GPU (RT_CLOUD_URL, segreto RT_CLOUD_TOKEN) e conserva l'immagine in KV come i render AI
+   (GET /api/render/<id>/image/0). Nessun Neuron: il costo è quello della macchina con la scheda grafica. */
+async function rtCloudApi(request, env, cfg) {
+  const rc = cfg.rtCloud;
+  if (!cfg.ready || !rc.enabled) return jsonError(503, "rt_cloud_disabled", "il render nel cloud non è attivo su questo server");
+  if (await killed(env) || (await env.RENDER_KV.get("config:kill_rt_cloud")) === "1") return jsonError(503, "disabled", "il render nel cloud è momentaneamente sospeso");
+  if (!(request.headers.get("content-type") || "").includes("application/json")) return jsonError(415, "unsupported_media_type", "serve application/json");
+  if (num(request.headers.get("content-length"), 0) > RTC.maxBodyBytes) return jsonError(413, "too_large", "progetto troppo grande");
+  let body;
+  try { const text = await request.text(); if (text.length > RTC.maxBodyBytes) return jsonError(413, "too_large", "progetto troppo grande"); body = JSON.parse(text); }
+  catch { return jsonError(400, "invalid_json", "JSON non valido"); }
+  const chk = validateRtCloudRequest(body);
+  if (chk.error) return jsonError(chk.error.status, chk.error.code, chk.error.message);
+  const v = chk.value;
+  if (!v.consent) return jsonError(400, "consent_required", "serve il consenso all'invio del progetto al server di calcolo");
+  const ip = request.headers.get("cf-connecting-ip") || "0.0.0.0";
+  const isOwner = ownerOk(env, request), isTest = !isOwner && testTokenOk(env, request);
+  if (cfg.turnstileOn && !isTest && !isOwner && !(await turnstileOk(env, v.turnstile, ip))) return jsonError(403, "bot_check_failed", "verifica anti-bot non superata");
+  const ipHash = "cloud:" + (isOwner ? "proprietario" : isTest ? "prove-automatiche" : await sha256(ip + env.IP_SALT)), day = dayKey();
+  const q = await quotaCall(env, "/reserve", { ipHash, neurons: 0, counter: "cloud", visitor: true, perIpDaily: isOwner ? rc.ownerDaily : isTest ? cfg.testDaily : rc.perIpDaily, maxConcurrent: 1, neuronBudget: 1e12, globalDaily: isOwner ? 1e9 : rc.globalDaily, visitorBudget: null });
+  if (!q.ok) {
+    const msg = { quota_exceeded: `hai usato i render nel cloud disponibili oggi (${rc.perIpDaily})`, too_many_concurrent: "c'è già un render nel cloud in corso", global_quota_exceeded: "limite giornaliero del render nel cloud raggiunto" }[q.reason] || "quota non disponibile";
+    return jsonError(429, q.reason, msg, { "Retry-After": q.reason === "too_many_concurrent" ? "30" : String(secondsToMidnightUTC()) });
+  }
+  const id = newId(), now = Date.now(), ttl = { expirationTtl: cfg.retention };
+  const job = { id, status: "running", mode: "rt-cloud", created_at: new Date(now).toISOString(), expires_at: new Date(now + cfg.retention * 1000).toISOString(), provider: "Pianta Libera (ray tracing nel cloud)", generated: false, images: [], w: v.w, h: v.h, spp: v.spp };
+  let failed = false;
+  try {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), rc.timeoutMs);
+    let r;
+    try { r = await fetch(rc.url + "/render", { method: "POST", signal: ctl.signal, headers: { "Content-Type": "application/json", Authorization: "Bearer " + env.RT_CLOUD_TOKEN }, body: JSON.stringify(rtCloudJob(v)) }); }
+    finally { clearTimeout(timer); }
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(out.message || out.error || `server di calcolo: HTTP ${r.status}`), { code: r.status === 429 ? "busy" : "rt_cloud_error" });
+    const { bytes } = decodeDataUrl(out.image || "");
+    const info = inspectImage(bytes);
+    if (!info || info.type !== "image/png" || bytes.length > 24 * 1024 * 1024) throw Object.assign(new Error("risposta del server di calcolo non valida"), { code: "rt_cloud_error" });
+    await env.RENDER_KV.put(`img:${id}:0`, bytes, { ...ttl, metadata: { type: "image/png" } });
+    job.images.push(`/api/render/${id}/image/0`); job.status = "succeeded"; job.render_ms = out.ms; job.ai_denoise = !!out.ai;
+  } catch (e) {
+    failed = true; job.status = "failed"; job.error = { code: e?.name === "AbortError" ? "timeout" : e?.code || "rt_cloud_error", message: String(e?.message || e).slice(0, 300) };
+  } finally {
+    await quotaCall(env, "/release", { ipHash, neurons: 0, failed, reservedDay: day, visitor: true, counter: "cloud" }).catch(() => {});
+  }
+  job.duration_ms = Date.now() - now;
+  await env.RENDER_KV.put(`job:${id}`, JSON.stringify(job), ttl);
+  console.log(JSON.stringify({ evt: "rt-cloud", owner: isOwner || undefined, test: isTest || undefined, id, status: job.status, ms: job.duration_ms, w: v.w, h: v.h, spp: v.spp }));
+  return json(failed ? (job.error.code === "busy" ? 503 : 502) : 200, job, { "X-Quota-Remaining": String(Math.max(0, (isOwner ? rc.ownerDaily : rc.perIpDaily) - (failed ? q.ip - 1 : q.ip))) });
+}
+
 async function handleApi(request, env, url) {
   const cfg = config(env);
   const origin = request.headers.get("origin");
@@ -308,6 +371,7 @@ async function handleApi(request, env, url) {
   if (url.pathname === "/api/config" && request.method === "GET") return getConfig(request, env, cfg);
   if (url.pathname === "/api/share" || url.pathname.startsWith("/api/share/")) return shareApi(request, env, cfg, url);
   if (url.pathname === "/api/foto") return request.method === "POST" ? photoApi(request, env, cfg) : jsonError(405, "method_not_allowed", "usa POST /api/foto");
+  if (url.pathname === "/api/rt-cloud") return request.method === "POST" ? rtCloudApi(request, env, cfg) : jsonError(405, "method_not_allowed", "usa POST /api/rt-cloud");
   const m = url.pathname.match(/^\/api\/render(?:\/([^/]+)(?:\/image\/(\d+))?)?\/?$/);
   if (!m) return jsonError(404, "not_found", "endpoint inesistente");
   const [, id, img] = m;

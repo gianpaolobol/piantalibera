@@ -1,0 +1,5 @@
+oidn-rt-hdr-calb-cnrm-small.onnx
+Rete U-Net di Intel Open Image Denoise (rete «rt_hdr_calb_cnrm_small», pesi ufficiali), Copyright Intel Corporation,
+licenza Apache 2.0 (LICENSE-OIDN-Apache-2.0.txt). https://github.com/RenderKit/oidn
+Convertita in ONNX da scripts/esporta-denoise.py (Pianta Libera): i pesi sono invariati; il grafo aggiunge la
+curva PU, l'esposizione e la conversione delle normali come nell'addestramento di OIDN.

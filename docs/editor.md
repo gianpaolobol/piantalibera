@@ -40,6 +40,7 @@ Avvio: `npm install` → `npm run dev` → apri `http://localhost:8787/`.
 | `051-condivisione.js` | link per il cliente, modalità di sola lettura, commenti in pianta |
 | `052-avanguardia.js` | ritocco AI con maschera e galleria nel progetto, video, IFC4, anteprima di stampa 3D, pannello staccabile, tablet |
 | `057-raytracing.js` | [Claude, 18/12/2026] H-01: render fotorealistico nel dispositivo (ray tracing progressivo WebGL2, riduzione del rumore, finestra in Esporta) |
+| `058-webgpu.js` | [Claude, 18/12/2026] H-14: lo stesso motore in WebGPU (WGSL), scelta automatica e ritorno a WebGL2 |
 | `../shared/bvh.js` | BVH (SAH a 12 contenitori) per il ray tracing, provato con `node --test tests/bvh.test.mjs` |
 | `09-init.js` | progetto di esempio, migrazione dello schema, avvio |
 | `../shared/geometria.js` | geometria pura della pianta (asse dei muri, proiezioni, superfici, facce raccordate), incorporata nell'editor e provata con `node --test` (#64) |
@@ -145,6 +146,10 @@ Fase 1 completata.
 - **Risoluzione** come la vista, Full HD, 2K o 4K; qualità da 64 a 4096 campioni; si ferma e si riprende; PNG.
 - **Privacy e costi**: nessuna richiesta di rete durante il calcolo (provato), nessuna quota, nessuna filigrana.
 - Calcolo a riquadri di 256 px, quanti ne stanno in circa 28 ms per fotogramma: la pagina resta reattiva anche in 4K.
+- **[18/12, H-13] Anteprima rapida**: per le immagini oltre 0,4 MP si calcola prima la stessa scena a ~0,25 MP (4 campioni, ripulita) e la si mostra ingrandita; l'immagine piena la sostituisce quando è più pulita.
+- **[18/12, H-13] Rete AI contro il rumore** (scelta predefinita, «Rumore: Rete AI»): Intel Open Image Denoise in ONNX (`public/assets/denoise/`, Apache 2.0) con onnxruntime-web (WebGPU o WebAssembly), su colore, albedo e normali, a riquadri di 512 px; si applica a 4, 16, 64, 256… campioni e alla fine. Se la libreria non si carica si usa il filtro rapido. Durante il calcolo si scaricano solo la libreria e il modello: nulla viene inviato.
+- **[18/12, H-14] Motore**: Automatico (WebGPU se il dispositivo lo offre), WebGPU o WebGL2; stesse immagini (`scripts/prova-webgpu.mjs`).
+- **[18/12, H-15] Calcola nel cloud…**: compare se il servizio è attivo e si evidenzia quando sul dispositivo mancherebbero più di 90 s; consenso, anti-bot e quota; vedi `docs/render-cloud.md`.
 - **Limiti attuali**: niente mappe di rilievo e di ruvidità (solo il colore), vetri senza rifrazione (lastre sottili), ombre che passano attraverso i vetri senza tinta, cielo campionato senza importanza (i cieli con sole molto forte fanno più rumore). Prossimi passi: H-02 (360° e video), H-03 (preset), rifinitura AI a partire da questa immagine.
 
 ## Da pianta e prospetti al 3D

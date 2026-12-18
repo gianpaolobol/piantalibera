@@ -8,7 +8,7 @@
 
 const RT_TW = 2048; // larghezza delle texture di dati (deve coincidere con TW nello shader)
 const RT = {gl:null, cv:null, prog:{}, tex:{}, fb:{}, scene:null, run:false, spp:0, target:256, w:0, h:0, t0:0, tiles:1,
-  tile:0, ntx:0, nty:0, expo:1, autoExpo:true, ev:0, denoise:true, lastShow:0, onDone:null, maxB:6, half:false, err:""};
+  tile:0, ntx:0, nty:0, engine:"auto", gpu:false, expo:1, autoExpo:true, ev:0, denoise:"ai", lastShow:0, onDone:null, maxB:6, half:false, err:""};
 
 /* ---------- shader ---------- */
 const RT_HEAD = `#version 300 es
@@ -263,8 +263,11 @@ void main(){
 // luminanza media (logaritmica) su una griglia 64×64, per l'esposizione automatica
 const RT_LUM = RT_HEAD + `
 uniform sampler2D uCol; out vec4 o;
-void main(){ ivec2 sz = textureSize(uCol, 0); vec3 c = texelFetch(uCol, ivec2(gl_FragCoord.xy / 64. * vec2(sz)), 0).rgb;
-  o = vec4(log(dot(c, vec3(.2126, .7152, .0722)) + 1e-4), 0., 0., 1.); }`;
+void main(){ ivec2 sz = textureSize(uCol, 0); vec2 cell = vec2(sz) / 64.; float s = 0.;
+  // media su 8×8 punti del blocco prima del logaritmo: il rumore dei pochi campioni non falsa la misura
+  for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++){ ivec2 q = ivec2((floor(gl_FragCoord.xy) + (vec2(x, y) + .5) / 8.) * cell);
+    s += dot(texelFetch(uCol, clamp(q, ivec2(0), sz - 1), 0).rgb, vec3(.2126, .7152, .0722)); }
+  o = vec4(log(s / 64. + 1e-4), 0., 0., 1.); }`;
 
 /* ---------- WebGL2 ---------- */
 function rtInit(){
@@ -396,16 +399,18 @@ function rtUpload(sc){
   const L = sc.layers.length, S = L > 48 ? 256 : 512, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
   gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.SRGB8_ALPHA8, S, S, Math.max(1, L));
   const c2 = document.createElement("canvas"); c2.width = c2.height = S; const g2 = c2.getContext("2d", {willReadFrequently:true});
+  const layerPx = [];
   sc.layers.forEach((tx, i) => {
-    try { g2.save(); g2.clearRect(0, 0, S, S); if (tx.flipY !== false){ g2.translate(0, S); g2.scale(1, -1); } g2.drawImage(tx.image, 0, 0, S, S); g2.restore();
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, S, S, 1, gl.RGBA, gl.UNSIGNED_BYTE, g2.getImageData(0, 0, S, S).data); }
-    catch(e){ gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, S, S, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(S * S * 4).fill(255)); }
+    let px;
+    try { g2.save(); g2.clearRect(0, 0, S, S); if (tx.flipY !== false){ g2.translate(0, S); g2.scale(1, -1); } g2.drawImage(tx.image, 0, 0, S, S); g2.restore(); px = g2.getImageData(0, 0, S, S).data; }
+    catch(e){ px = new Uint8Array(S * S * 4).fill(255); }
+    gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, S, S, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); layerPx.push(px);
   });
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.REPEAT);
   RT.tex.maps = t;
   // cielo: lo stesso HDRI della vista (dati a mezza precisione di RGBELoader), oppure il colore di fondo
-  const bg = scene.background; RT.hasEnv = 0; RT.bgCol = [.86, .89, .92];
+  const bg = scene.background; RT.hasEnv = 0; RT.bgCol = [.86, .89, .92]; RT.envData = null;
   if (bg?.isColor) RT.bgCol = [bg.r, bg.g, bg.b];
   else if (bg?.isDataTexture && bg.image?.data){
     const im = bg.image, et = gl.createTexture(), f32 = im.data instanceof Float32Array; gl.bindTexture(gl.TEXTURE_2D, et);
@@ -413,7 +418,7 @@ function rtUpload(sc){
     const flt = !f32 || RT.floatLinear ? gl.LINEAR : gl.NEAREST;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, flt); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, flt);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    RT.tex.env = et; RT.hasEnv = 1;
+    RT.tex.env = et; RT.hasEnv = 1; RT.envData = {w:im.width, h:im.height, data:im.data};
   }
   if (!RT.tex.env){ RT.tex.env = rtDataTex(new Float32Array(4), 1); }
   RT.hasMaps = L ? 1 : 0;
@@ -421,6 +426,7 @@ function rtUpload(sc){
   const sd = sun.position.clone().sub(sun.target.position).normalize(), si = sun.visible && P.sun.el > -1 ? sun.intensity * Math.PI : 0;
   RT.sunDir = [sd.x, sd.y, sd.z]; RT.sunCol = [sun.color.r * si, sun.color.g * si, sun.color.b * si];
   RT.numLights = sc.lights.length / 8;
+  RT.data = {bvh:bvh.nodes, tri, nr, uv, mats:sc.mats, lights:sc.lights, layers:layerPx, S, env:RT.envData}; // per il motore WebGPU (058-webgpu.js)
   return {tris:n, nodes:bvh.nodes.length / 8, lights:RT.numLights, maps:L};
 }
 function rtBind(p){
@@ -454,7 +460,7 @@ function rtPrepare(w, h){
   RT.cam = {invProj:cam.projectionMatrixInverse.elements, world:cam.matrixWorld.elements, pos:cam.position.toArray()};
   RT.w = w; RT.h = h; RT.cv.width = w; RT.cv.height = h;
   RT.fb.a = rtTarget(w, h); RT.fb.b = rtTarget(w, h); RT.fb.ga = rtTarget(w, h); RT.fb.gn = rtTarget(w, h, "half");
-  RT.fb.d1 = rtTarget(w, h); RT.fb.d2 = rtTarget(w, h); RT.fb.lum = rtTarget(64, 64);
+  RT.fb.d1 = rtTarget(w, h); RT.fb.d2 = rtTarget(w, h); RT.fb.lum = rtTarget(64, 64); RT.fb.ai = null;
   for (const k of ["a", "b"]){ gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb[k].f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
   // G-buffer (due uscite insieme)
   const gf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, gf);
@@ -466,8 +472,10 @@ function rtPrepare(w, h){
   gl.enable(gl.SCISSOR_TEST);
   for (let ty = 0; ty < RT.nty; ty++) for (let tx = 0; tx < RT.ntx; tx++){ gl.scissor(tx * 256, ty * 256, 256, 256); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   gl.disable(gl.SCISSOR_TEST); gl.deleteFramebuffer(gf);
-  RT.spp = 0; RT.tile = 0; RT.tiles = 1; RT.t0 = performance.now(); RT.expo = S.exposure ?? 1; RT.err = ""; RT.sampleMs = 0;
-  return info;
+  RT.gpu = false; RT.gpuDirty = false;
+  if (RT.engine !== "webgl" && RT_GPU.dev && !RT.half){ try { rtGpuPrepare(w, h); RT.gpu = true; } catch(e){ console.warn(e); RT_GPU.err = e.message || String(e); } }
+  RT.spp = 0; RT.tile = 0; RT.tiles = 1; RT.aiSpp = 0; RT.t0 = performance.now(); RT.expo = S.exposure ?? 1; RT.err = ""; RT.sampleMs = 0;
+  return {...info, engine:RT.gpu ? "WebGPU" : "WebGL2"};
 }
 function rtSync(){ const gl = RT.gl, px = new Float32Array(4); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb.b.f); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.FLOAT, px); }
 function rtStep(){
@@ -485,22 +493,30 @@ function rtStep(){
   if (RT.tile >= tot){ // passata completa: un campione in più per ogni pixel
     RT.tile = 0; RT.spp++; const x = RT.fb.a; RT.fb.a = RT.fb.b; RT.fb.b = x;
     RT.sampleMs = (performance.now() - RT.t0) / RT.spp;
-    if (RT.autoExpo && (RT.spp === 2 || RT.spp === 12)) rtAutoExpo();
+    if (RT.autoExpo && rtIsExpoStep(RT.spp)) rtAutoExpo();
     return true;
   }
   return false;
 }
-function rtAutoExpo(){
+const rtIsAiStep = n => n >= 4 && (n & (n - 1)) === 0 && Math.log2(n) % 2 === 0; // 4, 16, 64, 256…
+const rtIsExpoStep = n => n === 1 || n === 4 || n === 16;
+async function rtAnyStep(){ return RT.gpu ? rtGpuStep() : rtStep(); }
+function rtAutoExpoRead(){
   const gl = RT.gl, p = RT.prog.lum; gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb.lum.f); gl.viewport(0, 0, 64, 64); gl.useProgram(p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, RT.fb.a.t); gl.uniform1i(p.u.uCol, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
   const px = new Float32Array(64 * 64 * 4); gl.readPixels(0, 0, 64, 64, gl.RGBA, gl.FLOAT, px);
   let s = 0; for (let i = 0; i < 4096; i++) s += px[i * 4];
-  // la luminanza media logaritmica va sul grigio medio, come un esposimetro
-  RT.expo = clamp(.3 / Math.exp(s / 4096), .03, 30);
+  RT.logAvg = s / 4096;
+  return RT.logAvg;
 }
+// la luminanza media logaritmica va sul grigio medio, come un esposimetro
+function rtAutoExpo(){ RT.expo = clamp(.3 / Math.exp(rtAutoExpoRead()), .03, 30); }
 // riduzione del rumore + uscita sulla tela
 function rtShow(){
   const gl = RT.gl; if (!gl || !RT.spp) return;
+  // in modalità AI si mostra l'ultimo risultato della rete; prima del primo, il filtro rapido
+  if (RT.denoise === "ai" && RT.aiSpp && RT.fb.ai) return rtShowTex(RT.fb.ai.t, 0);
+  if (RT.preview && RT.spp < 4) return; // resta l'anteprima finché l'immagine piena non è più pulita
   let src = RT.fb.a.t, mod = 0;
   if (RT.denoise){
     const it = RT.spp < 8 ? 5 : RT.spp < 64 ? 4 : RT.spp < 512 ? 3 : 2, ls = clamp(1.4 / Math.sqrt(RT.spp), .08, 1), p = RT.prog.dn; gl.useProgram(p); gl.viewport(0, 0, RT.w, RT.h);
@@ -515,35 +531,126 @@ function rtShow(){
     }
     mod = 1;
   }
-  const p = RT.prog.out; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RT.w, RT.h); gl.useProgram(p);
+  rtShowTex(src, mod);
+}
+function rtShowTex(src, mod){
+  const gl = RT.gl, p = RT.prog.out; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, RT.w, RT.h); gl.useProgram(p);
   gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src); gl.uniform1i(p.u.uCol, 0);
   gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, RT.fb.ga.t); gl.uniform1i(p.u.uA, 1);
   gl.uniform1i(p.u.uMod, mod); gl.uniform1f(p.u.uExpo, (RT.autoExpo ? RT.expo : (S.exposure ?? 1)) * Math.pow(2, RT.ev));
   gl.drawArrays(gl.TRIANGLES, 0, 3);
   RT.lastShow = performance.now();
   const vc = $("#rtView"); if (vc){ if (vc.width !== RT.w || vc.height !== RT.h){ vc.width = RT.w; vc.height = RT.h; } vc.getContext("2d").drawImage(RT.cv, 0, 0); }
+  RT.preview = false;
 }
-function rtLoop(){
+async function rtLoop(){
   if (!RT.run) return;
   let full = false;
-  try { full = rtStep(); } catch(e){ console.error(e); RT.run = false; RT.err = e.message || String(e); rtStatus(); return; }
-  if (full && (RT.spp <= 4 || performance.now() - RT.lastShow > 700 || RT.spp >= RT.target)) rtShow();
+  const show = () => RT.spp <= 4 || performance.now() - RT.lastShow > 700 || RT.spp >= RT.target;
+  try {
+    full = await rtAnyStep();
+    // WebGPU: l'immagine passa in WebGL2 solo quando serve (vista, esposizione, rete AI, fine)
+    if (full && RT.gpu && (show() || rtIsExpoStep(RT.spp) || (RT.denoise === "ai" && rtIsAiStep(RT.spp)))){ await rtGpuToGL(); if (RT.autoExpo && rtIsExpoStep(RT.spp)) rtAutoExpo(); }
+  } catch(e){
+    console.error(e);
+    // WebGPU in difficoltà su questo dispositivo: si riparte da capo con WebGL2 (la scena è già pronta)
+    if (RT.gpu){ RT.gpu = false; RT_GPU.err = e.message || String(e); rtRestartGL(); requestAnimationFrame(rtLoop); rtStatus(); return; }
+    RT.run = false; RT.err = e.message || String(e); rtStatus(); return; }
+  if (!RT.run) return;
+  if (full && show()) rtShow();
+  if (full && RT.denoise === "ai" && RT.spp < RT.target && rtIsAiStep(RT.spp)) rtAIDenoise().catch(() => {});
   rtStatus();
-  if (RT.spp >= RT.target){ RT.run = false; rtShow(); rtStatus(); const f = RT.onDone; RT.onDone = null; if (f) f(); return; }
+  if (RT.spp >= RT.target){ RT.run = false; await rtGpuToGL(); rtShow(); rtStatus(); const f = RT.onDone; RT.onDone = null;
+    const fin = () => { rtShow(); rtStatus(); if (f) f(); };
+    if (RT.denoise === "ai") rtAIDenoise().then(fin, fin); else fin();
+    return; }
   requestAnimationFrame(rtLoop);
+}
+function rtRestartGL(){
+  const gl = RT.gl; for (const k of ["a", "b"]){ gl.bindFramebuffer(gl.FRAMEBUFFER, RT.fb[k].f); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  RT.spp = 0; RT.tile = 0; RT.tiles = 1; RT.aiSpp = 0; RT.t0 = performance.now(); if (RT.info) RT.info.engine = "WebGL2 (WebGPU non riuscito)";
+}
+function rtSize(opts = {}){
+  const vw = c3d.width || 1280, vh = c3d.height || 720, long = opts.longSide || Math.max(vw, vh), k = long / Math.max(vw, vh);
+  return [opts.w || Math.max(16, Math.round(vw * k)), opts.h || Math.max(16, Math.round(vh * k))];
 }
 // uso anche da codice (prove, coda): risolve con la tela finale
 function rtRender(opts = {}){
   return new Promise((res, rej) => {
     try {
-      const vw = c3d.width || 1280, vh = c3d.height || 720, long = opts.longSide || Math.max(vw, vh), k = long / Math.max(vw, vh);
-      const w = opts.w || Math.max(16, Math.round(vw * k)), h = opts.h || Math.max(16, Math.round(vh * k));
+      const [w, h] = rtSize(opts);
       RT.target = opts.spp || RT.target; RT.maxB = opts.bounces || RT.maxB;
-      if (opts.denoise != null) RT.denoise = opts.denoise;
-      RT.info = rtPrepare(w, h); RT.run = true; RT.onDone = () => res(RT.cv);
-      requestAnimationFrame(rtLoop);
+      if (opts.denoise != null) RT.denoise = opts.denoise === true ? "rapida" : opts.denoise;
+      const go = async () => { if (RT.engine !== "webgl") await rtGpuInit(); RT.info = rtPrepare(w, h); RT.preview = !!RT.previewDone; RT.run = true; RT.onDone = () => res(RT.cv); requestAnimationFrame(rtLoop); };
+      RT.previewDone = false;
+      if (opts.engine) RT.engine = opts.engine;
+      const start = () => go().catch(e => { RT.run = false; RT.err = e.message || String(e); rtStatus(); rej(e); });
+      if (opts.preview !== false && w * h > 400000) (RT.engine !== "webgl" ? rtGpuInit() : Promise.resolve()).then(() => rtPreview(w, h)).then(start, start); else start();
     } catch(e){ RT.run = false; RT.err = e.message || String(e); rtStatus(); rej(e); }
   });
+}
+/* H-13 — anteprima rapida: la stessa scena a circa 0,25 megapixel, 4 campioni, ripulita (rete AI o filtro
+   rapido) e mostrata ingrandita in pochi secondi; poi parte l'immagine piena, che la sostituisce quando è più pulita. */
+async function rtPreview(w, h){
+  const k = Math.sqrt(250000 / (w * h)), pw = Math.max(64, Math.round(w * k)), ph = Math.max(40, Math.round(h * k));
+  RT.info = rtPrepare(pw, ph); RT.target4 = RT.target; RT.stage = "anteprima"; rtStatus();
+  while (RT.spp < 4){ await rtAnyStep(); await new Promise(r => requestAnimationFrame(r)); }
+  await rtGpuToGL();
+  if (RT.denoise === "ai"){ try { await rtAIDenoise(); } catch(e){} }
+  const vc = $("#rtView");
+  if (RT.denoise === "ai" && RT.aiSpp) rtShowTex(RT.fb.ai.t, 0); else { const d = RT.denoise; RT.denoise = d || "rapida"; rtShow(); RT.denoise = d; }
+  if (vc){ vc.width = w; vc.height = h; const g = vc.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(RT.cv, 0, 0, w, h); }
+  RT.previewDone = true; RT.stage = "";
+}
+
+/* ---------- H-13 — riduzione del rumore con AI ----------
+   Rete U-Net di Intel Open Image Denoise (Apache 2.0) in ONNX (scripts/esporta-denoise.py, 1,3 MB), su colore,
+   albedo e normali del primo urto; eseguita a riquadri di 512 px con 32 px di margine (memoria limitata anche in 4K),
+   in WebGPU se c'è, altrimenti WebAssembly. Il risultato va in una texture e passa per la stessa uscita (ACES, sRGB). */
+const RT_AI_URL = "denoise/oidn-rt-hdr-calb-cnrm-small.onnx";
+const RT_AI = {ses:null, busy:null, err:""};
+async function rtAISession(){
+  if (RT_AI.ses) return RT_AI.ses;
+  const ort = await import(F3_ORT + "ort.webgpu.min.mjs"); ort.env.wasm.wasmPaths = F3_ORT;
+  const buf = new Uint8Array(await (await fetch(await assetURL(RT_AI_URL))).arrayBuffer());
+  const eps = navigator.gpu ? ["webgpu", "wasm"] : ["wasm"];
+  try { RT_AI.ses = await ort.InferenceSession.create(buf, {executionProviders:eps}); } catch(e){ RT_AI.ses = await ort.InferenceSession.create(buf, {executionProviders:["wasm"]}); }
+  RT_AI.ses.ort = ort; return RT_AI.ses;
+}
+function rtAIDenoise(){
+  if (RT_AI.busy) return RT_AI.busy;
+  RT_AI.busy = (async () => {
+    const spp = RT.spp, W = RT.w, H = RT.h, gl = RT.gl, t0 = performance.now();
+    try {
+      const ses = await rtAISession(), ort = ses.ort;
+      if (!RT.fb.ai || RT.fb.ai.w !== W || RT.fb.ai.h !== H){ if (RT.fb.ai){ gl.deleteTexture(RT.fb.ai.t); gl.deleteFramebuffer(RT.fb.ai.f); } RT.fb.ai = rtTarget(W, H); }
+      // esposizione come OIDN: 0,18 / media geometrica della luminanza
+      rtAutoExpoRead(); const ex = .18 / Math.exp(RT.logAvg || 0);
+      const src = RT.fb.a, T = 512, M = 32;
+      for (let y0 = 0; y0 < H; y0 += T) for (let x0 = 0; x0 < W; x0 += T){
+        const ax = Math.max(0, x0 - M), ay = Math.max(0, y0 - M), bx = Math.min(W, x0 + T + M), by = Math.min(H, y0 + T + M);
+        const w = bx - ax, h = by - ay, pw = Math.ceil(w / 16) * 16, ph = Math.ceil(h / 16) * 16, n = pw * ph;
+        const rd = f => { const a = new Float32Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.readPixels(ax, ay, w, h, gl.RGBA, gl.FLOAT, a); return a; };
+        const c = rd(src.f), al = rd(RT.fb.ga.f), nr = rd(RT.fb.gn.f);
+        const C = new Float32Array(3 * n), A = new Float32Array(3 * n), N = new Float32Array(3 * n);
+        for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++){
+          const q = (Math.min(j, h - 1) * w + Math.min(i, w - 1)) * 4, o = j * pw + i, bg = nr[q + 3] < .5;
+          for (let ch = 0; ch < 3; ch++){ C[ch * n + o] = c[q + ch]; A[ch * n + o] = bg ? 1 : al[q + ch]; N[ch * n + o] = bg ? 0 : nr[q + ch]; }
+        }
+        const out = (await ses.run({color:new ort.Tensor("float32", C, [1, 3, ph, pw]), albedo:new ort.Tensor("float32", A, [1, 3, ph, pw]),
+          normal:new ort.Tensor("float32", N, [1, 3, ph, pw]), exposure:new ort.Tensor("float32", new Float32Array([ex]), [1])})).denoised.data;
+        // solo il centro del riquadro (i margini servono al contesto)
+        const cx = x0 - ax, cy = y0 - ay, cw = Math.min(T, W - x0), chh = Math.min(T, H - y0), px = new Float32Array(cw * chh * 4);
+        for (let j = 0; j < chh; j++) for (let i = 0; i < cw; i++){ const o = (j + cy) * pw + (i + cx), d = (j * cw + i) * 4;
+          for (let ch = 0; ch < 3; ch++) px[d + ch] = out[ch * n + o]; px[d + 3] = 1; }
+        gl.bindTexture(gl.TEXTURE_2D, RT.fb.ai.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, x0, y0, cw, chh, gl.RGBA, gl.FLOAT, px);
+        if (RT.w !== W || RT.h !== H) return; // nel frattempo è cambiata l'immagine
+      }
+      RT.aiSpp = spp; RT_AI.err = ""; RT_AI.ms = performance.now() - t0; rtShow(); rtStatus();
+    } catch(e){ console.warn(e); RT_AI.err = e.message || String(e); if (RT.denoise === "ai") RT.denoise = "rapida"; rtShow(); rtStatus(); }
+    finally { RT_AI.busy = null; }
+  })();
+  return RT_AI.busy;
 }
 
 /* ---------- interfaccia ---------- */
@@ -559,10 +666,15 @@ function rtStatus(){
   const el = $("#rtStat"); if (!el) return;
   if (RT.err){ el.textContent = "Errore: " + RT.err; el.classList.add("err"); return; }
   el.classList.remove("err");
+  if (RT.stage === "anteprima"){ el.textContent = "Anteprima rapida…"; return; }
   if (!RT.spp && !RT.run){ el.textContent = "Pronto. Scegli risoluzione e qualità, poi Avvia."; return; }
   const el2 = performance.now() - RT.t0, left = RT.sampleMs * Math.max(0, RT.target - RT.spp);
   el.textContent = `${RT.spp} / ${RT.target} campioni · ${RT.w}×${RT.h} · ${rtFmtTime(el2)}${RT.run && RT.spp ? ` · mancano circa ${rtFmtTime(left)}` : RT.run ? " · primo campione…" : " · fermo"}` +
-    (RT.info ? ` · ${RT.info.tris.toLocaleString("it-IT")} triangoli, ${RT.info.lights} luci` : "");
+    (RT.info ? ` · ${RT.info.engine} · ${RT.info.tris.toLocaleString("it-IT")} triangoli, ${RT.info.lights} luci` : "") +
+    (RT.engine === "webgpu" && RT.info && !RT.gpu ? ` · WebGPU non disponibile (${RT_GPU.err || "?"}): uso WebGL2` : "") +
+    (RT.denoise === "ai" ? (RT_AI.busy ? " · rete AI al lavoro…" : RT.aiSpp ? ` · ripulita con la rete AI a ${RT.aiSpp} campioni` : "") : "") + (RT_AI.err ? " · rete AI non disponibile: filtro rapido" : "");
+  const slow = RT.run && RT.spp >= 2 && left > 90000 && RT_CLOUD.cfg?.enabled, hint = $("#rtCloud");
+  if (hint){ hint.classList.toggle("primary", !!slow); hint.title = slow ? `Su questo dispositivo mancano circa ${rtFmtTime(left)}: nel cloud si calcola su una scheda grafica dedicata` : ""; }
   const go = $("#rtGo"); if (go) go.textContent = RT.run ? "In corso…" : RT.spp && RT.spp < RT.target ? "Continua" : "Avvia";
   const sv = $("#rtSave"); if (sv) sv.disabled = !RT.spp;
 }
@@ -577,40 +689,93 @@ function rtOpenBox(){
       <label>Qualità <select id="rtQ" class="inp">${opt(RT_Q, RT.target)}</select></label>
       <label>Esposizione <select id="rtExpo" class="inp"><option value="auto" ${RT.autoExpo ? "selected" : ""}>Automatica</option><option value="vista" ${RT.autoExpo ? "" : "selected"}>Come la vista</option></select></label>
       <label>Correzione <input type="range" id="rtEv" min="-2" max="2" step=".25" value="${RT.ev}" aria-label="Correzione dell'esposizione in stop"></label>
-      <label class="chk"><input type="checkbox" id="rtDn" ${RT.denoise ? "checked" : ""}> Riduzione del rumore</label>
+      <label>Motore <select id="rtEng" class="inp">${opt([["auto", "Automatico"], ["webgpu", "WebGPU"], ["webgl", "WebGL2"]], RT.engine || "auto")}</select></label>
+      <label>Rumore <select id="rtDn" class="inp">${opt([["ai", "Rete AI (consigliata)"], ["rapida", "Filtro rapido"], ["", "Nessuna riduzione"]], RT.denoise || "")}</select></label>
       <span class="sp"></span>
-      <button class="btn primary" id="rtGo">Avvia</button><button class="btn" id="rtStop">Ferma</button><button class="btn" id="rtSave" disabled>Scarica PNG</button>
+      <button class="btn primary" id="rtGo">Avvia</button><button class="btn" id="rtStop">Ferma</button><button class="btn" id="rtCloud" hidden>Calcola nel cloud…</button><button class="btn" id="rtSave" disabled>Scarica PNG</button>
     </div>
+    <div id="rtCloudBox" class="rt-cloud" hidden></div>
     <canvas id="rtView" class="rt-view"></canvas>
     <p class="note">Calcolato su questo dispositivo: nessuna immagine viene inviata, nessuna quota, nessuna filigrana. Più campioni = meno granulosità; si può fermare e riprendere. Luce del sole, cielo e lampade sono quelli della vista 3D.</p></div>`;
   document.body.appendChild(d);
   rtStatus(); if (RT.spp && RT.cv) rtShow();
+  rtCloudConfig().then(c => { const b = $("#rtCloud"); if (b) b.hidden = !c?.enabled; });
   d.addEventListener("change", e => {
     const t = e.target;
     if (t.id === "rtRes") RT.res = t.value;
+    if (t.id === "rtEng") RT.engine = t.value;
     if (t.id === "rtQ") RT.target = +t.value;
     if (t.id === "rtExpo") RT.autoExpo = t.value === "auto";
-    if (t.id === "rtDn") RT.denoise = t.checked;
+    if (t.id === "rtDn"){ RT.denoise = t.value; if (t.value === "ai" && RT.spp && !RT.run) rtAIDenoise(); }
     if (t.id === "rtEv") RT.ev = +t.value;
-    if (["rtExpo", "rtDn", "rtEv"].includes(t.id)) rtShow();
+    if (["rtExpo", "rtDn", "rtEv"].includes(t.id) && !RT.preview) rtShow();
     rtStatus();
   });
   d.addEventListener("input", e => { if (e.target.id === "rtEv"){ RT.ev = +e.target.value; rtShow(); } });
   d.addEventListener("click", async e => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.id === "rtClose"){ RT.run = false; d.remove(); return; }
-    if (b.id === "rtStop"){ RT.run = false; rtShow(); rtStatus(); return; }
+    if (b.id === "rtStop"){ RT.run = false; await rtGpuToGL(); rtShow(); rtStatus(); return; }
     if (b.id === "rtGo"){
       if (RT.run) return;
+      if (RT.cloud) RT.cloud.shown = false;
       if (RT.spp && RT.spp < RT.target && RT.prepKey === rtKey()){ RT.run = true; RT.t0 = performance.now() - RT.sampleMs * RT.spp; requestAnimationFrame(rtLoop); rtStatus(); return; }
+      if (RT.cloud) RT.cloud.shown = false;
       busy("Preparo la scena per il ray tracing…"); await sleep(30);
       try { const res = RT.res || "1920"; RT.prepKey = rtKey(); rtRender(res === "view" ? {} : {longSide:+res}).catch(() => {}); }
       finally { busy(""); }
       return;
     }
-    if (b.id === "rtSave"){ rtShow(); await saveFile(`${slug()}-fotorealistico-${RT.w}x${RT.h}.png`, new Blob([await canvasBytes(RT.cv)])); }
+    if (b.id === "rtCloud"){ rtCloudPanel(); return; }
+    if (b.id === "rtCloudGo"){ rtCloudRun(); return; }
+    if (b.id === "rtSave" && RT.cloud?.blob && RT.cloud.shown){ await saveFile(`${slug()}-fotorealistico-cloud-${RT.cloud.w}x${RT.cloud.h}.png`, RT.cloud.blob); return; }
+    if (b.id === "rtSave"){ if (RT.denoise === "ai" && RT.aiSpp !== RT.spp && !RT.run){ busy("Ripulisco con la rete AI…"); await rtAIDenoise(); busy(""); } rtShow(); await saveFile(`${slug()}-fotorealistico-${RT.w}x${RT.h}.png`, new Blob([await canvasBytes(RT.cv)])); }
   });
 }
 // cambia se cambiano scena, camera o risoluzione: allora non si può «continuare»
-function rtKey(){ return [JSON.stringify(camState()), RT.res, P.sun.az, P.sun.el, JSON.stringify(P.sky || {}), P.walls.length, P.objects.length, (P.openings || []).length].join("|"); }
+function rtKey(){ return [JSON.stringify(camState()), RT.res, RT.engine, P.sun.az, P.sun.el, JSON.stringify(P.sky || {}), P.walls.length, P.objects.length, (P.openings || []).length].join("|"); }
 document.addEventListener("click", e => { if (e.target.closest("#rtOpen")) rtOpenBox(); });
+
+/* ---------- H-15 — render nel cloud con lo stesso motore ----------
+   Per i dispositivi lenti: il progetto va al servizio GPU di Pianta Libera (server/rt-cloud/), che apre questo stesso
+   editor e chiama rtRender() con la stessa camera e le stesse impostazioni. Consenso esplicito, quota giornaliera,
+   verifica anti-bot per i visitatori; l'immagine torna qui e si scarica come quella calcolata sul dispositivo. */
+const RT_CLOUD = {cfg:null, siteKey:null, owner:false, ts:"", tsWidget:null, busy:false};
+async function rtCloudConfig(){
+  if (RT_CLOUD.cfg) return RT_CLOUD.cfg;
+  try { const r = await fetch("api/config", {headers:{Accept:"application/json", ...ownerHeaders()}}); if (!r.ok) return null; const d = await r.json();
+    RT_CLOUD.siteKey = d.turnstile_site_key || null; RT_CLOUD.owner = !!d.quota?.owner; return RT_CLOUD.cfg = d.rt_cloud || {enabled:false}; }
+  catch(e){ return null; }
+}
+function rtCloudPanel(){
+  const box = $("#rtCloudBox"), c = RT_CLOUD.cfg; if (!box || !c) return;
+  if (!box.hidden){ box.hidden = true; return; }
+  const [w, h] = rtSize(RT.res && RT.res !== "view" ? {longSide:+RT.res} : {});
+  box.innerHTML = `<p class="note">${esc(c.privacy || "")} ${c.per_ip_daily != null ? `Render nel cloud disponibili ogni giorno: ${c.per_ip_daily}.` : ""} Immagine: ${w}×${h}, ${RT.target} campioni.</p>
+    <label class="chk"><input type="checkbox" id="rtCloudOk"> Acconsento all'invio del progetto al server di calcolo</label>
+    ${RT_CLOUD.siteKey && !RT_CLOUD.owner ? `<div id="rtTs" class="ts"></div>` : ""}
+    <div class="btns"><button class="btn primary" id="rtCloudGo">Calcola nel cloud</button></div>`;
+  box.hidden = false;
+  if (RT_CLOUD.siteKey && !RT_CLOUD.owner) loadTurnstile().then(() => { const el = $("#rtTs"); if (!el || el.childElementCount) return;
+    RT_CLOUD.ts = ""; RT_CLOUD.tsWidget = window.turnstile.render(el, {sitekey:RT_CLOUD.siteKey, language:"it", callback:t => { RT_CLOUD.ts = t; }, "expired-callback":() => { RT_CLOUD.ts = ""; }}); }).catch(() => {});
+}
+async function rtCloudRun(){
+  if (RT_CLOUD.busy) return;
+  if (!$("#rtCloudOk")?.checked){ toast("Serve il consenso all'invio del progetto", true); return; }
+  if (RT_CLOUD.siteKey && !RT_CLOUD.owner && !RT_CLOUD.ts){ toast("Completa la verifica anti-bot", true); return; }
+  RT.run = false; RT_CLOUD.busy = true;
+  const [w, h] = rtSize(RT.res && RT.res !== "view" ? {longSide:+RT.res} : {}), st = $("#rtStat"), t0 = performance.now();
+  const tick = setInterval(() => { if (st) st.textContent = `Calcolo nel cloud… ${rtFmtTime(performance.now() - t0)} (${w}×${h}, ${RT.target} campioni)`; }, 500);
+  try {
+    const r = await fetch("api/rt-cloud", {method:"POST", headers:{"Content-Type":"application/json", ...ownerHeaders()},
+      body:JSON.stringify({project:projectData(), camera:camState(), w, h, spp:RT.target, options:{denoise:RT.denoise || "", autoExpo:RT.autoExpo, ev:RT.ev}, consent:true, turnstile:RT_CLOUD.ts})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.status !== "succeeded") throw new Error(j.error?.message || j.error || `HTTP ${r.status}`);
+    const blob = await (await fetch(j.images[0])).blob(), bmp = await createImageBitmap(blob);
+    const vc = $("#rtView"); if (vc){ vc.width = bmp.width; vc.height = bmp.height; vc.getContext("2d").drawImage(bmp, 0, 0); }
+    RT.cloud = {blob, w:bmp.width, h:bmp.height, shown:true};
+    clearInterval(tick); if (st){ st.classList.remove("err"); st.textContent = `Calcolato nel cloud: ${bmp.width}×${bmp.height}, ${j.spp || RT.target} campioni in ${rtFmtTime(j.duration_ms || performance.now() - t0)}${j.mock ? " (servizio di prova)" : ""}`; }
+    const sv = $("#rtSave"); if (sv) sv.disabled = false; $("#rtCloudBox").hidden = true;
+  } catch(e){ clearInterval(tick); if (st){ st.classList.add("err"); st.textContent = "Render nel cloud non riuscito: " + (e.message || e); } }
+  finally { clearInterval(tick); RT_CLOUD.busy = false; RT_CLOUD.ts = ""; try { if (RT_CLOUD.tsWidget != null) window.turnstile?.reset(RT_CLOUD.tsWidget); } catch(e){} }
+}

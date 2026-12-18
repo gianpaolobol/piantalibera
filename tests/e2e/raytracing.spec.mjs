@@ -10,6 +10,9 @@ test.beforeEach(async ({ page }) => {
     const p = join(LOCAL, r.request().url().split("three@0.147.0/")[1]);
     return existsSync(p) ? r.fulfill({ body: readFileSync(p), contentType: "application/javascript" }) : r.abort();
   });
+  // anche la libreria della rete AI, in sandbox: PL_LOCAL_ORT=<cartella dist di onnxruntime-web@1.22.0>
+  if (process.env.PL_LOCAL_ORT) await page.route(/onnxruntime-web@1\.22\.0\/dist\/(.*)$/, r => { const f = join(process.env.PL_LOCAL_ORT, r.request().url().split("dist/")[1].split("?")[0]);
+    return existsSync(f) ? r.fulfill({ body: readFileSync(f), contentType: f.endsWith(".wasm") ? "application/wasm" : "application/javascript", headers: { "access-control-allow-origin": "*" } }) : r.abort(); });
   if (LOCAL) await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: "", contentType: "text/css" }));
 });
 async function open(page){
@@ -24,9 +27,9 @@ async function open(page){
 test("ray tracing: immagine calcolata nel dispositivo, senza rete, con la geometria della vista", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = await open(page);
-  const reqs = []; page.on("request", r => reqs.push(r.url()));
+  const reqs = []; page.on("request", r => reqs.push({ url: r.url(), method: r.method(), body: r.postData() }));
   const r = await page.evaluate(async () => {
-    const cv = await rtRender({ w: 96, h: 60, spp: 3 });
+    const cv = await rtRender({ w: 96, h: 60, spp: 3, denoise: "ai" }); await (RT_AI.busy || Promise.resolve());
     const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height; const g = c.getContext("2d"); g.drawImage(cv, 0, 0);
     const px = g.getImageData(0, 0, c.width, c.height).data; let lum = 0, lo = 255, hi = 0;
     for (let i = 0; i < px.length; i += 4){ const l = (px[i] + px[i + 1] + px[i + 2]) / 3; lum += l; lo = Math.min(lo, l); hi = Math.max(hi, l); }
@@ -55,7 +58,9 @@ test("ray tracing: immagine calcolata nel dispositivo, senza rete, con la geomet
   expect(r.lum).toBeGreaterThan(20); expect(r.hi - r.lo).toBeGreaterThan(40); // non nera, non uniforme
   expect(r.checked).toBeGreaterThan(80);
   expect(r.bad / r.checked).toBeLessThanOrEqual(.03); // bordi di oggetti a un passo di pixel: tolleranza minima
-  expect(reqs).toEqual([]); // nulla esce dal dispositivo durante il calcolo
+  // nulla esce dal dispositivo: solo letture (GET, senza corpo) della libreria e del modello della rete AI
+  expect(reqs.filter(q => q.method !== "GET" || q.body)).toEqual([]);
+  expect(reqs.filter(q => !/onnxruntime-web@1\.22\.0\/dist\/|assets\/denoise\/|^blob:/.test(q.url))).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -74,5 +79,24 @@ test("ray tracing: finestra dal pannello Esporta, avvio, fermata e PNG", async (
   const dl = page.waitForEvent("download"); await page.click("#rtSave");
   expect((await dl).suggestedFilename()).toMatch(/fotorealistico-\d+x\d+\.png$/);
   await page.click("#rtClose"); await expect(page.locator("#rtBox")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("render nel cloud: consenso obbligatorio, invio del progetto e immagine nella finestra (servizio di prova)", async ({ page }) => {
+  const errors = await open(page);
+  await page.click('[data-tab="export"]'); await page.click("#rtOpen");
+  await expect(page.locator("#rtCloud")).toBeVisible();
+  await page.evaluate(() => { RT.res = "640"; RT.target = 64; });
+  const sent = page.waitForRequest(r => r.url().endsWith("/api/rt-cloud"));
+  await page.click("#rtCloud"); await page.click("#rtCloudGo");
+  await expect(page.locator("#rtCloudBox")).toBeVisible(); // senza consenso non parte
+  await page.check("#rtCloudOk"); await page.click("#rtCloudGo");
+  const body = (await sent).postDataJSON();
+  expect(body.consent).toBe(true); expect(body.spp).toBe(64); expect(Math.max(body.w, body.h)).toBe(640);
+  expect(body.project.walls.length).toBeGreaterThan(3); expect(body.camera.pos).toHaveLength(3);
+  await expect(page.locator("#rtStat")).toContainText("Calcolato nel cloud");
+  await expect(page.locator("#rtSave")).toBeEnabled();
+  const dl = page.waitForEvent("download"); await page.click("#rtSave");
+  expect((await dl).suggestedFilename()).toMatch(/fotorealistico-cloud-\d+x\d+\.png$/);
   expect(errors).toEqual([]);
 });
