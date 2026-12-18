@@ -39,6 +39,9 @@ Avvio: `npm install` → `npm run dev` → apri `http://localhost:8787/`.
 | `050-tavole.js` | tavole tecniche (registratore vettoriale, piante con quote, prospetti, sezione, cartiglio; PDF, SVG, DXF) e computo delle quantità |
 | `051-condivisione.js` | link per il cliente, modalità di sola lettura, commenti in pianta |
 | `052-avanguardia.js` | ritocco AI con maschera e galleria nel progetto, video, IFC4, anteprima di stampa 3D, pannello staccabile, tablet |
+| `057-raytracing.js` | [Claude, 18/12/2026] H-01: render fotorealistico nel dispositivo (ray tracing progressivo WebGL2, riduzione del rumore, finestra in Esporta) |
+| `058-webgpu.js` | [Claude, 18/12/2026] H-14: lo stesso motore in WebGPU (WGSL), scelta automatica e ritorno a WebGL2 |
+| `../shared/bvh.js` | BVH (SAH a 12 contenitori) per il ray tracing, provato con `node --test tests/bvh.test.mjs` |
 | `09-init.js` | progetto di esempio, migrazione dello schema, avvio |
 | `../shared/geometria.js` | geometria pura della pianta (asse dei muri, proiezioni, superfici, facce raccordate), incorporata nell'editor e provata con `node --test` (#64) |
 
@@ -132,6 +135,22 @@ Fase 1 completata.
 - **Anteprima di stampa 3D**: piatto della stampante scelta a grandezza reale, pezzi disposti, misure, volume, PLA stimato, pezzi troppo grandi in rosso.
 - **Pannello laterale**: si allarga trascinando il bordo, si stacca e si sposta (ridimensionabile), si nasconde dal pulsante «Pannello»; preferenze salvate nel browser.
 - **Tablet**: tocco prolungato in pianta = menu contestuale, prese più larghe per maniglie e muri, tasti a schermo per camminare nella visita a piedi, controlli più grandi con il dito.
+
+## Render fotorealistico nel dispositivo (H-01, 18/12/2026)
+
+[Claude] Esporta → **Render fotorealistico…** (`057-raytracing.js`, punti in `docs/obiettivo-homestyler.md`).
+- **Ray tracing progressivo** in un contesto WebGL2 separato dalla vista: luce indiretta (fino a 6 rimbalzi, roulette russa dal terzo), sole come disco di 0,5° (ombre morbide), lampade della scena come piccole luci (luce diretta campionata), cielo HDRI della vista, materiali con colore, texture (pila sRGB 512 o 256 px), ruvidità e metallo (GGX), vetri sottili con Fresnel, foglie con i buchi della texture, colori dei vertici.
+- **Stessa camera e stessa geometria** della vista: i triangoli si leggono da `modelGroup` (solo ciò che è visibile). Prova automatica: profondità del primo urto uguale a quella del raycaster di three.js (0 pixel diversi su 133 controllati).
+- **Riduzione del rumore**: à-trous su luce «senza colore», guidato da normale, profondità e colore della superficie; prima toglie i pixel isolati troppo chiari. Le iterazioni calano con i campioni.
+- **Esposizione** automatica (luminanza media logaritmica dopo 2 e 12 campioni) o come la vista, correzione ±2 stop; ACES e sRGB come la vista.
+- **Risoluzione** come la vista, Full HD, 2K o 4K; qualità da 64 a 4096 campioni; si ferma e si riprende; PNG.
+- **Privacy e costi**: nessuna richiesta di rete durante il calcolo (provato), nessuna quota, nessuna filigrana.
+- Calcolo a riquadri di 256 px, quanti ne stanno in circa 28 ms per fotogramma: la pagina resta reattiva anche in 4K.
+- **[18/12, H-13] Anteprima rapida**: per le immagini oltre 0,4 MP si calcola prima la stessa scena a ~0,25 MP (4 campioni, ripulita) e la si mostra ingrandita; l'immagine piena la sostituisce quando è più pulita.
+- **[18/12, H-13] Rete AI contro il rumore** (scelta predefinita, «Rumore: Rete AI»): Intel Open Image Denoise in ONNX (`public/assets/denoise/`, Apache 2.0) con onnxruntime-web (WebGPU o WebAssembly), su colore, albedo e normali, a riquadri di 512 px; si applica a 4, 16, 64, 256… campioni e alla fine. Se la libreria non si carica si usa il filtro rapido. Durante il calcolo si scaricano solo la libreria e il modello: nulla viene inviato.
+- **[18/12, H-14] Motore**: Automatico (WebGPU se il dispositivo lo offre), WebGPU o WebGL2; stesse immagini (`scripts/prova-webgpu.mjs`).
+- **[18/12, H-15] Calcola nel cloud…**: compare se il servizio è attivo e si evidenzia quando sul dispositivo mancherebbero più di 90 s; consenso, anti-bot e quota; vedi `docs/render-cloud.md`.
+- **Limiti attuali**: niente mappe di rilievo e di ruvidità (solo il colore), vetri senza rifrazione (lastre sottili), ombre che passano attraverso i vetri senza tinta, cielo campionato senza importanza (i cieli con sole molto forte fanno più rumore). Prossimi passi: H-02 (360° e video), H-03 (preset), rifinitura AI a partire da questa immagine.
 
 ## Da pianta e prospetti al 3D
 
