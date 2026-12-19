@@ -14,6 +14,7 @@ beta pubblica (da confermare)
 ## Prossimi passi
 1. Integrare le CLI verificate di CLI-Anything (Blender e FreeCAD solo dopo correzione e nuova verifica)
 2. Superare Plan7Architect sui punti P7-01…P7-14 (`docs/obiettivo-plan7.md`), a partire da P7-01 (tavole per la pratica, comparativa gialli e rossi)
+3. Superare CAD Touch sui punti CT-01…CT-08 (`docs/obiettivo-cadtouch.md`), a partire da CT-02 («Tocca 3D» dal DWG)
 
 ## Blocchi
 - CI di GitHub ferma: pagamento o limite di spesa dell'account da sistemare (Gian)
@@ -28,3 +29,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
 - 2026-12-14 [Claude] Punti P7-01…P7-14 per superare Plan7Architect (`docs/obiettivo-plan7.md`), divisi fra Claude e Codex.
+- 2026-12-19 [Claude] Punti CT-01…CT-08 per superare CAD Touch (DWG → 3D → arredo da foto → render dal telefono), `docs/obiettivo-cadtouch.md`.
