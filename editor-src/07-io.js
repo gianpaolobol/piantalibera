@@ -64,7 +64,7 @@ function renderExport(){
     <button class="btn primary" id="exPrint">Esporta per la stampa${(EX.fmt3==="3mf"?zipNeeded("3mf"):zipNeeded("stl"))?" (.zip)":""}</button></div>
   <div class="exp"><header><h4>Pianta in DXF</h4><span class="tag">AutoCAD · Archicad · Revit</span></header>
     <p class="note">Piano corrente, in metri: layer MURI, APERTURE, LOCALI, ARREDI e TESTI.</p><button class="btn" id="exDxf">DXF del piano${zipNeeded("dxf")?" (.zip)":""}</button></div>
-  ${imagesExportHTML()}${moreExportHTML()}`;
+  ${rtExportHTML()}${imagesExportHTML()}${moreExportHTML()}`;
   $("#exRes").value = EX.res; afterRenderExportShare();
 }
 const PE = $("#panel-export");

@@ -1,0 +1,11 @@
+{
+  "name": "pianta-libera-rt-cloud",
+  "private": true,
+  "version": "1.0.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "[Claude] H-15 — servizio di render fotorealistico nel cloud: stesso motore dell'editor, su una macchina con GPU",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "playwright": "1.63.0" },
+  "engines": { "node": ">=20" }
+}

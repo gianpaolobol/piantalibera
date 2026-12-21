@@ -38,6 +38,11 @@ NEURONS_PER_INPUT_TILE = "5.37"
 KILL_SWITCH = "0"                # "1" sospende i render; in alternativa chiave KV config:kill = "1"
 RETENTION_SECONDS = "3600"       # lavori e immagini cancellati dopo 1 ora (TTL di KV)
 MAX_VARIANTS = "1"
+# H-15 render fotorealistico nel cloud: attivo solo con RT_CLOUD_URL qui e il segreto RT_CLOUD_TOKEN (vedi docs/render-cloud.md)
+RT_CLOUD_URL = ""                # es. https://gpu.esempio.it — servizio server/rt-cloud/ su una macchina con GPU
+RT_CLOUD_PER_IP_DAILY = "2"      # render nel cloud al giorno per visitatore
+RT_CLOUD_GLOBAL_DAILY = "20"     # render nel cloud al giorno di tutti i visitatori (tetto di spesa della GPU)
+RT_CLOUD_OWNER_DAILY = "100"     # render nel cloud al giorno per il proprietario
 MAX_INPUT_SIDE = "512"
 PROVIDER_TIMEOUT_MS = "60000"
 ALLOWED_ORIGINS = ""             # vuoto = solo lo stesso dominio

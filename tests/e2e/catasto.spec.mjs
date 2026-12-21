@@ -215,7 +215,7 @@ test("RTI: confronto stato legittimo / rilievo e bozza in Word, PDF e DXF a laye
   const w = await page.evaluate(b64 => { const z = fflate.unzipSync(Uint8Array.from(atob(b64), c => c.charCodeAt(0))), parts = Object.keys(z).sort();
     const xml = fflate.strFromU8(z["word/document.xml"]), bad = parts.filter(k => k.endsWith(".xml") || k.endsWith(".rels")).filter(k => new DOMParser().parseFromString(fflate.strFromU8(z[k]), "application/xml").querySelector("parsererror"));
     const doc = new DOMParser().parseFromString(xml, "application/xml"), txt = [...doc.getElementsByTagName("w:t")].map(t => t.textContent).join("\n");
-    return {parts, bad, txt, etich:RT.conf.difformita.map(rtiEtichetta), etichDxf:RT.conf.difformita.map((d, i) => rtiDxfTesto(rtiEtichetta(d, i)))}; }, docx.toString("base64"));
+    return {parts, bad, txt, etich:RTI_ST.conf.difformita.map(rtiEtichetta), etichDxf:RTI_ST.conf.difformita.map((d, i) => rtiDxfTesto(rtiEtichetta(d, i)))}; }, docx.toString("base64"));
   expect(w.bad).toEqual([]); expect(w.parts).toContain("word/document.xml"); expect(w.txt).toContain("sopralluogo non è corrispondente"); expect(w.txt).not.toContain("NON ATTESTATA");
   for (const e of w.etich) expect(w.txt).toContain(e);
   dl = page.waitForEvent("download"); await page.locator("#rtPdf").click(); f = await dl;

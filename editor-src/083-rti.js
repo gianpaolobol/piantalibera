@@ -4,7 +4,7 @@
    Stato legittimo: un piano di questo progetto (es. gli elaborati del titolo importati da DXF) o un progetto .json.
    Uscite: Word (.docx), PDF, DXF con i layer separati.
    ============================================================ */
-const RT = {legittimo:null, nomeLeg:"", conf:null};
+const RTI_ST = {legittimo:null, nomeLeg:"", conf:null};
 const rti = () => (P.rti = P.rti || {immobile:{}, catasto:{}, committente:{}, enti:{}, verifiche:{}, interventi:""});
 const rtiTec = () => { try { return JSON.parse(localStorage.getItem("pl-tecnico") || "{}"); } catch(_){ return {}; } };
 function rtiPulisci(r){ if (!r || typeof r !== "object") return undefined; const o = {}, S = (v, n = 300) => String(v ?? "").slice(0, n);
@@ -21,17 +21,17 @@ const rtiEntro = () => ({entro:true, dopo:false})[rti().interventi] ?? null;
 function rtiDati(){
   const r = rti(), f = P.fascicolo || fascNuovo(), im = {...r.immobile}, fi = f.immobile;
   for (const [k, v] of [["via", fi.indirizzo], ["comune", fi.comune], ["foglio", fi.foglio], ["particella", fi.particella], ["sub", fi.sub]]) if (!im[k] && v) im[k] = v;
-  return {...r, immobile:im, fascicolo:f, tecnico:rtiTec(), confronto:RT.conf, data:r.data || new Date().toISOString().slice(0, 10), corrispondente:r.corrispondente};
+  return {...r, immobile:im, fascicolo:f, tecnico:rtiTec(), confronto:RTI_ST.conf, data:r.data || new Date().toISOString().slice(0, 10), corrispondente:r.corrispondente};
 }
 function rtiLegittimo(){
   const r = rti(); if (r.legLevel && P.levels.some(l => l.id === r.legLevel)) return {stato:rtiStato(P, r.legLevel), nome:"piano «" + level(r.legLevel).name + "»"};
-  return RT.legittimo ? {stato:RT.legittimo, nome:RT.nomeLeg} : null;
+  return RTI_ST.legittimo ? {stato:RTI_ST.legittimo, nome:RTI_ST.nomeLeg} : null;
 }
 function rtiHTML(){
   const r = rti(), t = rtiTec(), d = rtiDati(), im = d.immobile, ca = r.catasto, c = r.committente;
   const inp = (g, k, lab, v, o = {}) => `<div class="f"><label class="lbl" for="rt_${g}_${k}">${lab}</label><input class="inp" id="rt_${g}_${k}" data-rt="${g}.${k}" value="${esc(v ?? "")}"${o.type ? ` type="${o.type}"` : ""} maxlength="${o.max || 120}"></div>`;
   const tri = (g, k, lab, v, si, no) => `<div class="f"><label class="lbl" for="rt_${g}_${k}">${lab}</label><select class="inp" id="rt_${g}_${k}" data-rt="${g}.${k}" data-tri="1"><option value=""${v == null ? " selected" : ""}>da definire</option><option value="1"${v === true ? " selected" : ""}>${si}</option><option value="0"${v === false ? " selected" : ""}>${no}</option></select></div>`;
-  const leg = rtiLegittimo(), conf = RT.conf;
+  const leg = rtiLegittimo(), conf = RTI_ST.conf;
   return `<h5 class="exp-sec">Relazione tecnica integrata</h5>
   <div class="exp" id="rtiBox"><header><h4>RTI per la compravendita</h4><span class="tag">schema notariato di Bologna</span></header>
     <p class="note">Bozza sullo schema condiviso da Consiglio Notarile di Bologna, Ordini e Collegio (protocollo del 12/7/2017), compilata con i dati del fascicolo: titoli, agibilità, impianti, APE e confronto tra stato legittimo e rilievo. La verifica e la firma restano del tecnico.</p>
@@ -56,7 +56,7 @@ function rtiHTML(){
       <div class="f"><label class="lbl" for="rt_r_descrizione">Descrizione dell'immobile</label><textarea class="inp" id="rt_r_descrizione" data-rt="r.descrizione" rows="2" maxlength="4000">${esc(r.descrizione || "")}</textarea></div></details>
     <details${conf || leg ? " open" : ""}><summary>B. Titoli e confronto con il rilievo</summary>
       <p class="note">I titoli edilizi, l'agibilità, gli impianti e l'APE arrivano dai documenti del fascicolo (${(P.fascicolo?.documenti || []).length}). Lo stato legittimo è il disegno degli elaborati dell'ultimo titolo: importa le tavole (DXF, DWG o PDF) in un piano a parte di questo progetto, oppure apri il progetto in cui le hai ridisegnate.</p>
-      <div class="row"><div class="f"><label class="lbl" for="rtLegLev">Stato legittimo</label><select class="inp" id="rtLegLev"><option value="">${RT.legittimo ? esc(RT.nomeLeg) : "— scegli —"}</option>${P.levels.filter(l => l.id !== S.level).map(l => `<option value="${l.id}"${r.legLevel === l.id ? " selected" : ""}>piano «${esc(l.name)}»</option>`).join("")}</select></div>
+      <div class="row"><div class="f"><label class="lbl" for="rtLegLev">Stato legittimo</label><select class="inp" id="rtLegLev"><option value="">${RTI_ST.legittimo ? esc(RTI_ST.nomeLeg) : "— scegli —"}</option>${P.levels.filter(l => l.id !== S.level).map(l => `<option value="${l.id}"${r.legLevel === l.id ? " selected" : ""}>piano «${esc(l.name)}»</option>`).join("")}</select></div>
         <div class="f"><span class="lbl">Rilievo</span><div class="note">piano corrente «${esc(level().name)}»</div></div></div>
       <div class="row">${inp("enti", "comune", "Accesso agli atti: Comune di", r.enti.comune || im.comune)}${inp("r", "accessoData", "Accesso eseguito il", r.accessoData, {type:"date"})}${inp("r", "elaboratiData", "Elaborati estratti il", r.elaboratiData, {type:"date"})}</div>
       <div class="row"><div class="f"><label class="lbl" for="rtInterventi">Differenze realizzate</label><select class="inp" id="rtInterventi"><option value=""${!r.interventi ? " selected" : ""}>data non nota</option><option value="entro"${r.interventi === "entro" ? " selected" : ""}>entro il 24/05/2024 (comma 1-bis)</option><option value="dopo"${r.interventi === "dopo" ? " selected" : ""}>dopo il 24/05/2024 (2%)</option></select></div>
@@ -82,25 +82,25 @@ function rtiSet(path, val){ const [g, k] = path.split(".");
 $("#panel-export").addEventListener("change", e => { const t = e.target;
   if (t.dataset?.rt){ const v = t.dataset.tri ? (t.value === "" ? null : t.value === "1") : t.value.trim(); rtiSet(t.dataset.rt, v); if (t.dataset.tri && t.dataset.rt === "r.corrispondente") renderExport(); return; }
   if (t.dataset?.rtver){ rti().verifiche[t.dataset.rtver] = t.checked; commit(); return; }
-  if (t.id === "rtInterventi"){ rti().interventi = t.value; commit(); if (RT.conf) rtiConfronta(); else renderExport(); return; }
-  if (t.id === "rtSu"){ const v = +t.value; if (v > 0) rti().suAssentita = v; else delete rti().suAssentita; commit(); if (RT.conf) rtiConfronta(); return; }
-  if (t.dataset?.rtal){ const r = rti(), v = t.value === "" ? null : +t.value; r.allinea = r.allinea || {}; if (v == null || !isFinite(v)) delete r.allinea[t.dataset.rtal]; else r.allinea[t.dataset.rtal] = v; if (!Object.keys(r.allinea).length) delete r.allinea; commit(); if (RT.conf) rtiConfronta(); return; }
-  if (t.id === "rtLegLev"){ rti().legLevel = t.value || undefined; RT.conf = null; commit(); renderExport(); }
+  if (t.id === "rtInterventi"){ rti().interventi = t.value; commit(); if (RTI_ST.conf) rtiConfronta(); else renderExport(); return; }
+  if (t.id === "rtSu"){ const v = +t.value; if (v > 0) rti().suAssentita = v; else delete rti().suAssentita; commit(); if (RTI_ST.conf) rtiConfronta(); return; }
+  if (t.dataset?.rtal){ const r = rti(), v = t.value === "" ? null : +t.value; r.allinea = r.allinea || {}; if (v == null || !isFinite(v)) delete r.allinea[t.dataset.rtal]; else r.allinea[t.dataset.rtal] = v; if (!Object.keys(r.allinea).length) delete r.allinea; commit(); if (RTI_ST.conf) rtiConfronta(); return; }
+  if (t.id === "rtLegLev"){ rti().legLevel = t.value || undefined; RTI_ST.conf = null; commit(); renderExport(); }
 });
 function rtiConfronta(){ const leg = rtiLegittimo(); if (!leg){ toast("Scegli lo stato legittimo", true); return; }
-  const r = rti(); RT.conf = rtiConfronto(leg.stato, rtiStato(P, S.level), {entro24maggio2024:rtiEntro(), superficieAssentita:r.suAssentita, ...(r.allinea ? {allinea:r.allinea} : {})}); renderExport();
-  const c = RT.conf; toast(c.esito === "indeterminato" ? "Confronto indeterminato: vedi gli avvisi" : `${c.difformita.length} differenze: ${c.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${c.difformita.filter(x => x.tolleranza === null).length} da valutare`, c.esito === "indeterminato"); }
+  const r = rti(); RTI_ST.conf = rtiConfronto(leg.stato, rtiStato(P, S.level), {entro24maggio2024:rtiEntro(), superficieAssentita:r.suAssentita, ...(r.allinea ? {allinea:r.allinea} : {})}); renderExport();
+  const c = RTI_ST.conf; toast(c.esito === "indeterminato" ? "Confronto indeterminato: vedi gli avvisi" : `${c.difformita.length} differenze: ${c.difformita.filter(x => x.tolleranza === false).length} oltre soglia, ${c.difformita.filter(x => x.tolleranza === null).length} da valutare`, c.esito === "indeterminato"); }
 $("#panel-export").addEventListener("click", async e => { const b = e.target.closest("button"); if (!b || !b.id?.startsWith("rt")) return;
   if (b.id === "rtConfronta") rtiConfronta();
   if (b.id === "rtLegFile"){ const file = await fzScegli(".json,application/json"); if (!file) return;
     try { const d = JSON.parse(await file.text()); if (!d?.walls || !d.levels) throw new Error("non è un progetto di Pianta Libera");
-      RT.legittimo = rtiStato(d, d.levels[0].id); RT.nomeLeg = "progetto «" + (d.name || file.name) + "»"; rti().legLevel = undefined; RT.conf = null; renderExport(); toast("Stato legittimo caricato");
+      RTI_ST.legittimo = rtiStato(d, d.levels[0].id); RTI_ST.nomeLeg = "progetto «" + (d.name || file.name) + "»"; rti().legLevel = undefined; RTI_ST.conf = null; renderExport(); toast("Stato legittimo caricato");
     } catch(err){ toast("Stato legittimo: " + (err.message || err), true); } }
   const base = `${slug()}-RTI`, B = () => rtiDocumento(rtiDati());
   if (b.id === "rtDocx"){ const files = rtiDocxFiles(B(), "Relazione tecnica integrata — " + (P.name || ""));
     const z = fflate.zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [k, fflate.strToU8(v)])));
     await saveFile(base + ".docx", new Blob([z], {type:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"})); rtiTraccia("Word"); }
-  if (b.id === "rtPdf"){ await saveFile(base + ".pdf", new Blob([pagesPDF(rtiPagine(B(), RT.conf), "Relazione tecnica integrata")], {type:"application/pdf"})); rtiTraccia("PDF"); }
-  if (b.id === "rtDxf" && RT.conf) await saveFile(base + "-confronto.dxf", rtiDXF(RT.conf, "Confronto stato legittimo / rilievo — " + (P.name || "")));
+  if (b.id === "rtPdf"){ await saveFile(base + ".pdf", new Blob([pagesPDF(rtiPagine(B(), RTI_ST.conf), "Relazione tecnica integrata")], {type:"application/pdf"})); rtiTraccia("PDF"); }
+  if (b.id === "rtDxf" && RTI_ST.conf) await saveFile(base + "-confronto.dxf", rtiDXF(RTI_ST.conf, "Confronto stato legittimo / rilievo — " + (P.name || "")));
 });
-function rtiTraccia(fmt){ fascAuto("pratica", `Bozza di relazione tecnica integrata (${fmt})${RT.conf ? `: ${RT.conf.difformita.filter(x => x.tolleranza !== true).length} difformità da valutare` : ""}`, "", "Architetto"); }
+function rtiTraccia(fmt){ fascAuto("pratica", `Bozza di relazione tecnica integrata (${fmt})${RTI_ST.conf ? `: ${RTI_ST.conf.difformita.filter(x => x.tolleranza !== true).length} difformità da valutare` : ""}`, "", "Architetto"); }
