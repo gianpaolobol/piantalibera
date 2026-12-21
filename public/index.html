@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8hkPRWnzuT5onpcc4C/EWr+gbi9mAEnITERHJ+EfHFA=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zp+BPrmzBu23mADJ2pMY53XwDUkI23wGSBKv/9NIj0Y=' https://cdn.jsdelivr.net https://challenges.cloudflare.com 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' data: blob: https:; worker-src 'self' blob: https://cdn.jsdelivr.net; frame-src https://challenges.cloudflare.com; media-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1f6f62"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Pianta Libera"><link rel="apple-touch-icon" href="assets/app/icon-180.png"><link rel="icon" type="image/png" sizes="192x192" href="assets/app/icon-192.png">
 </head><body>
 <title>Pianta Libera</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -842,6 +842,165 @@ function buildIFC(P, opt = {}){
   const text = `ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('ViewDefinition [ReferenceView_V1.2]'),'2;1');\nFILE_NAME(${ifcStr(name)},'${now}',('Pianta Libera'),('Pianta Libera'),'Pianta Libera','Pianta Libera','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n${L.map((s, i) => `#${i + 1}=${s};`).join("\n")}\nENDSEC;\nEND-ISO-10303-21;\n`;
   return {text, counts};
 }
+
+/* ---- ../shared/comparativa.js ---- */
+// [Claude] Comparativa stato di fatto → progetto («gialli e rossi», P7-01, docs/obiettivo-plan7.md).
+// Funzioni pure, senza Three.js né stato dell'editor: le usa l'editor (incorporate senza «export»
+// da scripts/build-editor.mjs) e le provano i test (tests/comparativa.test.mjs).
+// Coordinate in metri, pianta con y verso il basso; muro = {id, level, a, b, thick}, apertura = {wall, t, w, type}.
+//
+// Come funziona: in pianta ogni muro è un rettangolo nel proprio sistema (u lungo l'asse, v lungo lo spessore),
+// allungato di mezzo spessore ai due capi come nel disegno dell'editor, e interrotto dai vani di porte e finestre.
+// Demolito = parti piene dello stato di fatto che nel progetto non sono più piene; costruito = il contrario.
+// La differenza fra rettangoli è esatta per muri paralleli o perpendicolari fra loro (quasi tutti); un muro
+// inclinato rispetto a un altro non lo «copre» (limite noto, vedi docs/editor.md).
+
+const SIN_TOL = Math.sin(0.5 * Math.PI / 180);   // muri paralleli o perpendicolari entro mezzo grado
+const CMP_MIN = 0.015;                     // pezzi più stretti di 1,5 cm: arrotondamenti, non lavori
+
+function frameOf(w){ const dx = w.b[0] - w.a[0], dy = w.b[1] - w.a[1], len = Math.hypot(dx, dy) || 1e-9, u = [dx / len, dy / len]; return {len, u, n:[-u[1], u[0]]}; }
+
+/* rettangoli pieni di un muro in pianta: [{level, o, u, n, u0, u1, v0, v1, wall}] */
+function wallSolidRects(w, openings){
+  const f = frameOf(w), ext = w.thick / 2;
+  const cuts = (openings || []).filter(o => o.wall === w.id).map(o => [Math.max(.02, o.t - o.w / 2), Math.min(f.len - .02, o.t + o.w / 2)]).filter(c => c[1] > c[0]).sort((p, q) => p[0] - q[0]);
+  const out = [], mk = (u0, u1) => { if (u1 - u0 > 1e-6) out.push({level:w.level, o:w.a, u:f.u, n:f.n, u0, u1, v0:-ext, v1:ext, wall:w.id}); };
+  let cur = -ext; for (const [s0, s1] of cuts){ if (s0 > cur) mk(cur, s0); cur = Math.max(cur, s1); }
+  mk(cur, f.len + ext);
+  return out;
+}
+
+/* angoli di un rettangolo in coordinate di pianta */
+function rectCorners(r){
+  const P = (s, t) => [r.o[0] + r.u[0] * s + r.n[0] * t, r.o[1] + r.u[1] * s + r.n[1] * t];
+  return [P(r.u0, r.v0), P(r.u1, r.v0), P(r.u1, r.v1), P(r.u0, r.v1)];
+}
+
+/* b espresso nel sistema di a (esatto se paralleli o perpendicolari); null se inclinati fra loro */
+function inFrameOf(a, b){
+  const cr = Math.abs(a.u[0] * b.u[1] - a.u[1] * b.u[0]), dt = Math.abs(a.u[0] * b.u[0] + a.u[1] * b.u[1]);
+  if (cr > SIN_TOL && dt > SIN_TOL) return null;
+  let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+  for (const p of rectCorners(b)){ const dx = p[0] - a.o[0], dy = p[1] - a.o[1], s = dx * a.u[0] + dy * a.u[1], t = dx * a.n[0] + dy * a.n[1];
+    u0 = Math.min(u0, s); u1 = Math.max(u1, s); v0 = Math.min(v0, t); v1 = Math.max(v1, t); }
+  return {u0, u1, v0, v1};
+}
+
+/* rettangolo p (sistema locale) meno q: fino a 4 pezzi */
+function subtract(p, q){
+  if (q.u0 >= p.u1 || q.u1 <= p.u0 || q.v0 >= p.v1 || q.v1 <= p.v0) return [p];
+  const out = [], U0 = Math.max(p.u0, q.u0), U1 = Math.min(p.u1, q.u1);
+  if (q.u0 > p.u0) out.push({...p, u1:q.u0});
+  if (q.u1 < p.u1) out.push({...p, u0:q.u1});
+  if (q.v0 > p.v0) out.push({...p, u0:U0, u1:U1, v1:q.v0});
+  if (q.v1 < p.v1) out.push({...p, u0:U0, u1:U1, v0:q.v1});
+  return out;
+}
+
+/* parti di A non coperte da B (stesso piano), senza i pezzi più stretti di CMP_MIN */
+function rectsMinus(A, B, min = CMP_MIN){
+  const out = [];
+  for (const a of A){
+    let pieces = [{...a}];
+    for (const b of B){ if (b.level !== a.level) continue;
+      const q = inFrameOf(a, b); if (!q) continue;
+      pieces = pieces.flatMap(p => subtract(p, q)); if (!pieces.length) break; }
+    for (const p of pieces) if (p.u1 - p.u0 >= min && p.v1 - p.v0 >= min) out.push(p);
+  }
+  return out;
+}
+
+/* piani dello stato di fatto riportati sui piani del progetto: stesso id, altrimenti stessa quota (±5 cm) */
+function levelMap(oldLevels, newLevels){
+  const m = new Map();
+  for (const L of oldLevels || []){ const same = (newLevels || []).find(N => N.id === L.id) || (newLevels || []).find(N => Math.abs((N.elev || 0) - (L.elev || 0)) <= .05); m.set(L.id, same ? same.id : null); }
+  return m;
+}
+
+/* confronto completo. sdf, prog = {levels, walls, openings}. Restituisce per piano i rettangoli demoliti e costruiti
+   e le superfici in pianta (m²). I muri dello stato di fatto su un piano che nel progetto non c'è più vanno in «demoliti»
+   con il loro piano originale (levelLost: true). */
+function comparativa(sdf, prog){
+  const lm = levelMap(sdf.levels, prog.levels);
+  const oldR = (sdf.walls || []).flatMap(w => wallSolidRects(w, sdf.openings).map(r => { const to = lm.get(w.level); return to ? {...r, level:to} : {...r, levelLost:true}; }));
+  const newR = (prog.walls || []).flatMap(w => wallSolidRects(w, prog.openings));
+  const dem = rectsMinus(oldR, newR), cos = rectsMinus(newR, oldR);
+  const area = rs => rs.reduce((s, r) => s + (r.u1 - r.u0) * (r.v1 - r.v0), 0);
+  const per = {};
+  for (const [k, rs] of [["demoliti", dem], ["costruiti", cos]]) for (const r of rs){ const L = r.level; (per[L] = per[L] || {demoliti:[], costruiti:[]})[k].push(r); }
+  for (const L of Object.keys(per)) Object.assign(per[L], {areaDem:area(per[L].demoliti), areaNew:area(per[L].costruiti)});
+  return {perLevel:per, demoliti:dem, costruiti:cos, areaDem:area(dem), areaNew:area(cos)};
+}
+
+/* copia dello stato di fatto da conservare nel progetto: solo ciò che serve al confronto */
+function sdfSnapshot(p, date){
+  const r3 = v => Math.round(v * 1000) / 1000;
+  return {date, levels:p.levels.map(L => ({id:L.id, name:L.name, elev:L.elev, height:L.height})),
+    walls:p.walls.map(w => ({id:w.id, level:w.level, a:[r3(w.a[0]), r3(w.a[1])], b:[r3(w.b[0]), r3(w.b[1])], thick:r3(w.thick), ...(w.height > 0 ? {height:r3(w.height)} : {})})),
+    openings:p.openings.map(o => ({wall:o.wall, t:r3(o.t), w:r3(o.w), type:o.type, sill:r3(o.sill || 0), h:r3(o.h || 0)}))};
+}
+
+/* ---------- prospetti e sezioni (rettangoli nel piano della vista: u in orizzontale, y in quota) ----------
+   La vista guarda lungo d = [dx, dz] in pianta (come projectTris in editor-src/050-tavole.js, con z = y della pianta):
+   u = −dz·x + dx·y, profondità = dx·x + dz·y (più piccola = più vicina a chi guarda). */
+const lvlOf = (st, id) => (st.levels || []).find(L => L.id === id) || {elev:0, height:2.7};
+function wallH(st, w){ const L = lvlOf(st, w.level); return {e:L.elev || 0, h:w.height > 0 ? w.height : (L.height > 0 ? L.height : 2.7)}; }
+const opH = o => ({sill:o.sill != null ? o.sill : (o.type === "door" ? 0 : .9), h:o.h > 0 ? o.h : (o.type === "door" ? 2.1 : 1.2)});
+
+/* rettangolo meno rettangolo, in {x0, x1, y0, y1} */
+function sub2(p, q){
+  if (q.x0 >= p.x1 || q.x1 <= p.x0 || q.y0 >= p.y1 || q.y1 <= p.y0) return [p];
+  const out = [], X0 = Math.max(p.x0, q.x0), X1 = Math.min(p.x1, q.x1);
+  if (q.x0 > p.x0) out.push({...p, x1:q.x0}); if (q.x1 < p.x1) out.push({...p, x0:q.x1});
+  if (q.y0 > p.y0) out.push({...p, x0:X0, x1:X1, y1:q.y0}); if (q.y1 < p.y1) out.push({...p, x0:X0, x1:X1, y0:q.y1});
+  return out;
+}
+function rects2Minus(A, B, min = CMP_MIN){
+  const out = [];
+  for (const a of A){ let ps = [{...a}]; for (const b of B){ ps = ps.flatMap(p => sub2(p, b)); if (!ps.length) break; }
+    for (const p of ps) if (p.x1 - p.x0 >= min && p.y1 - p.y0 >= min) out.push(p); }
+  return out;
+}
+
+/* parti di muro viste nel prospetto che guarda lungo d: solo i muri paralleli al piano della vista,
+   meno ciò che è coperto da muri più vicini; i vani (porte e finestre) sono buchi */
+function elevationRects(st, d){
+  const [dx, dz] = d, U = p => -dz * p[0] + dx * p[1], D = p => dx * p[0] + dz * p[1], items = [];
+  for (const w of st.walls || []){
+    const f = frameOf(w); if (Math.abs(f.u[0] * dx + f.u[1] * dz) > SIN_TOL) continue;
+    const ext = w.thick / 2, {e, h} = wallH(st, w), A = [w.a[0] - f.u[0] * ext, w.a[1] - f.u[1] * ext], B = [w.b[0] + f.u[0] * ext, w.b[1] + f.u[1] * ext];
+    const full = {x0:Math.min(U(A), U(B)), x1:Math.max(U(A), U(B)), y0:e, y1:e + h};
+    const holes = (st.openings || []).filter(o => o.wall === w.id).map(o => { const {sill, h:oh} = opH(o), p0 = [w.a[0] + f.u[0] * (o.t - o.w / 2), w.a[1] + f.u[1] * (o.t - o.w / 2)], p1 = [w.a[0] + f.u[0] * (o.t + o.w / 2), w.a[1] + f.u[1] * (o.t + o.w / 2)];
+      return {x0:Math.min(U(p0), U(p1)), x1:Math.max(U(p0), U(p1)), y0:e + sill, y1:Math.min(e + h, e + sill + oh)}; });
+    items.push({full, solid:rects2Minus([full], holes, 0), depth:D([(w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2]) - ext});
+  }
+  const out = [];
+  for (const it of items){ const front = items.filter(o => o !== it && o.depth < it.depth - .05).map(o => o.full); out.push(...rects2Minus(it.solid, front, 0)); }
+  return out;
+}
+
+/* parti di muro tagliate dalla sezione: piano x = pos (axis "x") o y = pos (axis "z") della pianta, vista verso dir */
+function sectionRects(st, axis, pos, dir){
+  const out = [];
+  for (const w of st.walls || []){
+    const f = frameOf(w), ext = w.thick / 2, {e, h} = wallH(st, w);
+    // retta di taglio: P(λ) = (pos, λ) oppure (λ, pos); intervallo di λ dentro un rettangolo del muro (s ∈ [s0, s1], t ∈ [−ext, ext])
+    const P = l => axis === "x" ? [pos, l] : [l, pos], dP = axis === "x" ? [0, 1] : [1, 0];
+    const clip = (s0, s1) => { let lo = -Infinity, hi = Infinity; const p0 = P(0), rel = [p0[0] - w.a[0], p0[1] - w.a[1]];
+      for (const [ax, a0, a1] of [[f.u, s0, s1], [f.n, -ext, ext]]){ const c = rel[0] * ax[0] + rel[1] * ax[1], k = dP[0] * ax[0] + dP[1] * ax[1];
+        if (Math.abs(k) < 1e-9){ if (c < a0 || c > a1) return null; continue; }
+        let l0 = (a0 - c) / k, l1 = (a1 - c) / k; if (l0 > l1) [l0, l1] = [l1, l0]; lo = Math.max(lo, l0); hi = Math.min(hi, l1); }
+      return hi - lo > 1e-6 ? [lo, hi] : null; };
+    const toU = ([l0, l1]) => { const u0 = axis === "x" ? dir * l0 : -dir * l0, u1 = axis === "x" ? dir * l1 : -dir * l1; return [Math.min(u0, u1), Math.max(u0, u1)]; };
+    const span = clip(-ext, f.len + ext); if (!span) continue; const [x0, x1] = toU(span);
+    const holes = (st.openings || []).filter(o => o.wall === w.id).map(o => { const sp = clip(o.t - o.w / 2, o.t + o.w / 2); if (!sp) return null; const [a, b] = toU(sp), {sill, h:oh} = opH(o); return {x0:a, x1:b, y0:e + sill, y1:Math.min(e + h, e + sill + oh)}; }).filter(Boolean);
+    out.push(...rects2Minus([{x0, x1, y0:e, y1:e + h}], holes, 0));
+  }
+  return out;
+}
+
+/* demolito e costruito in una vista: rettangoli {x0, x1, y0, y1} */
+function viewDiff(oldR, newR){ return {demoliti:rects2Minus(oldR, newR), costruiti:rects2Minus(newR, oldR)}; }
 
 /* ---- 02-lib.js ---- */
 /* ============================================================
@@ -1763,6 +1922,7 @@ function draw2D(pr){
   }
   for (const o of P.objects.filter(o=>o.level===L.id)) drawObject2D(g, o);
   drawDims(g);
+  if (P.sdf && (pr ? pr.cmp : P.tav?.cmpShow) && typeof drawCmp === "function") drawCmp(g, L.id);   // gialli e rossi (057-comparativa.js)
   if (pr){ pr.after?.(g); return; }
   drawCommentPins(g);
   const sel = findSel(), multi = S.multi?.length > 1;
@@ -7304,8 +7464,11 @@ function pageDXF(pg){
 /* ---------- impostazioni delle tavole ---------- */
 const PAPERS = {A4:[297, 210], A3:[420, 297], A2:[594, 420], A1:[841, 594]};
 const PRINT_COLORS = {bg:"#ffffff", grid:"#ffffff", gridM:"#ffffff", poche:"#1c1c1c", room:"#ffffff", text:"#151515", ghost:"#dddddd", sel:"#151515", under:"#999999", muted:"#555555", green:"#557a44"};
-function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
+function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, cmp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
 function tav(){ P.tav = {...tavDefaults(), ...(P.tav || {})}; return P.tav; }
+/* [Claude] sezioni: A-A (T.sec) più fino a cinque in T.more (B-B … F-F), P7-01 */
+const SEC_NAMES = "ABCDEF";
+function secList(T){ return [T.sec, ...(T.more || [])].slice(0, 6).map((s, i) => ({...s, name:SEC_NAMES[i]})); }
 function planBounds(lid){ const pts = []; for (const w of P.walls) if (!lid || w.level === lid) pts.push(w.a, w.b); for (const r of P.rooms) if (!lid || r.level === lid) pts.push(...r.pts); if (!pts.length) return null;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
 
@@ -7441,6 +7604,7 @@ function buildSheets(){
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
       };
     }
+    if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
     // prospetti
     const views = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)].map(d => { const v = projectTris(tris, d); return {d, v, ex:orthoExtents(v), name:"Prospetto " + facadeName(d)}; }).filter(x => x.ex);
     // si tiene la scala scelta: 4, 2 o 1 prospetto per foglio; solo se non entra nemmeno da solo si riduce la scala
@@ -7454,14 +7618,19 @@ function buildSheets(){
           const ox = cx + (cw - dw) / 2 + 4, oy = cy + (ch + dh) / 2 - 2; drawOrtho(pgE.g, x.v, ox, oy, k, T.color, x.ex); pgE.g.text(x.name[0].toUpperCase() + x.name.slice(1), cx + cw / 2, oy + 6, 3, {align:"center", bold:true}); });
       }; }
     }
-    // sezione A-A
-    const s = T.sec, d = s.axis === "x" ? new THREE.Vector3(s.dir, 0, 0) : new THREE.Vector3(0, 0, s.dir), cut = s.pos * s.dir;
-    const sv = projectTris(tris, d, cut), sex = orthoExtents(sv);
-    if (sex){ const pgS = newPage(); pgS.title = "Sezione A-A"; pgS.draw = area => {
-      const wm = sex.u1 - sex.u0 + 4, hm = sex.y1 - sex.y0 + 3, sc = fitScale(wm, hm, area, T.scale), k = 1000 / sc; if (sc !== T.scale) notes.push(`Sezione: scala 1:${sc} per stare nel foglio`); pgS.scaleTxt = `1:${sc}`;
-      const ox = area.x + (area.w - (sex.u1 - sex.u0) * k) / 2 + 4, oy = area.y + (area.h + (sex.y1 - sex.y0) * k) / 2; drawOrtho(pgS.g, sv, ox, oy, k, T.color, sex);
-      pgS.g.text("Sezione A-A", ox + (sex.u1 - sex.u0) * k / 2, oy + 7, 3.4, {align:"center", bold:true});
-    }; }
+    // sezioni A-A, B-B …
+    const secViews = [];
+    for (const s of secList(T)){
+      const d = s.axis === "x" ? new THREE.Vector3(s.dir, 0, 0) : new THREE.Vector3(0, 0, s.dir), cut = s.pos * s.dir;
+      const sv = projectTris(tris, d, cut), sex = orthoExtents(sv); if (!sex){ notes.push(`Sezione ${s.name}-${s.name}: non taglia il modello`); continue; }
+      secViews.push({s, v:sv, ex:sex}); const nm = `Sezione ${s.name}-${s.name}`;
+      const pgS = newPage(); pgS.title = nm; pgS.draw = area => {
+        const wm = sex.u1 - sex.u0 + 4, hm = sex.y1 - sex.y0 + 3, sc = fitScale(wm, hm, area, T.scale), k = 1000 / sc; if (sc !== T.scale) notes.push(`${nm}: scala 1:${sc} per stare nel foglio`); pgS.scaleTxt = `1:${sc}`;
+        const ox = area.x + (area.w - (sex.u1 - sex.u0) * k) / 2 + 4, oy = area.y + (area.h + (sex.y1 - sex.y0) * k) / 2; drawOrtho(pgS.g, sv, ox, oy, k, T.color, sex);
+        pgS.g.text(nm, ox + (sex.u1 - sex.u0) * k / 2, oy + 7, 3.4, {align:"center", bold:true});
+      };
+    }
+    if (typeof cmpOrthoSheets === "function") cmpOrthoSheets(newPage, T, notes, views, secViews);   // prospetti e sezioni comparativi (057-comparativa.js)
     // computo
     if (T.comp){ const rows = computo(); if (rows.length){ const per = Math.floor((H - 70) / 5.2);
       for (let i = 0; i < rows.length; i += per){ const pg = newPage(), part = rows.slice(i, i + per), last = i + per >= rows.length; pg.title = "Computo delle quantità"; pg.scaleTxt = "—"; pg.draw = area => drawComputo(pg.g, area, part, last ? rows : null); } } }
@@ -7474,13 +7643,14 @@ function buildSheets(){
   return {pages, notes};
 }
 /* linea di sezione in pianta con le frecce del verso di vista */
-function secMark(g){
-  const s = tav().sec, b = planBounds(S.level); if (!b) return; const pad = 2.4;
+function secMark(g){ const b = planBounds(S.level); if (!b) return; for (const s of secList(tav())) secMark1(g, s, b); }
+function secMark1(g, s, b){
+  const pad = 2.4;
   const a = s.axis === "x" ? [s.pos, b.y0 - pad] : [b.x0 - pad, s.pos], e = s.axis === "x" ? [s.pos, b.y1 + pad] : [b.x1 + pad, s.pos];
   const A = toS(a), E = toS(e); g.save(); g.strokeStyle = "#111"; g.lineWidth = 1.2; g.setLineDash([14, 4, 3, 4]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(E[0], E[1]); g.stroke(); g.setLineDash([]);
   const dv = s.axis === "x" ? [s.dir, 0] : [0, s.dir];
   for (const P0 of [A, E]){ g.lineWidth = 2; g.beginPath(); g.moveTo(P0[0], P0[1]); g.lineTo(P0[0] + dv[0]*22, P0[1] + dv[1]*22); g.stroke(); g.beginPath(); g.moveTo(P0[0] + dv[0]*28, P0[1] + dv[1]*28); g.lineTo(P0[0] + dv[0]*20 + dv[1]*4, P0[1] + dv[1]*20 + dv[0]*4); g.lineTo(P0[0] + dv[0]*20 - dv[1]*4, P0[1] + dv[1]*20 - dv[0]*4); g.closePath(); g.fillStyle = "#111"; g.fill();
-    g.font = "600 13px Helvetica"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("A", P0[0] - dv[1]*0 - (s.axis === "x" ? 0 : 0) + (s.axis === "x" ? -12 : 0), P0[1] + (s.axis === "x" ? 0 : -12)); }
+    g.font = "600 13px Helvetica"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s.name, P0[0] - dv[1]*0 - (s.axis === "x" ? 0 : 0) + (s.axis === "x" ? -12 : 0), P0[1] + (s.axis === "x" ? 0 : -12)); }
   g.restore();
 }
 
@@ -7541,16 +7711,22 @@ function drawComputo(g, area, rows, all){
 function tavoleHTML(){
   const T = tav();
   return `<div class="exp"><header><h4>Tavole tecniche</h4><span class="tag">PDF · SVG · DXF</span></header>
-    <p class="note">Piante con catene di quote, prospetti dei quattro lati, sezione A-A e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
+    <p class="note">Piante con catene di quote, comparative con lo stato di fatto (gialli e rossi), prospetti dei quattro lati, sezioni (A-A e fino a cinque in più) e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
     <div class="row3"><div class="f"><span class="lbl">Foglio</span><select id="tvPaper" class="inp">${Object.keys(PAPERS).map(p => `<option ${T.paper === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Scala</span><select id="tvScale" class="inp">${[50, 100, 200].map(s => `<option value="${s}" ${T.scale === s ? "selected" : ""}>1:${s}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Sezione A-A</span><select id="tvAxis" class="inp"><option value="x" ${T.sec.axis === "x" ? "selected" : ""}>Verticale in pianta</option><option value="z" ${T.sec.axis === "z" ? "selected" : ""}>Orizzontale in pianta</option></select></div></div>
     <div class="row">${F("tvPos", T.sec.axis === "x" ? "Sezione a x = (m)" : "Sezione a y = (m)", fmt(T.sec.pos), 'inputmode="decimal"')}<div class="f"><span class="lbl">Guarda verso</span><select id="tvDir" class="inp"><option value="1" ${T.sec.dir > 0 ? "selected" : ""}>${T.sec.axis === "x" ? "Est" : "Sud"}</option><option value="-1" ${T.sec.dir < 0 ? "selected" : ""}>${T.sec.axis === "x" ? "Ovest" : "Nord"}</option></select></div></div>
+    ${(T.more || []).map((s, i) => { const L = SEC_NAMES[i + 1]; return `<div class="row3"><div class="f"><label class="lbl" for="tvSecA${i}">Sezione ${L}-${L}</label><select id="tvSecA${i}" class="inp" data-sec="${i}" data-k="axis"><option value="x" ${s.axis === "x" ? "selected" : ""}>Verticale in pianta</option><option value="z" ${s.axis === "z" ? "selected" : ""}>Orizzontale in pianta</option></select></div>
+      <div class="f"><label class="lbl" for="tvSecP${i}">${s.axis === "x" ? "a x = (m)" : "a y = (m)"}</label><input id="tvSecP${i}" class="inp" data-sec="${i}" data-k="pos" value="${fmt(s.pos)}" inputmode="decimal"></div>
+      <div class="f"><label class="lbl" for="tvSecD${i}">Guarda verso</label><select id="tvSecD${i}" class="inp" data-sec="${i}" data-k="dir"><option value="1" ${s.dir > 0 ? "selected" : ""}>${s.axis === "x" ? "Est" : "Sud"}</option><option value="-1" ${s.dir < 0 ? "selected" : ""}>${s.axis === "x" ? "Ovest" : "Nord"}</option></select></div></div>
+      <div class="btns"><button class="btn" data-secdel="${i}">Togli la sezione ${L}-${L}</button></div>`; }).join("")}
+    ${(T.more || []).length < 5 ? `<div class="btns"><button class="btn" id="tvSecAdd">Aggiungi una sezione</button></div>` : ""}
     <div class="row3">${F("tvStudio", "Studio / progettista", T.info?.studio || "", 'maxlength="80"')}${F("tvClient", "Committente", T.info?.committente || "", 'maxlength="80"')}${F("tvPlace", "Luogo", T.info?.luogo || "", 'maxlength="80"')}</div>
     <label class="chk"><input type="checkbox" id="tvChains" ${T.chains ? "checked" : ""}> Catene di quote esterne automatiche</label>
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
+    ${typeof cmpHTML === "function" ? cmpHTML() : ""}
     <div class="btns"><button class="btn primary" id="tvPdf">Tavole in PDF</button><button class="btn" id="tvSvg">SVG (.zip)</button><button class="btn" id="tvDxf">DXF (.zip)</button></div>
     <p class="status" id="tvStatus"></p></div>`;
 }
@@ -7558,7 +7734,17 @@ $("#panel-export").addEventListener("change", e => { const t = e.target, T = tav
   const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value,
     tvStudio:() => (T.info = {...T.info, studio:t.value.trim().slice(0, 80)}), tvClient:() => (T.info = {...T.info, committente:t.value.trim().slice(0, 80)}), tvPlace:() => (T.info = {...T.info, luogo:t.value.trim().slice(0, 80)}),
     tvChains:() => T.chains = t.checked, tvFurn:() => T.furniture = t.checked, tvColor:() => T.color = t.checked, tvComp:() => T.comp = t.checked}[t.id];
-  if (set){ set(); save(); draw2D(); }
+  if (set){ set(); save(); draw2D(); return; }
+  if (t.dataset.sec != null){ const s = (T.more || [])[+t.dataset.sec]; if (!s) return; const k = t.dataset.k;
+    if (k === "axis"){ s.axis = t.value === "z" ? "z" : "x"; const b = planBounds(); if (b) s.pos = +(s.axis === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }
+    else if (k === "pos"){ if (v !== null) s.pos = v; } else if (k === "dir") s.dir = +t.value < 0 ? -1 : 1;
+    save(); draw2D(); }
+});
+$("#panel-export").addEventListener("click", e => {
+  const T = tav(), add = e.target.closest("#tvSecAdd"), del = e.target.closest("[data-secdel]"); if (!add && !del) return;
+  if (add){ const b = planBounds(), axis = T.sec.axis === "x" ? "z" : "x"; T.more = [...(T.more || []), {axis, pos:+(b ? (axis === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2) : 5).toFixed(2), dir:1}].slice(0, 5); }
+  else T.more = (T.more || []).filter((_, i) => i !== +del.dataset.secdel);
+  save(); renderExport(); draw2D();
 });
 $("#panel-export").addEventListener("click", async e => {
   const b = e.target.closest("#tvPdf, #tvSvg, #tvDxf"); if (!b) return; b.disabled = true; const st = $("#tvStatus");
@@ -8538,6 +8724,113 @@ P_.addEventListener("change", e => { const t = e.target, v = num(t.value), sel =
 P_.addEventListener("click", e => { const b = e.target.closest("button"); if (b?.id !== "oCeAll") return; const o = findSel(); if (!o || S.sel?.type !== "opening") return;
   let n = 0; for (const x of P.openings) if (x !== o && x.type === o.type && wallById(x.wall)?.level === wallById(o.wall)?.level){ if (o.cornice) x.cornice = {...o.cornice}; else delete x.cornice; n++; }
   commit(); toast(`Cornici applicate a ${n} ${o.type === "door" ? "porte" : "finestre"}`); });
+
+/* ---- 057-comparativa.js ---- */
+/* ============================================================
+   [Claude] Stato di fatto e comparativa «gialli e rossi» (P7-01, docs/obiettivo-plan7.md)
+   Lo stato di fatto è una copia di muri, aperture e piani conservata nel progetto (P.sdf).
+   Il confronto con il progetto è in shared/comparativa.js: in pianta le demolizioni sono gialle,
+   le nuove costruzioni rosse; si vedono nell'editor (a scelta) e nei fogli comparativi delle tavole.
+   ============================================================ */
+const CMP_COL = {dem:"#f2c200", demLine:"#9a7a00", nuovo:"#e0281e", nuovoLine:"#8c140d"};
+const cmpDate = d => d ? d.split("-").reverse().join("/") : "";
+function cmpResult(){ return P.sdf ? comparativa(P.sdf, P) : null; }
+/* gialli e rossi del piano lid, nelle coordinate dello schermo (toS) */
+function drawCmp(g, lid, res){
+  res = res || cmpResult(); const lv = res?.perLevel[lid]; if (!lv) return;
+  const poly = (r, fill, line) => { const pts = rectCorners(r).map(toS); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 1; g.setLineDash([]); g.stroke(); };
+  g.save(); g.globalAlpha = 1;
+  for (const r of lv.demoliti) poly(r, CMP_COL.dem, CMP_COL.demLine);
+  for (const r of lv.costruiti) poly(r, CMP_COL.nuovo, CMP_COL.nuovoLine);
+  g.restore();
+}
+/* fogli «Comparativa» (uno per piano con differenze), chiamata da buildSheets dopo le piante */
+function cmpSheets(newPage, T, notes, lvls){
+  if (!P.sdf || T.cmp === false) return;
+  const res = cmpResult(), lost = res.demoliti.filter(r => r.levelLost).length;
+  if (lost) notes.push(`${lost} parti di muro dello stato di fatto sono su un piano che nel progetto non c'è più: non compaiono nelle comparative`);
+  const withDiff = lvls.filter(L => res.perLevel[L.id]);
+  if (!withDiff.length){ notes.push("Comparativa: nessuna differenza fra stato di fatto e progetto"); return; }
+  for (const L of withDiff){
+    const b = planBounds(L.id); if (!b) continue; const lv = res.perLevel[L.id];
+    const pg = newPage(); pg.title = `Comparativa ${L.name}: stato di fatto e progetto`; pg.draw = area => {
+      const g = pg.g, wm = b.x1 - b.x0 + 4, hm = b.y1 - b.y0 + 4, sc = fitScale(wm, hm, {w:area.w, h:area.h - 18}, T.scale), k = 1000 / sc; if (sc !== T.scale) notes.push(`${pg.title}: scala 1:${sc} per stare nel foglio`); pg.scaleTxt = `1:${sc}`;
+      S.level = L.id; V.s = k * 4; V.cx = (b.x0 + b.x1) / 2; V.cy = (b.y0 + b.y1) / 2; W2 = area.w * 4; H2 = (area.h - 18) * 4;
+      const hidden = []; if (!T.furniture) for (const o of P.objects) if (o.level === L.id && !LIBMAP[libRef(o.ref)]?.param && !o.hidden){ o.hidden = true; hidden.push(o); }
+      g.save(); g.translate(area.x, area.y); g.scale(.25, .25);
+      draw2D({g, cmp:true, after:gg => { if (T.chains) autoChains(gg, L.id); }});
+      g.restore(); hidden.forEach(o => delete o.hidden);
+      northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
+      cmpLegend(g, area.x + 4, area.y + area.h - 19, lv, "in pianta");
+    };
+  }
+}
+function cmpLegend(g, x, y, lv, where){
+  const row = (dy, fill, line, label) => { g.poly([[x, y + dy - 2.6], [x + 6, y + dy - 2.6], [x + 6, y + dy + .4], [x, y + dy + .4]], {fill, stroke:line, lw:.2}); g.text(label, x + 8, y + dy, 2.5); };
+  g.text(`Legenda · stato di fatto del ${cmpDate(P.sdf.date) || "—"}`, x, y - 4, 2.4, {bold:true});
+  row(0, "#1c1c1c", "#1c1c1c", "Esistente da conservare");
+  row(4, CMP_COL.dem, CMP_COL.demLine, `Demolizioni · ${fmt(lv.areaDem, 2)} m² ${where}`);
+  row(8, CMP_COL.nuovo, CMP_COL.nuovoLine, `Nuove costruzioni · ${fmt(lv.areaNew, 2)} m² ${where}`);
+}
+/* fogli «Prospetti e sezioni comparativi»: solo le viste con differenze, dopo le sezioni (chiamata da buildSheets) */
+function cmpOrthoSheets(newPage, T, notes, views, secs){
+  if (!P.sdf || T.cmp === false) return;
+  const items = [], has = dv => dv.demoliti.length || dv.costruiti.length;
+  for (const x of views){ const d = [x.d.x, x.d.z], dv = viewDiff(elevationRects(P.sdf, d), elevationRects(P, d)); if (has(dv)) items.push({v:x.v, ex:x.ex, dv, title:x.name[0].toUpperCase() + x.name.slice(1)}); }
+  for (const sc of secs || []){ const s = sc.s, dv = viewDiff(sectionRects(P.sdf, s.axis, s.pos, s.dir), sectionRects(P, s.axis, s.pos, s.dir)); if (has(dv)) items.push({v:sc.v, ex:sc.ex, dv, title:`Sezione ${s.name}-${s.name}`}); }
+  if (!items.length) return;
+  const [W, H] = PAPERS[T.paper] || PAPERS.A3, A = titleBlock(new VRec(), {w:W, h:H}, "", "", 1, 1), LEG = 18;
+  const wm = Math.max(...items.map(x => x.ex.u1 - x.ex.u0)) + 3, hm = Math.max(...items.map(x => x.ex.y1 - x.ex.y0)) + 4.5;
+  const fits = ([c, r]) => wm * 1000 / T.scale <= A.w / c - 14 && hm * 1000 / T.scale <= (A.h - LEG) / r - 10;
+  const [cols, rows] = [[2, 2], [2, 1], [1, 2], [1, 1]].find(fits) || [2, 2], per = cols * rows, N = Math.ceil(items.length / per);
+  for (let p0 = 0; p0 < items.length; p0 += per){ const part = items.slice(p0, p0 + per), pg = newPage();
+    pg.title = `Prospetti e sezioni comparativi${N > 1 ? ` (${p0 / per + 1}/${N})` : ""}`; pg.draw = area => {
+      const g = pg.g, cw = area.w / cols, ch = (area.h - LEG) / rows, sc = fitScale(wm, hm, {w:cw - 14, h:ch - 10}, T.scale), k = 1000 / sc; if (sc !== T.scale && p0 === 0) notes.push(`Prospetti comparativi: scala 1:${sc} per stare nel foglio`); pg.scaleTxt = `1:${sc}`;
+      let dem = 0, nuovo = 0;
+      part.forEach((x, i) => { const cx = area.x + (i % cols) * cw, cy = area.y + Math.floor(i / cols) * ch, dw = (x.ex.u1 - x.ex.u0) * k, dh = (x.ex.y1 - x.ex.y0) * k;
+        const ox = cx + (cw - dw) / 2 + 4, oy = cy + (ch + dh) / 2 - 2; drawOrtho(g, x.v, ox, oy, k, T.color, x.ex); drawOrthoCmp(g, x, ox, oy, k);
+        g.text(x.title, cx + cw / 2, oy + 6, 3, {align:"center", bold:true});
+        for (const r of x.dv.demoliti) dem += (r.x1 - r.x0) * (r.y1 - r.y0); for (const r of x.dv.costruiti) nuovo += (r.x1 - r.x0) * (r.y1 - r.y0); });
+      cmpLegend(g, area.x + 4, area.y + area.h - 10, {areaDem:dem, areaNew:nuovo}, "in vista");
+    }; }
+}
+/* gialli e rossi sopra una vista ortogonale; dentro i gialli si ridisegnano telai, vetri e porte del progetto */
+function drawOrthoCmp(g, x, ox, oy, k){
+  const X = u => ox + (u - x.ex.u0) * k, Y = y => oy - (y - x.ex.y0) * k, box = r => [[X(r.x0), Y(r.y0)], [X(r.x1), Y(r.y0)], [X(r.x1), Y(r.y1)], [X(r.x0), Y(r.y1)]];
+  for (const r of x.dv.costruiti) g.poly(box(r), {fill:CMP_COL.nuovo, stroke:CMP_COL.nuovoLine, lw:.18});
+  for (const r of x.dv.demoliti){ g.poly(box(r), {fill:CMP_COL.dem, stroke:CMP_COL.demLine, lw:.18});
+    for (const p of x.v.polys){ if (!["frame", "glass", "door", "sill"].includes(p.cat)) continue;
+      if (!p.pts.some(q => q[0] > r.x0 - 1e-3 && q[0] < r.x1 + 1e-3 && q[1] > r.y0 - 1e-3 && q[1] < r.y1 + 1e-3)) continue;
+      const pts = p.pts.map(q => [X(q[0]), Y(q[1])]); for (let i = 0; i < pts.length; i++) if (p.e[i]) g.line(pts[i], pts[(i + 1) % pts.length], .2, "#222"); } }
+}
+
+/* ---------- scheda Esporta → Tavole tecniche ---------- */
+function cmpHTML(){
+  const T = tav(), s = P.sdf;
+  const head = `<h5 class="exp-sec">Stato di fatto e comparativa</h5>`;
+  if (!s) return `${head}<p class="note">Disegna (o importa) lo stato di fatto, poi fissalo: da quel momento le modifiche diventano progetto e le tavole comparative mostrano le demolizioni in <b>giallo</b> e le nuove costruzioni in <b>rosso</b>.</p>
+    <div class="btns"><button class="btn" id="cmpFix">Fissa lo stato attuale come stato di fatto</button><button class="btn" id="cmpFile">Da un file di progetto (.json)…</button></div>`;
+  const r = cmpResult();
+  return `${head}<p class="note">Stato di fatto del ${esc(cmpDate(s.date))}: ${s.walls.length} muri, ${s.openings.length} aperture. Differenze con il progetto: demolizioni ${fmt(r.areaDem, 2)} m², nuove costruzioni ${fmt(r.areaNew, 2)} m² (superfici in pianta).</p>
+    <label class="chk"><input type="checkbox" id="tvCmpShow" ${T.cmpShow ? "checked" : ""}> Mostra gialli e rossi nella pianta</label>
+    <label class="chk"><input type="checkbox" id="tvCmp" ${T.cmp !== false ? "checked" : ""}> Aggiungi le tavole comparative</label>
+    <div class="btns"><button class="btn" id="cmpFix">Sostituisci con lo stato attuale</button><button class="btn" id="cmpFile">Da un file di progetto (.json)…</button><button class="btn" id="cmpDel">Togli lo stato di fatto</button></div>`;
+}
+const cmpToday = () => new Date().toISOString().slice(0, 10);
+$("#panel-export").addEventListener("change", e => { const t = e.target; if (t.id !== "tvCmp" && t.id !== "tvCmpShow") return; const T = tav();
+  if (t.id === "tvCmp") T.cmp = t.checked; else T.cmpShow = t.checked; save(); draw2D(); });
+$("#panel-export").addEventListener("click", e => {
+  const b = e.target.closest("#cmpFix, #cmpFile, #cmpDel"); if (!b) return;
+  if (b.id === "cmpFix"){ P.sdf = sdfSnapshot(P, cmpToday()); tav().cmpShow = true; commit(); renderExport(); toast("Stato di fatto fissato: le modifiche da adesso sono progetto (gialli e rossi nella pianta)"); return; }
+  if (b.id === "cmpDel"){ delete P.sdf; commit(); renderExport(); toast("Stato di fatto tolto (Annulla per riaverlo)"); return; }
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = async () => { const f = inp.files?.[0]; if (!f) return;
+    try { if (f.size > 30e6) throw new Error("file troppo grande"); const p = sanitizeProject(JSON.parse(await f.text()));
+      if (!p.walls.length) throw new Error("il file non contiene muri");
+      P.sdf = sdfSnapshot(p, cmpToday()); tav().cmpShow = true; commit(); renderExport(); toast(`Stato di fatto da «${p.name}»: ${p.walls.length} muri`); }
+    catch(err){ toast("Stato di fatto non letto: " + (err.message || err), true); } };
+  inp.click();
+});
 
 /* ---- ../shared/pianta-colori.js ---- */
 /* ============================================================
@@ -10120,7 +10413,13 @@ function sanitizeProject(p){
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
   if (p.fascicolo) p.fascicolo = fascPulisci(p.fascicolo) || undefined; if (!p.fascicolo) delete p.fascicolo; if (p.rti) p.rti = rtiPulisci(p.rti); if (!p.rti) delete p.rti;
   if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
-  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
+  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, cmp:t.cmp !== false, cmpShow:!!t.cmpShow, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(Array.isArray(t.more) && t.more.length ? {more:t.more.filter(s => s && typeof s === "object").slice(0, 5).map(s => ({axis:s.axis === "z" ? "z" : "x", pos:N(s.pos, 5), dir:N(s.dir, 1) < 0 ? -1 : 1}))} : {}), ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
+  // stato di fatto per la comparativa (057-comparativa.js): solo geometria di muri, aperture e piani
+  if (p.sdf && typeof p.sdf === "object"){ const s = p.sdf, A = k => Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === "object" && !Array.isArray(x)).slice(0, 20000) : [];
+    p.sdf = {date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", levels:A("levels").map(L => ({id:fix(L.id), name:T(L.name, 80), elev:N(L.elev), height:clamp(N(L.height, 2.7) || 2.7, .5, 30)})),
+      walls:A("walls").map(w => ({id:fix(w.id), level:fix(w.level), a:pt(w.a), b:pt(w.b), thick:clamp(N(w.thick, .3) || .3, .01, 3), ...(N(w.height, 0) > 0 ? {height:clamp(N(w.height), .05, 30)} : {})})).filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01),
+      openings:A("openings").map(o => ({wall:fix(o.wall), t:N(o.t), w:clamp(N(o.w), 0, 50), type:o.type === "door" ? "door" : "window", ...(o.sill != null ? {sill:clamp(N(o.sill), 0, 30)} : {}), ...(o.h != null ? {h:clamp(N(o.h), 0, 30)} : {})}))}; }
+  else delete p.sdf;
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
   return p;
 }
