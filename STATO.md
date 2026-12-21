@@ -57,3 +57,4 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 - 2026-12-19 [Claude] Punti CT-01…CT-08 per superare CAD Touch (DWG → 3D → arredo da foto → render dal telefono), `docs/obiettivo-cadtouch.md`.
 - 2026-12-21 [Claude] Unite su main le PR #113, #114, #115, #117, #118, #120, #121, #122, #123, #124 (conflitti negli elenchi di moduli e test risolti; `str`→`fStr` in fascicolo.js e `RT`→`RTI_ST` in 083-rti.js per nomi duplicati); pagine legali con titolare, indirizzo, Ordine, e-mail e PEC (manca la P.IVA); riepilogo dello stato.
 - 2026-12-21 [Codex] Riallineato il nucleo distributivo PL-05 a main, conservata la lista dei moduli dell’editor e aggiunto il test PL-05 alla suite unitaria corrente.
+- 2026-12-21 [Codex] Aggiornate le prove browser dell’annuncio e del prezzario per verificare lo ZIP scaricato e il recupero del file dopo ricarica. Il run precedente aveva 76 prove riuscite e 2 fallite.
