@@ -4,7 +4,7 @@
    ============================================================ */
 export const FASC_TIPI = {pratica:"Pratica edilizia o titolo", catasto:"Catasto", ape:"APE", impianti:"Impianti e conformità", perizia:"Perizia o stima", manutenzione:"Manutenzione", lavori:"Lavori e computi", annuncio:"Annuncio immobiliare", nota:"Nota"};
 export const FASC_PROFESSIONI = ["Architetto", "Geometra", "Ingegnere", "Agenzia immobiliare", "Notaio", "Amministratore di condominio", "Avvocato / CTP", "Perito", "Impresa", "Impiantista", "Certificatore energetico", "Proprietario", "Altro"];
-const str = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+const fStr = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const txt = (v, n) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, n);
 const giorno = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? String(d) : new Date().toISOString().slice(0, 10);
 
@@ -13,9 +13,9 @@ export function fascNuovo(){ return {v:2, immobile:{indirizzo:"", comune:"", int
 export function fascPulisci(f){
   if (!f || typeof f !== "object") return null;
   const o = fascNuovo(), im = f.immobile || {};
-  for (const k of Object.keys(o.immobile)) o.immobile[k] = str(im[k], k === "indirizzo" || k === "comune" ? 160 : 20);
-  o.voci = (Array.isArray(f.voci) ? f.voci : []).slice(-500).map(x => ({id:str(x.id, 24) || Math.random().toString(36).slice(2, 10), data:giorno(x.data), professione:FASC_PROFESSIONI.includes(x.professione) ? x.professione : "Altro",
-    autore:str(x.autore, 80), tipo:FASC_TIPI[x.tipo] ? x.tipo : "nota", titolo:str(x.titolo, 160) || "Voce", testo:txt(x.testo, 4000), auto:!!x.auto})).filter(x => x.titolo);
+  for (const k of Object.keys(o.immobile)) o.immobile[k] = fStr(im[k], k === "indirizzo" || k === "comune" ? 160 : 20);
+  o.voci = (Array.isArray(f.voci) ? f.voci : []).slice(-500).map(x => ({id:fStr(x.id, 24) || Math.random().toString(36).slice(2, 10), data:giorno(x.data), professione:FASC_PROFESSIONI.includes(x.professione) ? x.professione : "Altro",
+    autore:fStr(x.autore, 80), tipo:FASC_TIPI[x.tipo] ? x.tipo : "nota", titolo:fStr(x.titolo, 160) || "Voce", testo:txt(x.testo, 4000), auto:!!x.auto})).filter(x => x.titolo);
   o.documenti = (Array.isArray(f.documenti) ? f.documenti : []).slice(-500).map(fDocPulisci).filter(Boolean);
   return o;
 }
@@ -63,14 +63,14 @@ const fGiorni = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 
 function fDocPulisci(x){
   if (!x || typeof x !== "object" || !FASC_DOC[x.tipo]) return null;
-  const d = {id:str(x.id, 24) || Math.random().toString(36).slice(2, 10), tipo:x.tipo, data:fDataOk(x.data), numero:str(x.numero, 60), ente:str(x.ente, 120),
-    oggetto:str(x.oggetto, 300), autore:str(x.autore, 120), fonte:["dichiarato", "documento", "rti", "ape-italia", "automatico"].includes(x.fonte) ? x.fonte : "dichiarato",
+  const d = {id:fStr(x.id, 24) || Math.random().toString(36).slice(2, 10), tipo:x.tipo, data:fDataOk(x.data), numero:fStr(x.numero, 60), ente:fStr(x.ente, 120),
+    oggetto:fStr(x.oggetto, 300), autore:fStr(x.autore, 120), fonte:["dichiarato", "documento", "rti", "ape-italia", "automatico"].includes(x.fonte) ? x.fonte : "dichiarato",
     daVerificare:!!x.daVerificare, note:txt(x.note, 2000)};
   if (x.tipo === "pratica") d.titolo = FASC_PRATICHE[x.titolo] ? x.titolo : "altro";
   if (x.tipo === "agibilita") d.titolo = FASC_AGIBILITA[x.titolo] ? x.titolo : "abitabilita";
   if (x.tipo === "dico" || x.tipo === "diri"){ d.impianto = FASC_IMPIANTI[x.impianto] ? x.impianto : "elettrico"; d.dataImpianto = fDataOk(x.dataImpianto); }
-  if (x.tipo === "ape"){ d.classe = APE_CLASSI.includes(x.classe) ? x.classe : ""; d.scadenza = fDataOk(x.scadenza); d.codice = str(x.codice, 60); }
-  if (x.tipo === "rti") d.pratiche = Array.isArray(x.pratiche) ? x.pratiche.slice(0, 200).map(i => str(i, 24)) : [];
+  if (x.tipo === "ape"){ d.classe = APE_CLASSI.includes(x.classe) ? x.classe : ""; d.scadenza = fDataOk(x.scadenza); d.codice = fStr(x.codice, 60); }
+  if (x.tipo === "rti") d.pratiche = Array.isArray(x.pratiche) ? x.pratiche.slice(0, 200).map(i => fStr(i, 24)) : [];
   return d;
 }
 /** Aggiunge un documento (pulito) e restituisce il documento; ordina per data. Un documento uguale (tipo, numero, data) non si ripete. */
