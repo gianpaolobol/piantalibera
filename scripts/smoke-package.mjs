@@ -27,7 +27,8 @@ try {
   await page.click('[data-tab="import"]');
   await page.setInputFiles("#fA3", { name: "tavola.dxf", mimeType: "application/dxf", buffer: Buffer.from(tavolaDXF()) });
   await page.waitForSelector(".a3grid figure", { timeout: 20000 });
-  await page.click("#a3Go"); await page.waitForSelector(".a3rep", { timeout: 20000 });
+  await page.click("#a3Go"); await page.waitForSelector(".a3rev", { timeout: 20000 });   // [Claude] dal 13/11: riconosci → revisione → crea
+  await page.click("#a3Make"); await page.waitForSelector(".a3rep", { timeout: 20000 });
   // lettore DWG e importatori caricati dal pacchetto
   const libs = await page.evaluate(async () => {
     const m = await import(DWG_LIB + "/dist/libredwg-web.js"); const lib = await m.LibreDwg.create(DWG_LIB + "/wasm");
