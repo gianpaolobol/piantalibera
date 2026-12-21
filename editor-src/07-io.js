@@ -231,6 +231,7 @@ function renderImport(){
   const el = $("#panel-import"); const pm = projMatKeys();
   el.innerHTML = `
   ${f3PanelHTML()}
+  ${catPanelHTML()}
   ${autoPanelHTML()}
   <div class="exp"><header><h4>Pianta da ricalcare</h4><span class="tag">DWG · DXF · PDF · PNG · JPG</span></header>
     <p class="note">La pianta diventa la base del piano corrente. Poi la calibri con una misura nota e ci disegni sopra muri e aperture.</p>

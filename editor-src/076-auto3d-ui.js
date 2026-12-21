@@ -67,7 +67,7 @@ function a3Cluster(){
   A3S.clusters = all;
 }
 /** Dal pannello «Importa pianta» (DWG/DXF): stesso file al riconoscimento, poi revisione. */
-async function a3FromImport(f){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map()});
+async function a3FromImport(f){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map(), catasto:null});
   await a3AddFiles([f]); if (A3S.files.length && A3S.clusters.some(c => c.role === "pianta")) a3Recognize(); else renderImport();
   $("#a3Box")?.scrollIntoView({block:"start"}); }
 async function a3AddFiles(files){
@@ -106,6 +106,7 @@ function a3Recognize(){
     if (!pr.walls.length){ toast("Non trovo muri: controlla i layer e l'unità del disegno", true); A3S.preview = null; return; }
     const elevs = A3S.clusters.filter(c => ["sud","nord","est","ovest"].includes(c.role)).map(c => { const [ex0, ey0] = c.bbox; return {side:c.role, data:A3.prepareElevation(c.segs.map(s => [s[0]-ex0, s[1]-ey0, s[2]-ex0, s[3]-ey0, s[4]]), pr, c.role)}; }).filter(e => e.data);
     const m = A3.combine(pr, elevs, {height:A3S.height ?? 2.7});
+    catPostRecognize(m);   // planimetria catastale: tipo dei locali proposto e note (078-catasto.js)
     for (const w of m.walls) w.key = a3WallKey(w);
     for (const o of m.openings){ o.key = a3OpKey(o, m.walls); o.type0 = o.type; }
     A3S.preview = {pr, m, segs, pc, elevs}; A3S.report = null;
@@ -184,7 +185,7 @@ function a3Generate(){
 }
 PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.id === "a3Files") $("#fA3").click();
-  if (b.id === "a3Clear"){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map()}); renderImport(); }
+  if (b.id === "a3Clear"){ Object.assign(A3S, {files:[], clusters:[], layersOff:null, report:null, preview:null, dec:new Map(), catasto:null}); renderImport(); }
   if (b.id === "a3Go") a3Recognize();
   if (b.id === "a3Make") a3Generate();
   if (b.dataset.a3drop){ const k = b.dataset.a3drop, d = {...(A3S.dec.get(k) || {})}; d.drop = !d.drop; if (!d.drop) delete d.drop; Object.keys(d).length ? A3S.dec.set(k, d) : A3S.dec.delete(k); renderImport(); }
