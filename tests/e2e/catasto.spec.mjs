@@ -112,11 +112,26 @@ test("pacchetto per l'annuncio: immagini per i portali, piante e testo con super
   await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
   await page.locator("#a3Make").click();
   await page.click('[data-tab="export"]');
-  const nomi = await page.evaluate(async () => { const f = await annPacchetto(); const out = {}; for (const [k, v] of Object.entries(f)) out[k] = v.length;
-    const t = new TextDecoder().decode(f["Leggimi.txt"]); out._leggimi = t; return out; });
-  for (const k of ["01 Spaccato 3D.jpg", "02 Vista dall'alto.jpg", "03 Spaccato (sfondo trasparente).png", "04 Pianta a colori.png", "05 Pianta in bianco e nero.png", "Leggimi.txt"]) expect(nomi[k], k).toBeGreaterThan(100);
-  expect(nomi._leggimi).toMatch(/Soggiorno\s+[\d.,]+ m²/); expect(nomi._leggimi).toMatch(/Totale\s+[\d.,]+ m²/);
-  const dl = page.waitForEvent("download"); await page.locator("#annPack").click(); expect((await dl).suggestedFilename()).toMatch(/-annuncio\.zip$/);
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.locator("#annPack").click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/-annuncio\.zip$/);
+  const zip = readFileSync(await download.path()).toString("base64");
+  const { sizes, readme } = await page.evaluate(encoded => {
+    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const files = fflate.unzipSync(bytes);
+    return {
+      sizes: Object.fromEntries(Object.entries(files).map(([name, data]) => [name, data.length])),
+      readme: new TextDecoder().decode(files["Leggimi.txt"]),
+    };
+  }, zip);
+  for (const name of ["01 Spaccato 3D.jpg", "02 Vista dall'alto.jpg", "03 Spaccato (sfondo trasparente).png",
+    "04 Pianta a colori.png", "05 Pianta in bianco e nero.png", "Leggimi.txt"]) {
+    expect(sizes[name], name).toBeGreaterThan(100);
+  }
+  expect(readme).toMatch(/Soggiorno\s+[\d.,]+ m²/);
+  expect(readme).toMatch(/Totale\s+[\d.,]+ m²/);
   expect(errors).toEqual([]);
 });
 

@@ -63,11 +63,12 @@ test("computo estimativo: voci proposte dal modello, quantità collegate, quadro
 
 test("prezzario caricato da file (CSV sintetico in stile regionale): letto, salvato nel dispositivo, cercabile", async ({ page }) => {
   const errors = []; page.on("pageerror", e => errors.push(String(e)));
-  await page.goto("/"); await page.evaluate(() => { localStorage.clear(); indexedDB.deleteDatabase("pianta-libera-prezzari"); }); await page.reload();
+  await page.goto("/");
   await page.click('[data-tab="list"]');
+  const box = page.locator("#cmeBox");
+  await expect(box.locator("#cmeLoad")).toBeVisible();
   const csv = "Elenco prezzi di prova 2026;;;;\nCodice;Descrizione;U.M.;Prezzo;Incidenza manodopera %\nZ.01;Opere da pittore;;;\nZ.01.001;Idropittura lavabile su pareti interne, due mani;mq;\"8,10\";72\nZ.01.002;Pittura ai silicati su facciate;mq;\"14,00\";65\n";
   await page.locator("#fPrez").setInputFiles({ name: "prezzario-prova-2026.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
-  const box = page.locator("#cmeBox");
   await expect(box.locator(".status")).toContainText("2 voci lette");
   await expect(box.locator("#cmePz")).toContainText("prezzario-prova-2026 2026");
   await box.locator("#cmeQ").fill("Z.01"); await box.locator("#cmeFind").click();
@@ -75,6 +76,7 @@ test("prezzario caricato da file (CSV sintetico in stile regionale): letto, salv
   await expect(box.locator(".cmeHits .note").first()).toHaveAttribute("title", /^Opere da pittore — Idropittura lavabile/);   // descrizione completa con il titolo del capitolo
   // dopo il ricaricamento della pagina il prezzario c'è ancora
   await page.reload(); await page.click('[data-tab="list"]');
-  await expect(page.locator("#cmeBox #cmeQ")).toBeVisible();
+  await expect(box.locator("#cmePz option:checked")).toContainText("prezzario-prova-2026 2026");
+  await expect(box.locator("#cmeQ")).toBeVisible();
   expect(errors).toEqual([]);
 });

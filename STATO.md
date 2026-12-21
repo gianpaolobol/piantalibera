@@ -23,7 +23,7 @@ Piano di sviluppo: [docs/piano-sviluppo.md](docs/piano-sviluppo.md) (PL-01…PL-
 - P.IVA del titolare per privacy e termini (Gian): non trovata nella posta
 - Render nel cloud (H-15): scelta del fornitore GPU e della spesa (Gian), poi `RT_CLOUD_URL` e segreto `RT_CLOUD_TOKEN` (`docs/render-cloud.md`)
 - Fascicolo online (F3): solo dopo il parere legale (Gian)
-- PR #112 (PL-05, Codex): ancora in bozza, da completare e verificare da Codex
+- PR #112 (PL-05, Codex): riallineata a main. In attesa della verifica della suite completa sul nuovo commit.
 
 ## Componenti condivisi
 - Usa da altri repository: CLI-Anything
@@ -56,3 +56,5 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 - 2026-12-18 [Claude] H-13 anteprima rapida e rete AI contro il rumore (OIDN in ONNX), H-14 motore WebGPU (immagini identiche a WebGL2), H-15 render nel cloud con lo stesso motore (servizio, Worker, pulsante).
 - 2026-12-19 [Claude] Punti CT-01…CT-08 per superare CAD Touch (DWG → 3D → arredo da foto → render dal telefono), `docs/obiettivo-cadtouch.md`.
 - 2026-12-21 [Claude] Unite su main le PR #113, #114, #115, #117, #118, #120, #121, #122, #123, #124 (conflitti negli elenchi di moduli e test risolti; `str`→`fStr` in fascicolo.js e `RT`→`RTI_ST` in 083-rti.js per nomi duplicati); pagine legali con titolare, indirizzo, Ordine, e-mail e PEC (manca la P.IVA); riepilogo dello stato.
+- 2026-12-21 [Codex] Riallineato il nucleo distributivo PL-05 a main, conservata la lista dei moduli dell’editor e aggiunto il test PL-05 alla suite unitaria corrente.
+- 2026-12-21 [Codex] Aggiornate le prove browser dell’annuncio e del prezzario per verificare lo ZIP scaricato e il recupero del file dopo ricarica. Il run precedente aveva 76 prove riuscite e 2 fallite.
