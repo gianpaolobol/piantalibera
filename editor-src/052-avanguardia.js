@@ -112,6 +112,7 @@ function exportIFC(){
     return idx.length ? {pts, idx} : null; };
   const objOf = m => { let x = m; while (x && !x.userData?.objId) x = x.parent; return x?.userData.objId; };
   return buildIFC(P, { matName, guid:ifcGuid, fileName:slug() + ".ifc",
+    wallLayers: typeof stratiW === "function" ? w => stratiW(w).map(s => ({nome:STRATI_MAT[s.m]?.nome || s.m, t:s.t})) : null,   // muri a strati (058-strati.js)
     tess: (s, elev) => s.roof ? meshTess(o => (o.userData.cat === "roof" || o.userData.cat === "gable") && o.userData.level === s.roof, elev)
       : meshTess(m => objOf(m) === s.obj && !m.userData.leaves, elev),
     objInfo: ob => { const it = ob.kind === "lib" ? LIBMAP[libRef(ob.ref)] : null; if (it?.cat === "Verde" || it?.cat === "Persone") return null;

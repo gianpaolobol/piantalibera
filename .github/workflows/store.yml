@@ -49,6 +49,7 @@ jobs:
           $EAS whoami
       - name: Chiave Apple da Expo, app su App Store Connect, progetto Expo
         id: prep
+        env: { STORE_PLATFORM: "${{ inputs.platform }}" }
         run: node scripts/store-prep.mjs
       - name: Stato delle build
         if: inputs.azione == 'stato'
