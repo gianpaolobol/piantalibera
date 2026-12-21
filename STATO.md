@@ -13,6 +13,9 @@ beta pubblica (da confermare)
 
 ## Prossimi passi
 1. Integrare le CLI verificate di CLI-Anything (Blender e FreeCAD solo dopo correzione e nuova verifica)
+2. Superare Plan7Architect sui punti P7-01…P7-14 (`docs/obiettivo-plan7.md`), a partire da P7-01 (tavole per la pratica, comparativa gialli e rossi)
+3. PL-15 render a livelli: cambiare un solo oggetto, colore esatto, esportazione a livelli dal modello 3D (`docs/render-a-livelli.md`)
+4. Superare CAD Touch sui punti CT-01…CT-08 (`docs/obiettivo-cadtouch.md`), a partire da CT-02 («Tocca 3D» dal DWG)
 
 ## Blocchi
 - CI di GitHub ferma: pagamento o limite di spesa dell'account da sistemare (Gian)
@@ -26,6 +29,6 @@ Segue la versione **1.1.0** (`LINEE_GUIDA.md`).
 
 ## Registro aggiornamenti
 - 2026-11-26 [Claude] Prima compilazione dai contenuti del repository; le voci "da confermare" vanno verificate.
-- 2026-12-04 [Claude] Computo metrico estimativo: prezzari regionali letti dal file ufficiale (XLSX, ODS, XML, CSV, XPWE), ricerca e proposte, quantità collegate al modello, quadro con manodopera e sicurezza, analisi prezzi, aggiornamento d'edizione, export Excel e PriMus; 12 prove unitarie e 2 nel browser, e2e 64/64 in locale (GIA-73, `docs/computo-estimativo.md`).
-- 2026-12-04 [Claude] Computo estimativo provato sul prezzario vero dell'Emilia-Romagna 2026 (23.857 voci, 22.705 con manodopera): importatore e proposte corretti di conseguenza, banco privato `scripts/banco-prezzario.mjs` (file fuori dal repository).
-- 2026-12-04 [Claude] Computo stampabile in A4 (PDF) ed Excel impaginato; base comune shared/documento-a4.js per i capitolati; titolo dal nome del progetto.
+- 2026-12-14 [Claude] Punti P7-01…P7-14 per superare Plan7Architect (`docs/obiettivo-plan7.md`), divisi fra Claude e Codex.
+- 2026-12-16 [Claude] Piano PL-15 render a livelli (`docs/render-a-livelli.md`), in risposta a Nano Banana 3 e senza dipendere da esso.
+- 2026-12-19 [Claude] Punti CT-01…CT-08 per superare CAD Touch (DWG → 3D → arredo da foto → render dal telefono), `docs/obiettivo-cadtouch.md`.
