@@ -199,3 +199,20 @@ test("struttura del prezzario dell'Emilia-Romagna (sintetica): indice in testa, 
   assert.equal(proposte(ix2, R("muro:0.1:intonaco", "Murature", "Muro sp. 10 cm", "m²", 10))[0]?.v.codice, "A05.013.005.b");
   assert.equal(proposte(ix2, R("bat:legno", "Finiture", "Battiscopa legno h 8 cm", "m", 30))[0]?.v.codice, "A.21.06.01");
 });
+test("finiture esterne, ringhiere a peso, klinker solo se chiesto", () => {
+  const qe = queryForRow({key:"fin_e:intonaco", voce:"Finitura esterna intonaco", um:"m²"});
+  assert.match(qe.q, /intonaco esterno/); assert.ok(qe.must.test("Intonaco civile per esterni"));
+  assert.match(queryForRow({key:"fin_e:tinta", voce:"Finitura esterna tinteggiata", um:"m²"}).q, /tinteggiatura esterna/);
+  assert.equal(queryForRow({key:"ringhiera", voce:"Ringhiera / parapetto", um:"m"}).um, null);
+  const D = tableToVoci([["Codice", "Descrizione", "U.M.", "Prezzo"],
+    ["Z.01", "Rivestimento di pareti in piastrelle di klinker, posate a colla", "m²", 60],
+    ["Z.02", "Rivestimento di pareti in piastrelle di ceramica smaltata, posate a colla", "m²", 48],
+    ["Z.03", "Intonaco civile per esterni su facciate, a base di calce", "m²", 30],
+    ["Z.04", "Intonaco civile per interni su pareti, a base di calce", "m²", 24],
+    ["Z.05", "Ringhiera in ferro a disegno semplice, in opera", "kg", 6.5]]);
+  const ix = buildIndex(D.voci);
+  assert.equal(proposte(ix, {key:"fin:piastrelle", voce:"Finitura piastrelle", um:"m²"})[0].v.codice, "Z.02");
+  assert.equal(proposte(ix, {key:"fin_e:intonaco", voce:"Finitura esterna intonaco", um:"m²"})[0].v.codice, "Z.03");
+  assert.equal(proposte(ix, {key:"fin:intonaco", voce:"Finitura intonaco", um:"m²"})[0].v.codice, "Z.04");
+  assert.equal(proposte(ix, {key:"ringhiera", voce:"Ringhiera / parapetto", um:"m"})[0].v.codice, "Z.05");
+});

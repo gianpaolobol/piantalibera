@@ -82,3 +82,19 @@ test("stesso progetto e stessi identificativi → stesso file; più piani in ord
   assert.equal(ids(id, WI.IFCROOF).length, 1);
   api.CloseModel(id);
 });
+
+// [Claude] muri a strati (P7-03): IfcMaterialLayerSetUsage con gli spessori degli strati, letto da web-ifc
+test("muri a strati: insieme di strati con spessori e materiali, uno per composizione", async () => {
+  const P = stanza(), lay = [{nome:"Intonaco", t:.015}, {nome:"Laterizio", t:.27}, {nome:"Intonaco", t:.015}];
+  const { text } = buildIFC(P, { ...opt, guid: seq(), wallLayers: w => w.thick === .3 ? lay : null });
+  const id = await apri(text);
+  const ids = t => { const v = api.GetLineIDsWithType(id, t), out = []; for (let i = 0; i < v.size(); i++) out.push(v.get(i)); return out; };
+  const layers = ids(WI.IFCMATERIALLAYER).map(x => api.GetLine(id, x));
+  assert.equal(layers.length, 3); near(layers.reduce((s, l) => s + l.LayerThickness.value, 0), .3, 1e-9);
+  assert.equal(ids(WI.IFCMATERIALLAYERSET).length, 1);
+  const uses = ids(WI.IFCMATERIALLAYERSETUSAGE).map(x => api.GetLine(id, x));
+  assert.equal(uses.length, P.walls.filter(w => w.thick === .3).length); near(uses[0].OffsetFromReferenceLine.value, -.15, 1e-9);
+  const mats = ids(WI.IFCMATERIAL).map(x => api.GetLine(id, x).Name.value);
+  assert.ok(mats.includes("Intonaco") && mats.includes("Laterizio"));
+  api.CloseModel(id);
+});

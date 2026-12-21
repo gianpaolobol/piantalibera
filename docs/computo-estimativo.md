@@ -57,3 +57,13 @@ File ufficiale `Prezzario_RER_2026.xlsx` (3 MB), fornito da Gian, **tenuto fuori
   `computoXLSX` è l'Excel impaginato: formato €, intestazione ripetuta, A4 adattato in larghezza, piè con pagine.
 - Il titolo dell'intervento è il nome del progetto di Pianta Libera. Committente, luogo e progettista si scrivono in «Intestazione del documento» (salvati in `cme.doc`).
 - Pulsanti: «Stampa o salva PDF (A4)» (stampa di sistema da un riquadro nascosto, dopo il caricamento dei caratteri), «Excel», «Documento HTML».
+
+## Limiti risolti (PL-12) [Claude, 2026-12-08]
+
+- **Finiture esterne.** La faccia di un muro che non guarda nessun locale (prova in tre punti, a 25 cm dal muro) diventa «Finitura esterna …», capitolo «Finiture esterne». Ha voci proprie: intonaco per esterni e tinteggiatura per facciate. Senza locali disegnati la faccia resta interna. Villetta di prova: 106,48 m² esterni separati dai 202,90 m² interni.
+- **Ringhiere a peso.** Proposte anche le voci in kg, con un coefficiente di 25 kg/m (ferro semplice) che resta modificabile nel collegamento. Sul prezzario ER: A23.007.005.c a 6,56 €/kg, cioè circa 164 €/m.
+- **Proposte più giuste.** Vengono dopo, salvo richiesta esplicita: klinker, facciate ventilate e cappotti, mani di fondo, lastre e formati con un lato da 80 cm in su. Prove sul prezzario ER 2026:
+  - bagno: A16.001.008.a, 20×50, 67,74 €/m², al posto del klinker;
+  - intonaco esterno: A08.001.010.c, 22,10 €/m²;
+  - tinteggiatura esterna: A20.019.015.a, silossanica, 21,16 €/m².
+- Resta da fare: prova dell'`.xpwe` aperto in PriMus (serve un file di confronto).

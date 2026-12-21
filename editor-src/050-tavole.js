@@ -251,9 +251,11 @@ function buildSheets(){
         S.level = L.id; V.s = k * 4; V.cx = (b.x0 + b.x1) / 2; V.cy = (b.y0 + b.y1) / 2; W2 = area.w * 4; H2 = area.h * 4;
         const hidden = []; if (!T.furniture) for (const o of P.objects) if (o.level === L.id && !LIBMAP[libRef(o.ref)]?.param && !o.hidden){ o.hidden = true; hidden.push(o); }
         g.save(); g.translate(area.x, area.y); g.scale(.25, .25);
-        draw2D({g, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }});
+        const pr = {g, strati:muriMode(T, sc) === "strati", hatchSp:6, after:gg => { if (T.chains) autoChains(gg, L.id); secMark(gg); }};
+        draw2D(pr);
         g.restore(); hidden.forEach(o => delete o.hidden);
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
+        if (pr.mats?.size) stratiLegend(g, area.x + 4, area.y + area.h - 12, pr.mats);
       };
     }
     if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
@@ -309,6 +311,13 @@ function secMark1(g, s, b){
 /* ---------- computo delle quantità ---------- */
 // superficie delle aperture di un muro, limitata al muro (larghezza fino alla lunghezza, altezza fino al muro)
 function openingArea(w){ return wallOpeningArea(w, P.openings, w.height || level(w.level).height); }   // shared/ifc.js
+/** La faccia del muro (sg = +1 lato A, −1 lato B) guarda fuori: davanti, in tre punti, non c'è nessun locale del piano.
+    Senza locali disegnati non si può sapere: la faccia resta interna. */
+function faceEsterna(w, sg){
+  const rs = P.rooms.filter(r => r.level === w.level && r.pts.length > 2); if (!rs.length) return false;
+  const len = wallFrame(w).len; if (len < .05) return false;
+  return [.2, .5, .8].every(t => { const q = ptOnWall(w, len * t, sg * (w.thick / 2 + .25)); return !rs.some(r => inPoly(q, r.pts)); });
+}
 const STYLE_NAME = Object.fromEntries([...DOOR_STYLES, ...WIN_STYLES.map(([k, n]) => ["w_" + k, n])]);
 function computo(){
   const R = new Map(), add = (key, cat, voce, um, q) => { if (!(q > 1e-6)) return; const r = R.get(key) || {key, cat, voce, um, q:0}; r.q += q; R.set(key, r); };
@@ -316,7 +325,9 @@ function computo(){
     add(`muro:${w.thick}:${w.mat}`, "Murature", `Muro sp. ${Math.round(w.thick * 100)} cm (${matName(w.mat).toLowerCase()})`, "m²", net);
     add(`muro_v:${w.thick}`, "Murature", `Volume muri sp. ${Math.round(w.thick * 100)} cm`, "m³", net * w.thick);
     const fl = wallFaceLengths(w, P.walls), op = openingArea(w);
-    for (const [k, side] of [["matA", "A"], ["matB", "B"]]) add(`fin:${w[k] || w.mat}`, "Finiture pareti", `Finitura ${matName(w[k] || w.mat).toLowerCase()}`, "m²", Math.max(0, fl[side] * h - op)); }
+    for (const [k, side] of [["matA", "A"], ["matB", "B"]]){ const m = w[k] || w.mat, q = Math.max(0, fl[side] * h - op);
+      if (faceEsterna(w, side === "A" ? 1 : -1)) add(`fin_e:${m}`, "Finiture esterne", `Finitura esterna ${matName(m).toLowerCase()}`, "m²", q);
+      else add(`fin:${m}`, "Finiture pareti", `Finitura ${matName(m).toLowerCase()}`, "m²", q); } }
   for (const r of P.rooms){ const L = level(r.level); if (!L) continue; const a = Math.abs(polyArea(r.pts));
     add(`pav:${r.mat}`, "Pavimenti", `Pavimento ${matName(r.mat).toLowerCase()}`, "m²", a);
     if (r.skirt){ let per = 0; for (let i = 0; i < r.pts.length; i++){ const p = r.pts[i], q = r.pts[(i + 1) % r.pts.length]; per += Math.hypot(q[0]-p[0], q[1]-p[1]); }
@@ -336,7 +347,7 @@ function computo(){
     if (it?.param?.kind === "rail") add("ringhiera", "Scale e parapetti", "Ringhiera / parapetto", "m", paramsOf(o, it).len * (o.scale || 1));
     else if (it?.param) add(`scala:${o.ref}`, "Scale e parapetti", it.nome, "n.", 1);
     else add(`ogg:${o.kind === "lib" ? o.ref : "imp:" + o.name}`, it?.cat === "Luci" ? "Impianto elettrico" : it?.cat === "Verde" ? "Sistemazioni esterne" : "Arredi", it?.nome || o.name || "Oggetto", "n.", 1); }
-  const order = ["Murature", "Finiture pareti", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
+  const order = ["Murature", "Finiture pareti", "Finiture esterne", "Pavimenti", "Finiture", "Porte", "Finestre", "Cornici", "Copertura", "Scale e parapetti", "Impianto elettrico", "Arredi", "Sistemazioni esterne"];
   return [...R.values()].sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat) || a.voce.localeCompare(b.voce, "it"));
 }
 const prices = () => (P.prices = P.prices || {});
@@ -376,6 +387,7 @@ function tavoleHTML(){
     <div class="row3">${F("tvStudio", "Studio / progettista", T.info?.studio || "", 'maxlength="80"')}${F("tvClient", "Committente", T.info?.committente || "", 'maxlength="80"')}${F("tvPlace", "Luogo", T.info?.luogo || "", 'maxlength="80"')}</div>
     <label class="chk"><input type="checkbox" id="tvChains" ${T.chains ? "checked" : ""}> Catene di quote esterne automatiche</label>
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
+    <div class="f"><label class="lbl" for="tvMuri">Muri tagliati in pianta</label><select id="tvMuri" class="inp"><option value="auto" ${(T.muri || "auto") === "auto" ? "selected" : ""}>Automatico: a strati a 1:50, pieni a 1:100 e 1:200</option><option value="strati" ${T.muri === "strati" ? "selected" : ""}>A strati, con i retini dei materiali</option><option value="pieni" ${T.muri === "pieni" ? "selected" : ""}>Pieni (campitura nera)</option></select></div>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
     ${typeof cmpHTML === "function" ? cmpHTML() : ""}
@@ -383,7 +395,7 @@ function tavoleHTML(){
     <p class="status" id="tvStatus"></p></div>`;
 }
 $("#panel-export").addEventListener("change", e => { const t = e.target, T = tav(), v = num(t.value);
-  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value,
+  const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value, tvMuri:() => T.muri = ["strati", "pieni"].includes(t.value) ? t.value : "auto",
     tvStudio:() => (T.info = {...T.info, studio:t.value.trim().slice(0, 80)}), tvClient:() => (T.info = {...T.info, committente:t.value.trim().slice(0, 80)}), tvPlace:() => (T.info = {...T.info, luogo:t.value.trim().slice(0, 80)}),
     tvChains:() => T.chains = t.checked, tvFurn:() => T.furniture = t.checked, tvColor:() => T.color = t.checked, tvComp:() => T.comp = t.checked}[t.id];
   if (set){ set(); save(); draw2D(); return; }
