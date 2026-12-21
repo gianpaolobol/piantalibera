@@ -146,7 +146,10 @@ function objLights(o){ const t = objTemplate(o); let n = 0; t?.traverse(x => { i
 /* applicato a ogni oggetto del modello 3D dopo la copia del modello di libreria */
 function decorateObject3D(c, o){
   const on = lightsOn() && o.light?.on !== false, k = o.light?.k || 3000, col = kelvinColor(k);
+  // tessuti e finiture scelti per questo oggetto (es. palette dello stile dell'arredo automatico): sostituisce il materiale, non lo modifica
+  const sw = o.mats && Object.keys(o.mats).length ? o.mats : null;
   c.traverse(x => {
+    if (sw && x.isMesh && !Array.isArray(x.material)){ const k0 = x.material?.userData?.key, v = k0 && sw[k0]; if (v && MATS[v]) x.material = getMat(v); }
     if (x.isPointLight){ const lm = o.light?.lm ?? x.userData.lm ?? 800; x.visible = on; x.intensity = lm / 1000 * 2; x.distance = 4 + Math.sqrt(lm) / 7; x.color.copy(col); x.castShadow = false; }
     if (x.isMesh && x.userData.bulb) x.material = getMat(on ? "lampadina" : "ceramica");
   });

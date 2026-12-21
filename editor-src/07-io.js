@@ -41,7 +41,7 @@ function renderExport(){
   $("#panel-export").innerHTML = `
   <div class="exp"><header><h4>Progetto</h4><span class="tag">.json</span></header>
     <p class="note">Contiene tutto, compresi modelli e materiali importati. I modelli delle librerie online vengono riscaricati all'apertura. Tutti i progetti di questo browser sono nel pulsante <b>Progetti</b> in alto.</p><button class="btn" id="exJson">Salva progetto</button></div>
-  ${tavoleHTML()}${shareHTML()}
+  ${tavoleHTML()}${shareHTML()}${annuncioHTML()}${fascicoloHTML()}${rtiHTML()}
   <h5 class="exp-sec">Per altri programmi</h5>
   <div class="exp"><header><h4>Per D5 Render e altri motori</h4><span class="tag">metri · Y in alto</span></header>
     <p class="note">Ogni materiale è un oggetto separato con un nome leggibile (es. <b>Muri · Intonaco bianco · Piano terra</b>), così in D5 lo sostituisci con un clic.</p>
@@ -231,6 +231,7 @@ function renderImport(){
   const el = $("#panel-import"); const pm = projMatKeys();
   el.innerHTML = `
   ${f3PanelHTML()}
+  ${catPanelHTML()}
   ${autoPanelHTML()}
   <div class="exp"><header><h4>Pianta da ricalcare</h4><span class="tag">DWG · DXF · PDF · PNG · JPG</span></header>
     <p class="note">La pianta diventa la base del piano corrente. Poi la calibri con una misura nota e ci disegni sopra muri e aperture.</p>

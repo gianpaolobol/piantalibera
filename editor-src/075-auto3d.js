@@ -43,7 +43,9 @@ const A3 = (() => {
     }).filter(c => c.idx.length >= 4 && (c.bbox[2]-c.bbox[0]) > 1 && (c.bbox[3]-c.bbox[1]) > .8);
     const dist = (c, x, y) => Math.hypot(Math.max(c.bbox[0]-x, 0, x-c.bbox[2]), Math.max(c.bbox[1]-y, 0, y-c.bbox[3]));
     for (const a of dr.arcs || []){ const c = cl.find(c => dist(c, a.cx, a.cy) < .01); if (c) c.arcs.push(a); }
-    for (const t of dr.texts || []){ let best = null, bd = Infinity; for (const c of cl){ const d = dist(c, t.x, t.y); if (d < bd){ bd = d; best = c; } } if (best && bd < Math.max(4, (best.bbox[3]-best.bbox[1]) * .35)) best.texts.push({...t, inside: bd < .01}); }
+    // un testo va al disegno più vicino; se è dentro più disegni (es. la cornice del foglio), al più piccolo
+    const area = c => (c.bbox[2]-c.bbox[0]) * (c.bbox[3]-c.bbox[1]);
+    for (const t of dr.texts || []){ let best = null, bd = Infinity; for (const c of cl){ const d = dist(c, t.x, t.y); if (d < bd - 1e-9 || (d < 1e-9 && bd < 1e-9 && area(c) < area(best))){ bd = d; best = c; } } if (best && bd < Math.max(4, (best.bbox[3]-best.bbox[1]) * .35)) best.texts.push({...t, inside: bd < .01}); }
     for (const c of cl){
       const segs = c.idx.map(i => dr.segs[i]), w = c.bbox[2]-c.bbox[0], h = c.bbox[3]-c.bbox[1];
       const doorArcs = c.arcs.filter(a => a.r > .5 && a.r < 1.6).length;
