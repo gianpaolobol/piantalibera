@@ -116,8 +116,11 @@ function pageDXF(pg){
 /* ---------- impostazioni delle tavole ---------- */
 const PAPERS = {A4:[297, 210], A3:[420, 297], A2:[594, 420], A1:[841, 594]};
 const PRINT_COLORS = {bg:"#ffffff", grid:"#ffffff", gridM:"#ffffff", poche:"#1c1c1c", room:"#ffffff", text:"#151515", ghost:"#dddddd", sel:"#151515", under:"#999999", muted:"#555555", green:"#557a44"};
-function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
+function tavDefaults(){ const b = planBounds(); return {paper:"A3", scale:100, color:false, chains:true, furniture:true, comp:true, cmp:true, sec:{axis:"x", pos:+(b ? (b.x0 + b.x1) / 2 : 5).toFixed(2), dir:1}}; }
 function tav(){ P.tav = {...tavDefaults(), ...(P.tav || {})}; return P.tav; }
+/* [Claude] sezioni: A-A (T.sec) più fino a cinque in T.more (B-B … F-F), P7-01 */
+const SEC_NAMES = "ABCDEF";
+function secList(T){ return [T.sec, ...(T.more || [])].slice(0, 6).map((s, i) => ({...s, name:SEC_NAMES[i]})); }
 function planBounds(lid){ const pts = []; for (const w of P.walls) if (!lid || w.level === lid) pts.push(w.a, w.b); for (const r of P.rooms) if (!lid || r.level === lid) pts.push(...r.pts); if (!pts.length) return null;
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
 
@@ -253,6 +256,7 @@ function buildSheets(){
         northArrow(g, area.x + area.w - 8, area.y + 8); scaleBar(g, area.x + 4, area.y + area.h - 4, k);
       };
     }
+    if (typeof cmpSheets === "function") cmpSheets(newPage, T, notes, lvls);   // comparative gialli e rossi (057-comparativa.js)
     // prospetti
     const views = [new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)].map(d => { const v = projectTris(tris, d); return {d, v, ex:orthoExtents(v), name:"Prospetto " + facadeName(d)}; }).filter(x => x.ex);
     // si tiene la scala scelta: 4, 2 o 1 prospetto per foglio; solo se non entra nemmeno da solo si riduce la scala
@@ -266,14 +270,19 @@ function buildSheets(){
           const ox = cx + (cw - dw) / 2 + 4, oy = cy + (ch + dh) / 2 - 2; drawOrtho(pgE.g, x.v, ox, oy, k, T.color, x.ex); pgE.g.text(x.name[0].toUpperCase() + x.name.slice(1), cx + cw / 2, oy + 6, 3, {align:"center", bold:true}); });
       }; }
     }
-    // sezione A-A
-    const s = T.sec, d = s.axis === "x" ? new THREE.Vector3(s.dir, 0, 0) : new THREE.Vector3(0, 0, s.dir), cut = s.pos * s.dir;
-    const sv = projectTris(tris, d, cut), sex = orthoExtents(sv);
-    if (sex){ const pgS = newPage(); pgS.title = "Sezione A-A"; pgS.draw = area => {
-      const wm = sex.u1 - sex.u0 + 4, hm = sex.y1 - sex.y0 + 3, sc = fitScale(wm, hm, area, T.scale), k = 1000 / sc; if (sc !== T.scale) notes.push(`Sezione: scala 1:${sc} per stare nel foglio`); pgS.scaleTxt = `1:${sc}`;
-      const ox = area.x + (area.w - (sex.u1 - sex.u0) * k) / 2 + 4, oy = area.y + (area.h + (sex.y1 - sex.y0) * k) / 2; drawOrtho(pgS.g, sv, ox, oy, k, T.color, sex);
-      pgS.g.text("Sezione A-A", ox + (sex.u1 - sex.u0) * k / 2, oy + 7, 3.4, {align:"center", bold:true});
-    }; }
+    // sezioni A-A, B-B …
+    const secViews = [];
+    for (const s of secList(T)){
+      const d = s.axis === "x" ? new THREE.Vector3(s.dir, 0, 0) : new THREE.Vector3(0, 0, s.dir), cut = s.pos * s.dir;
+      const sv = projectTris(tris, d, cut), sex = orthoExtents(sv); if (!sex){ notes.push(`Sezione ${s.name}-${s.name}: non taglia il modello`); continue; }
+      secViews.push({s, v:sv, ex:sex}); const nm = `Sezione ${s.name}-${s.name}`;
+      const pgS = newPage(); pgS.title = nm; pgS.draw = area => {
+        const wm = sex.u1 - sex.u0 + 4, hm = sex.y1 - sex.y0 + 3, sc = fitScale(wm, hm, area, T.scale), k = 1000 / sc; if (sc !== T.scale) notes.push(`${nm}: scala 1:${sc} per stare nel foglio`); pgS.scaleTxt = `1:${sc}`;
+        const ox = area.x + (area.w - (sex.u1 - sex.u0) * k) / 2 + 4, oy = area.y + (area.h + (sex.y1 - sex.y0) * k) / 2; drawOrtho(pgS.g, sv, ox, oy, k, T.color, sex);
+        pgS.g.text(nm, ox + (sex.u1 - sex.u0) * k / 2, oy + 7, 3.4, {align:"center", bold:true});
+      };
+    }
+    if (typeof cmpOrthoSheets === "function") cmpOrthoSheets(newPage, T, notes, views, secViews);   // prospetti e sezioni comparativi (057-comparativa.js)
     // computo
     if (T.comp){ const rows = computo(); if (rows.length){ const per = Math.floor((H - 70) / 5.2);
       for (let i = 0; i < rows.length; i += per){ const pg = newPage(), part = rows.slice(i, i + per), last = i + per >= rows.length; pg.title = "Computo delle quantità"; pg.scaleTxt = "—"; pg.draw = area => drawComputo(pg.g, area, part, last ? rows : null); } } }
@@ -286,13 +295,14 @@ function buildSheets(){
   return {pages, notes};
 }
 /* linea di sezione in pianta con le frecce del verso di vista */
-function secMark(g){
-  const s = tav().sec, b = planBounds(S.level); if (!b) return; const pad = 2.4;
+function secMark(g){ const b = planBounds(S.level); if (!b) return; for (const s of secList(tav())) secMark1(g, s, b); }
+function secMark1(g, s, b){
+  const pad = 2.4;
   const a = s.axis === "x" ? [s.pos, b.y0 - pad] : [b.x0 - pad, s.pos], e = s.axis === "x" ? [s.pos, b.y1 + pad] : [b.x1 + pad, s.pos];
   const A = toS(a), E = toS(e); g.save(); g.strokeStyle = "#111"; g.lineWidth = 1.2; g.setLineDash([14, 4, 3, 4]); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(E[0], E[1]); g.stroke(); g.setLineDash([]);
   const dv = s.axis === "x" ? [s.dir, 0] : [0, s.dir];
   for (const P0 of [A, E]){ g.lineWidth = 2; g.beginPath(); g.moveTo(P0[0], P0[1]); g.lineTo(P0[0] + dv[0]*22, P0[1] + dv[1]*22); g.stroke(); g.beginPath(); g.moveTo(P0[0] + dv[0]*28, P0[1] + dv[1]*28); g.lineTo(P0[0] + dv[0]*20 + dv[1]*4, P0[1] + dv[1]*20 + dv[0]*4); g.lineTo(P0[0] + dv[0]*20 - dv[1]*4, P0[1] + dv[1]*20 - dv[0]*4); g.closePath(); g.fillStyle = "#111"; g.fill();
-    g.font = "600 13px Helvetica"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("A", P0[0] - dv[1]*0 - (s.axis === "x" ? 0 : 0) + (s.axis === "x" ? -12 : 0), P0[1] + (s.axis === "x" ? 0 : -12)); }
+    g.font = "600 13px Helvetica"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s.name, P0[0] - dv[1]*0 - (s.axis === "x" ? 0 : 0) + (s.axis === "x" ? -12 : 0), P0[1] + (s.axis === "x" ? 0 : -12)); }
   g.restore();
 }
 
@@ -353,16 +363,22 @@ function drawComputo(g, area, rows, all){
 function tavoleHTML(){
   const T = tav();
   return `<div class="exp"><header><h4>Tavole tecniche</h4><span class="tag">PDF · SVG · DXF</span></header>
-    <p class="note">Piante con catene di quote, prospetti dei quattro lati, sezione A-A e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
+    <p class="note">Piante con catene di quote, comparative con lo stato di fatto (gialli e rossi), prospetti dei quattro lati, sezioni (A-A e fino a cinque in più) e computo, su fogli con cartiglio. Il DXF si apre in AutoCAD, Archicad e Revit (il formato DWG è chiuso: da AutoCAD si salva in DWG).</p>
     <div class="row3"><div class="f"><span class="lbl">Foglio</span><select id="tvPaper" class="inp">${Object.keys(PAPERS).map(p => `<option ${T.paper === p ? "selected" : ""}>${p}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Scala</span><select id="tvScale" class="inp">${[50, 100, 200].map(s => `<option value="${s}" ${T.scale === s ? "selected" : ""}>1:${s}</option>`).join("")}</select></div>
       <div class="f"><span class="lbl">Sezione A-A</span><select id="tvAxis" class="inp"><option value="x" ${T.sec.axis === "x" ? "selected" : ""}>Verticale in pianta</option><option value="z" ${T.sec.axis === "z" ? "selected" : ""}>Orizzontale in pianta</option></select></div></div>
     <div class="row">${F("tvPos", T.sec.axis === "x" ? "Sezione a x = (m)" : "Sezione a y = (m)", fmt(T.sec.pos), 'inputmode="decimal"')}<div class="f"><span class="lbl">Guarda verso</span><select id="tvDir" class="inp"><option value="1" ${T.sec.dir > 0 ? "selected" : ""}>${T.sec.axis === "x" ? "Est" : "Sud"}</option><option value="-1" ${T.sec.dir < 0 ? "selected" : ""}>${T.sec.axis === "x" ? "Ovest" : "Nord"}</option></select></div></div>
+    ${(T.more || []).map((s, i) => { const L = SEC_NAMES[i + 1]; return `<div class="row3"><div class="f"><label class="lbl" for="tvSecA${i}">Sezione ${L}-${L}</label><select id="tvSecA${i}" class="inp" data-sec="${i}" data-k="axis"><option value="x" ${s.axis === "x" ? "selected" : ""}>Verticale in pianta</option><option value="z" ${s.axis === "z" ? "selected" : ""}>Orizzontale in pianta</option></select></div>
+      <div class="f"><label class="lbl" for="tvSecP${i}">${s.axis === "x" ? "a x = (m)" : "a y = (m)"}</label><input id="tvSecP${i}" class="inp" data-sec="${i}" data-k="pos" value="${fmt(s.pos)}" inputmode="decimal"></div>
+      <div class="f"><label class="lbl" for="tvSecD${i}">Guarda verso</label><select id="tvSecD${i}" class="inp" data-sec="${i}" data-k="dir"><option value="1" ${s.dir > 0 ? "selected" : ""}>${s.axis === "x" ? "Est" : "Sud"}</option><option value="-1" ${s.dir < 0 ? "selected" : ""}>${s.axis === "x" ? "Ovest" : "Nord"}</option></select></div></div>
+      <div class="btns"><button class="btn" data-secdel="${i}">Togli la sezione ${L}-${L}</button></div>`; }).join("")}
+    ${(T.more || []).length < 5 ? `<div class="btns"><button class="btn" id="tvSecAdd">Aggiungi una sezione</button></div>` : ""}
     <div class="row3">${F("tvStudio", "Studio / progettista", T.info?.studio || "", 'maxlength="80"')}${F("tvClient", "Committente", T.info?.committente || "", 'maxlength="80"')}${F("tvPlace", "Luogo", T.info?.luogo || "", 'maxlength="80"')}</div>
     <label class="chk"><input type="checkbox" id="tvChains" ${T.chains ? "checked" : ""}> Catene di quote esterne automatiche</label>
     <label class="chk"><input type="checkbox" id="tvFurn" ${T.furniture ? "checked" : ""}> Arredi in pianta</label>
     <label class="chk"><input type="checkbox" id="tvColor" ${T.color ? "checked" : ""}> Prospetti e sezioni a colori</label>
     <label class="chk"><input type="checkbox" id="tvComp" ${T.comp ? "checked" : ""}> Aggiungi il computo delle quantità</label>
+    ${typeof cmpHTML === "function" ? cmpHTML() : ""}
     <div class="btns"><button class="btn primary" id="tvPdf">Tavole in PDF</button><button class="btn" id="tvSvg">SVG (.zip)</button><button class="btn" id="tvDxf">DXF (.zip)</button></div>
     <p class="status" id="tvStatus"></p></div>`;
 }
@@ -370,7 +386,17 @@ $("#panel-export").addEventListener("change", e => { const t = e.target, T = tav
   const set = {tvPaper:() => T.paper = t.value, tvScale:() => T.scale = +t.value, tvAxis:() => { T.sec.axis = t.value; const b = planBounds(); if (b) T.sec.pos = +(t.value === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }, tvPos:() => { if (v !== null) T.sec.pos = v; }, tvDir:() => T.sec.dir = +t.value,
     tvStudio:() => (T.info = {...T.info, studio:t.value.trim().slice(0, 80)}), tvClient:() => (T.info = {...T.info, committente:t.value.trim().slice(0, 80)}), tvPlace:() => (T.info = {...T.info, luogo:t.value.trim().slice(0, 80)}),
     tvChains:() => T.chains = t.checked, tvFurn:() => T.furniture = t.checked, tvColor:() => T.color = t.checked, tvComp:() => T.comp = t.checked}[t.id];
-  if (set){ set(); save(); draw2D(); }
+  if (set){ set(); save(); draw2D(); return; }
+  if (t.dataset.sec != null){ const s = (T.more || [])[+t.dataset.sec]; if (!s) return; const k = t.dataset.k;
+    if (k === "axis"){ s.axis = t.value === "z" ? "z" : "x"; const b = planBounds(); if (b) s.pos = +(s.axis === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2).toFixed(2); renderExport(); }
+    else if (k === "pos"){ if (v !== null) s.pos = v; } else if (k === "dir") s.dir = +t.value < 0 ? -1 : 1;
+    save(); draw2D(); }
+});
+$("#panel-export").addEventListener("click", e => {
+  const T = tav(), add = e.target.closest("#tvSecAdd"), del = e.target.closest("[data-secdel]"); if (!add && !del) return;
+  if (add){ const b = planBounds(), axis = T.sec.axis === "x" ? "z" : "x"; T.more = [...(T.more || []), {axis, pos:+(b ? (axis === "x" ? (b.x0 + b.x1) / 2 : (b.y0 + b.y1) / 2) : 5).toFixed(2), dir:1}].slice(0, 5); }
+  else T.more = (T.more || []).filter((_, i) => i !== +del.dataset.secdel);
+  save(); renderExport(); draw2D();
 });
 $("#panel-export").addEventListener("click", async e => {
   const b = e.target.closest("#tvPdf, #tvSvg, #tvDxf"); if (!b) return; b.disabled = true; const st = $("#tvStatus");
