@@ -41,3 +41,101 @@ test("scheda catastale PDF: scala letta, dati coperti, muri e locali, modello cr
   for (const s of ["PROVA", "PRVMRA", "Particella", "Inventata", "BO0000000"]) expect(saved).not.toContain(s);
   expect(errors).toEqual([]);
 });
+
+test("dalla scheda all'annuncio: spaccato trasparente, pianta colorata, avviso nel link", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await expect(page.locator("#a3Box .a3rep")).toContainText(/Creati 5 muri/);
+  await page.click('[data-tab="export"]');
+  await expect(page.locator("#annBox")).toBeVisible();
+  // spaccato: PNG con trasparenza vera (angoli trasparenti, centro pieno) e muri tagliati campiti
+  // impostazione predefinita (scelta da Gian): sfondo azzurro chiaro pieno
+  expect(await page.evaluate(() => { const c = spaccatoCanvas({res:800}); return Array.from(c.getContext("2d").getImageData(0, 0, 1, 1).data); })).toEqual([230, 238, 243, 255]);
+  const sp = await page.evaluate(() => { Object.assign(ANN, {sfondo:"trasparente", testa:"scura"}); const c = spaccatoCanvas({res:1200}); const g = c.getContext("2d"), d = g.getImageData(0, 0, c.width, c.height).data;
+    let tr = 0, op = 0, dark = 0; for (let i = 3; i < d.length; i += 4){ if (d[i] < 8) tr++; else if (d[i] > 247){ op++; if (d[i - 3] < 70 && d[i - 2] < 70 && d[i - 1] < 80) dark++; } }
+    return { w:c.width, h:c.height, corner:g.getImageData(0, 0, 1, 1).data[3], tr, op, dark, show:S.show3d, caps:(() => { let n = 0; modelGroup.traverse(o => { if (o.userData?.cat === "cap") n++; }); return n; })() }; });
+  expect(Math.max(sp.w, sp.h)).toBeGreaterThan(400);
+  expect(sp.corner).toBe(0);
+  expect(sp.tr).toBeGreaterThan(1000); expect(sp.op).toBeGreaterThan(1000);
+  expect(sp.dark).toBeGreaterThan(200);           // campiture scure dei muri tagliati
+  expect(sp.caps).toBe(0); expect(sp.show).not.toBe("section");   // la vista dell'utente torna com'era
+  const dl = page.waitForEvent("download"); await page.locator("#annSpac").click(); expect((await dl).suggestedFilename()).toMatch(/spaccato-se\.png$/);
+  await expect(page.locator(".annPrev")).toBeVisible();
+  // pianta colorata: nomi letti dalla scheda, colori per tipo, PNG
+  const svg = await page.evaluate(() => annPiantaSVG("colori").svg);
+  expect(svg).toContain("SOGGIORNO"); expect(svg).toContain("LETTO"); expect(svg).toContain("#f4d9a7"); expect(svg).toMatch(/\d+,\d\d m²/);
+  const d2 = page.waitForEvent("download"); await page.locator("#annPng").click(); expect((await d2).suggestedFilename()).toMatch(/pianta-colori\.png$/);
+  // avviso ai clienti: attivabile dal progettista, salvato nel progetto, mostrato in sola lettura
+  await page.evaluate(() => { P.avviso = { on:true, testo:AVVISO_DEF }; commit(); });
+  const kept = await page.evaluate(() => sanitizeProject(JSON.parse(JSON.stringify(sharePayload()))).avviso);
+  expect(kept.on).toBe(true); expect(kept.testo).toContain("planimetria catastale");
+  expect(await page.evaluate(() => avvisoViewerHTML())).toContain("da verificare");
+  expect(errors).toEqual([]);
+});
+
+test("dalla scheda all'arredo automatico: pezzi nei locali, annullabile", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await page.click('[data-tab="export"]');
+  await page.selectOption("#arrStile", "scandinavo");
+  await page.locator("#arrVuoti").uncheck();   // il progetto d'esempio ha già degli arredi in questi locali
+  await page.locator("#arrVai").click();
+  await expect(page.locator("#arrBox [role=status]")).toContainText(/\d+ arredi in \d+ locali/);
+  const r = await page.evaluate(() => ({ n:P.objects.filter(o => o.auto).length, fuori:P.objects.filter(o => o.auto && !P.rooms.some(r => inPoly([o.x, o.y], r.pts))).length, letti:P.objects.filter(o => /^letto/.test(o.ref)).length }));
+  expect(r.n).toBeGreaterThan(3); expect(r.fuori).toBe(0); expect(r.letti).toBeGreaterThan(0);
+  await page.locator("#arrTogli").click();
+  expect(await page.evaluate(() => P.objects.filter(o => o.auto).length)).toBe(0);
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
+  expect(await page.evaluate(() => P.objects.filter(o => o.auto).length)).toBe(r.n);
+  expect(errors).toEqual([]);
+});
+
+test("pacchetto per l'annuncio: immagini per i portali, piante e testo con superfici", async ({ page }) => {
+  test.setTimeout(240_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.goto("/");
+  await page.evaluate(() => { localStorage.clear(); });
+  await page.click('[data-tab="import"]');
+  await page.locator("#fCat").setInputFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#catBox .a3rep")).toContainText("Scala 1:200", { timeout: 60_000 });
+  await page.locator("#a3Make").click();
+  await page.click('[data-tab="export"]');
+  const nomi = await page.evaluate(async () => { const f = await annPacchetto(); const out = {}; for (const [k, v] of Object.entries(f)) out[k] = v.length;
+    const t = new TextDecoder().decode(f["Leggimi.txt"]); out._leggimi = t; return out; });
+  for (const k of ["01 Spaccato 3D.jpg", "02 Vista dall'alto.jpg", "03 Spaccato (sfondo trasparente).png", "04 Pianta a colori.png", "05 Pianta in bianco e nero.png", "Leggimi.txt"]) expect(nomi[k], k).toBeGreaterThan(100);
+  expect(nomi._leggimi).toMatch(/Soggiorno\s+[\d.,]+ m²/); expect(nomi._leggimi).toMatch(/Totale\s+[\d.,]+ m²/);
+  const dl = page.waitForEvent("download"); await page.locator("#annPack").click(); expect((await dl).suggestedFilename()).toMatch(/-annuncio\.zip$/);
+  expect(errors).toEqual([]);
+});
+
+test("modalità agenzia: dalla scheda al pacchetto senza modellare", async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors = []; page.on("pageerror", e => errors.push(String(e)));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/?agenzia");
+  await page.evaluate(() => { localStorage.clear(); });
+  await expect(page.locator("#agenzia .agCard")).toBeVisible();
+  await page.locator("#agenzia .agStile", { hasText: "Scandinavo" }).click();
+  const fc = page.waitForEvent("filechooser"); await page.locator("#agScegli").click();
+  await (await fc).setFiles({ name: "scheda-sintetica.pdf", mimeType: "application/pdf", buffer: schedaPDF() });
+  await expect(page.locator("#agenzia .agOk")).toContainText(/locali, [\d.,]+ m² netti/, { timeout: 180_000 });
+  await expect(page.locator("#agenzia .agImg img")).toHaveCount(3);
+  if (process.env.PL_SCREEN) await page.screenshot({ path: process.env.PL_SCREEN, fullPage: true });
+  const st = await page.evaluate(() => ({ auto:P.objects.filter(o => o.auto).length, walls:P.walls.length, stile:ANN.stileArredo, nome:P.name }));
+  expect(st.auto).toBeGreaterThan(3); expect(st.walls).toBeGreaterThan(3); expect(st.stile).toBe("scandinavo"); expect(st.nome).toBe("scheda-sintetica");
+  const dl = page.waitForEvent("download"); await page.locator("#agPack").click(); expect((await dl).suggestedFilename()).toMatch(/annuncio\.zip$/);
+  await page.locator("#agChiudi3").click(); await expect(page.locator("#agenzia")).toBeHidden();
+  expect(errors).toEqual([]);
+});

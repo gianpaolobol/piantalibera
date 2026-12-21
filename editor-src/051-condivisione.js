@@ -46,6 +46,7 @@ function shareHTML(){
       <fieldset class="f shmode"><legend class="lbl">Il cliente può</legend>
         <label class="chk"><input type="radio" name="shMode" value="view" checked> solo guardare e commentare</label>
         <label class="chk"><input type="radio" name="shMode" value="edit"> anche modificare il progetto e inviarti le modifiche (le ricevi come proposta: le apri o le scarti)</label></fieldset>
+      ${avvisoOwnerHTML()}
       <label class="chk"><input type="checkbox" id="shConsent"> Acconsento a salvare il progetto sul server per la condivisione (30 giorni · <a href="privacy.html" target="_blank" rel="noopener">informativa</a>)</label>${c.turnstile ? `<div id="shTs" class="ts"></div>` : ""}
       <div class="btns"><button class="btn primary" id="shCreate">Crea il link per il cliente</button></div>` : `<p class="note">${esc(c.reason || "Condivisione non disponibile su questo server.")}</p>`}<p class="status" id="shStatus"></p></div>`;
   const edit = sh.mode === "edit", ekey = edit && shareEditKeys()[sh.id], link = shareLink(sh.id, ekey), exp = sh.expires_at ? new Date(sh.expires_at).toLocaleDateString("it-IT") : "", pr = SH.proposal;
@@ -56,6 +57,7 @@ function shareHTML(){
       <p class="note">«Guarda» la apre qui (con Annulla torni alla tua versione). «Approva» la apre e la rende la versione del link; «Chiedi modifiche» la rimanda al cliente con la tua risposta.</p></div>` : ""}
     <p class="note">${edit ? (ekey ? "Il cliente può modificare il progetto e inviarti le modifiche come proposta." : "Link con modifica, ma la chiave è in un altro browser: crea una chiave nuova con «Permetti le modifiche».") : "Il cliente vede il progetto in sola lettura e lascia commenti."}</p>
     <div class="f"><label class="lbl" for="shLink">Link (scade il ${esc(exp)})</label><input id="shLink" class="inp" readonly value="${esc(link)}"></div>
+    ${tok ? avvisoOwnerHTML() : ""}
     ${tok ? `<div class="f"><label class="lbl" for="shNote">Messaggio con il prossimo aggiornamento</label><textarea id="shNote" class="inp" maxlength="2000" placeholder="Es. ecco la variante con la cucina aperta"></textarea></div>` : ""}
     <div class="btns"><button class="btn" id="shCopy">Copia il link</button>${tok ? `<button class="btn" id="shUpdate">Pubblica questa versione</button>` : ""}<button class="btn" id="shLoad">Leggi i commenti</button>${tok ? `<button class="btn" id="shMode">${edit && ekey ? "Rendi in sola lettura" : "Permetti le modifiche"}</button>` : ""}${tok ? `<button class="btn danger" id="shDelete">Elimina il link</button>` : ""}</div>
     ${tok ? "" : `<p class="note warn">Questo browser non ha il token del link: puoi leggere i commenti ma non aggiornare né eliminare.</p>`}
@@ -135,7 +137,7 @@ async function enterViewer(id){
     P = migrate(d.project); P.pid = "condiviso-" + id; S.viewer.name = d.name; S.viewer.expires = d.expires_at; S.viewer.updated = d.updated_at; S.comments = d.comments || [];
     S.level = P.levels[0].id; setSel([]); snap = snapOf(P); past.length = 0; future.length = 0;
     $("#projName").value = d.name; $("#projName").readOnly = true; S.tab = "props"; renderTabs(); setTool("select");
-    refresh(); fitPlan(); applySky(); camPreset("ext"); $("#tag2d")?.insertAdjacentHTML("beforeend", `<span class="viewtag">sola lettura</span>`);
+    refresh(); fitPlan(); applySky(); camPreset("ext"); $("#tag2d")?.insertAdjacentHTML("beforeend", `<span class="viewtag">sola lettura</span>${P.avviso?.on ? `<span class="viewtag avv" title="${esc(P.avviso.testo || AVVISO_DEF)}">ricostruzione illustrativa</span>` : ""}`);
   } catch(e){ S.viewer.error = e.message; renderInspector(); }
   finally { busy(""); }
 }
@@ -143,7 +145,7 @@ function viewerPanelHTML(){
   const v = S.viewer;
   if (v.error) return `<div class="sec"><h3>Progetto condiviso</h3><p class="note warn">Non riesco ad aprirlo: ${esc(v.error)}</p><p class="note">Il link potrebbe essere scaduto o eliminato: chiedi un link nuovo a chi te l'ha mandato.</p></div>`;
   const d = v.draft, open = v.open && S.comments.find(c => c.id === v.open);
-  return `<div class="sec"><h3>Progetto condiviso</h3><p class="note"><b>${esc(v.name || "Progetto")}</b> · aggiornato il ${v.updated ? new Date(v.updated).toLocaleDateString("it-IT") : "—"} · il link scade il ${v.expires ? new Date(v.expires).toLocaleDateString("it-IT") : "—"}.</p>
+  return `${avvisoViewerHTML()}<div class="sec"><h3>Progetto condiviso</h3><p class="note"><b>${esc(v.name || "Progetto")}</b> · aggiornato il ${v.updated ? new Date(v.updated).toLocaleDateString("it-IT") : "—"} · il link scade il ${v.expires ? new Date(v.expires).toLocaleDateString("it-IT") : "—"}.</p>
     <p class="note">Gira il modello nel 3D, prova «A piedi» per camminare dentro, cambia piano dalle schede sopra la pianta. Per lasciare un commento premi il pulsante qui sotto e poi clicca il punto della pianta.</p></div>
     ${open ? `<div class="sec"><h3>Commento ${S.comments.indexOf(open) + 1}</h3><p><b>${esc(open.author)}</b>: ${esc(open.text)}</p>${open.cam ? `<button class="btn" data-cgo="${esc(open.id)}">Vista 3D del commento</button>` : ""}</div>` : ""}
     <div class="sec"><h3>Nuovo commento</h3>
@@ -222,7 +224,7 @@ async function enterGuest(id, key){
 }
 function guestHTML(){
   const g = S.guest, c = SH.cfg || {};
-  return `<div class="exp"><header><h4>Modifiche per il progettista</h4><span class="tag">link con modifica</span></header>
+  return `${avvisoViewerHTML()}<div class="exp"><header><h4>Modifiche per il progettista</h4><span class="tag">link con modifica</span></header>
     <p class="note">Stai lavorando su una copia di <b>${esc(g.name || "Progetto")}</b>. Le modifiche restano in questo browser finché non le invii; il progettista le riceve come proposta e decide se usarle. Il link scade il ${g.expires ? new Date(g.expires).toLocaleDateString("it-IT") : "—"}.</p>
     ${g.sent ? `<p class="note ok">Modifiche inviate il ${new Date(g.sent).toLocaleString("it-IT", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})}. Puoi continuare e inviarle di nuovo: l'ultimo invio sostituisce il precedente.</p>` : ""}
     ${F("gAuthor", "Il tuo nome", PREFS.cmAuthor || "", 'maxlength="60" autocomplete="name"')}

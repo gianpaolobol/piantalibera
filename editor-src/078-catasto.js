@@ -15,7 +15,7 @@ function catPanelHTML(){
     <div class="row"><div class="f"><label class="lbl" for="catScale">Scala</label><select id="catScale" class="inp">${opt("auto", "Automatica", CATS.scale)}${CAT_SCALES.map(d => opt(d, "1:" + d, CATS.scale)).join("")}</select></div>
       <div class="f"><label class="lbl" for="catSheet">Foglio (per le immagini)</label><select id="catSheet" class="inp">${opt("A4", "A4", CATS.sheet)}${opt("A3", "A3", CATS.sheet)}</select></div></div>
     ${CATS.pages > 1 ? `<div class="row"><div class="f"><label class="lbl" for="catPage">Pagina (un piano per pagina)</label><select id="catPage" class="inp">${Array.from({length:CATS.pages}, (_, i) => opt(i + 1, `Pagina ${i + 1} di ${CATS.pages}`, CATS.page)).join("")}</select></div><div></div></div>` : ""}
-    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
+    <div class="btns"><button class="btn primary" id="catFile" ${CATS.busy ? "disabled" : ""}>Scegli la planimetria</button><button class="btn" id="catAgenzia" title="Per le agenzie: scheda → modello arredato → immagini e pacchetto, senza modellare">Modalità agenzia: tutto in automatico</button>${CATS.file ? `<button class="btn" id="catAgain" ${CATS.busy ? "disabled" : ""}>Rileggi</button>` : ""}</div>
     ${I ? `<div class="a3rep"><b>${esc(I.title)}</b><ul>${I.lines.map(l => `<li>${esc(l)}</li>`).join("")}</ul></div>` : ""}
     ${isImg ? `<p class="note">Da un'immagine la scala dipende dal formato del foglio: se l'hai ritagliata, controlla una misura nota dopo aver creato il modello.</p>` : ""}
     <p class="note">Più piani: crea il modello di questa pagina, aggiungi un piano dalla barra dei piani, poi scegli la pagina successiva. Le misure vengono dalla scheda: per un uso tecnico vanno verificate con un rilievo.</p>
@@ -112,6 +112,7 @@ function catPostRecognize(m){
 PI.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
   if (b.id === "catFile") $("#fCat").click();
   if (b.id === "catAgain") catLoad();
+  if (b.id === "catAgenzia") agRender();
 });
 PI.addEventListener("change", e => { const t = e.target;
   if (t.id === "catScale"){ CATS.scale = t.value; if (CATS.file) catLoad(); }
