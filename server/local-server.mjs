@@ -20,6 +20,11 @@ import { LIMITS as CONTRACT, validateRenderRequest, buildModelPrompt, decodeData
 import { fillWorkflow, isApiWorkflow } from "./comfy-workflow.mjs";
 import { handleShare, SHARE } from "../shared/share.js";
 import { PHOTO, normalizeAnalysis } from "../shared/photo.js";
+import { RTC, validateRtCloudRequest, rtCloudJob } from "../shared/rt-cloud.js";
+// H-15 render nel cloud: RT_CLOUD_URL + RT_CLOUD_TOKEN inoltrano al servizio GPU (server/rt-cloud/);
+// RT_CLOUD_MOCK=1 risponde con un'immagine di prova (solo per provare l'interfaccia)
+const RT_CLOUD_URL = (process.env.RT_CLOUD_URL || "").replace(/\/+$/, ""), RT_CLOUD_MOCK = process.env.RT_CLOUD_MOCK === "1";
+const RT_MOCK_PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /* «Da foto al 3D» in locale: nessun modello con visione, risposta di prova (mock) con un soggiorno tipico,
    così l'interfaccia si prova anche senza internet. Con PHOTO_FIXTURE=file.json si usa un'altra risposta. */
@@ -128,8 +133,23 @@ createServer(async (req, res) => {
         quota: {per_ip_daily: local ? 9999 : LIMITS.perHour, used_today: local ? 0 : used, window: local ? "nessun limite" : "1h"}, limits: {max_side: CONTRACT.maxSide, max_variants: CONTRACT.maxVariants},
         retention_seconds: Math.round(LIMITS.retentionMs / 1000), note: engineNote || undefined,
         share: {enabled: true, ttl_days: SHARE.ttlDays, max_bytes: SHARE.maxBytes, turnstile: false, local: true},
+        rt_cloud: {enabled: !!(RT_CLOUD_URL || RT_CLOUD_MOCK), mock: !RT_CLOUD_URL && RT_CLOUD_MOCK, per_ip_daily: 99, max_side: RTC.maxSide, max_spp: RTC.maxSpp, privacy: RT_CLOUD_URL ? "Il progetto viene inviato al server di calcolo indicato in RT_CLOUD_URL." : "Servizio di prova in locale: il progetto resta su questo computer."},
         photo: {enabled: true, mock: true, model: "servizio di prova", detect_model: null, per_ip_daily: 99, used_today: 0, max_side: PHOTO.maxSide, privacy: "Servizio di prova in locale: la foto resta su questo computer e la risposta è sempre la stessa."},
         privacy: local ? "Le immagini restano su questo computer: le elabora ComfyUI in locale." : "Servizio di prova in locale: le immagini restano su questo computer e non vengono inviate a terzi."});
+    }
+    if (url.pathname === "/api/rt-cloud"){
+      if (req.method !== "POST") return fail(res, 405, "method_not_allowed", "usa POST /api/rt-cloud");
+      if (!RT_CLOUD_URL && !RT_CLOUD_MOCK) return fail(res, 503, "rt_cloud_disabled", "il render nel cloud non è attivo su questo server");
+      let body; try { body = JSON.parse(await readBody(req)); } catch(e){ return fail(res, 400, "invalid_json", "JSON non valido"); }
+      const chk = validateRtCloudRequest(body); if (chk.error) return fail(res, chk.error.status, chk.error.code, chk.error.message);
+      if (!chk.value.consent) return fail(res, 400, "consent_required", "serve il consenso all'invio del progetto al server di calcolo");
+      const t0 = Date.now(); let image = RT_MOCK_PNG, ms = 0, ai = false;
+      if (RT_CLOUD_URL){
+        const r = await fetch(RT_CLOUD_URL + "/render", {method: "POST", headers: {"Content-Type": "application/json", Authorization: "Bearer " + (process.env.RT_CLOUD_TOKEN || "")}, body: JSON.stringify(rtCloudJob(chk.value))});
+        const out = await r.json().catch(() => ({})); if (!r.ok) return fail(res, 502, "rt_cloud_error", out.message || out.error || "HTTP " + r.status);
+        image = out.image; ms = out.ms; ai = !!out.ai;
+      }
+      return send(res, 200, {id: randomUUID().replace(/-/g, ""), status: "succeeded", mode: "rt-cloud", mock: !RT_CLOUD_URL, images: [image], render_ms: ms, ai_denoise: ai, duration_ms: Date.now() - t0, w: chk.value.w, h: chk.value.h, spp: chk.value.spp});
     }
     if (url.pathname === "/api/foto"){
       if (req.method !== "POST") return fail(res, 405, "method_not_allowed", "usa POST /api/foto");

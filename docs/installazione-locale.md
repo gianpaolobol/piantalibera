@@ -68,6 +68,7 @@ Impostazioni facoltative (variabili d'ambiente prima dell'avvio):
 | `PORT` | 8787 | porta diversa se 8787 è occupata (es. `set PORT=8790`) |
 | `HOST` | 127.0.0.1 | `0.0.0.0` per aprire l'editor da tablet o altri PC della stessa rete (http://IP-del-PC:8787/). Solo su reti fidate. |
 | `COMFYUI_URL` | prova 8188 e 8000 | indirizzo di ComfyUI se diverso |
+| `RT_CLOUD_URL`, `RT_CLOUD_TOKEN` | spento | [Claude, 18/12/2026] render fotorealistico nel cloud: indirizzo e segreto del servizio `server/rt-cloud/` (`docs/render-cloud.md`); `RT_CLOUD_MOCK=1` solo per provare l'interfaccia |
 | `COMFYUI_WORKFLOW` | `comfyui/workflow-api.json` | workflow di ComfyUI da usare |
 
 ## 4. Verificare che il browser usi la GPU

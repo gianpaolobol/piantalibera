@@ -54,7 +54,7 @@ function sanitizeProject(p){
   // valori fisici (#56): altezze e spessori positivi, muri non nulli, aperture con misure positive dentro il muro
   for (const L of p.levels){ if (!(L.height > 0)) L.height = 2.7; if (!(L.slab >= 0)) L.slab = .25; }
   if (!p.levels.length) p.levels.push({id:"L0", name:"Piano terra", elev:0, height:2.9, slab:.25, roof:null, underlay:null});
-  for (const w of arr("walls")){ w.id = fix(w.id); w.level = fix(w.level); w.a = pt(w.a); w.b = pt(w.b); w.thick = N(w.thick, .3) || .3; w.height = Nn(w.height); for (const k of ["mat", "matA", "matB"]) if (w[k] != null) w[k] = K(w[k]); if (w.wtype != null) w.wtype = K(w.wtype); if (w.layers) w.layers = {core:N(w.layers.core), insul:N(w.layers.insul)};
+  for (const w of arr("walls")){ w.id = fix(w.id); w.level = fix(w.level); w.a = pt(w.a); w.b = pt(w.b); w.thick = N(w.thick, .3) || .3; w.height = Nn(w.height); for (const k of ["mat", "matA", "matB"]) if (w[k] != null) w[k] = K(w[k]); if (w.wtype != null) w.wtype = K(w.wtype); if (w.layers) w.layers = {core:N(w.layers.core), insul:N(w.layers.insul)}; if (w.strati != null){ const st = Array.isArray(w.strati) ? w.strati.slice(0, 12).filter(s => s && typeof s === "object").map(s => ({m:K(s.m), t:clamp(N(s.t), 0, 3)})) : []; if (st.length && st.every(s => s.t > 0)) w.strati = st; else delete w.strati; }
     if (w.arc){ w.arc = {g:fix(w.arc.g), i:N(w.arc.i), h:N(w.arc.h), A:pt(w.arc.A), B:pt(w.arc.B)}; } }
   p.walls = p.walls.filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01);
   for (const w of p.walls){ if (!(w.thick > 0)) w.thick = .3; w.thick = Math.min(w.thick, 3); if (w.height != null && !(w.height > 0)) w.height = null; }
@@ -83,8 +83,17 @@ function sanitizeProject(p){
   if (p.sun) p.sun = {az:N(p.sun.az, 245), el:N(p.sun.el, 36)};
   if (p.site && typeof p.site === "object"){ const s = p.site; p.site = {auto:!!s.auto, city:T(s.city, 40), lat:N(s.lat, 44.494), lon:N(s.lon, 11.343), tz:N(s.tz, 1), dst:s.dst !== false, north:N(s.north), date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "2026-06-21", hour:N(s.hour, 16)}; }
   if (p.prices && typeof p.prices === "object"){ const q = {}; for (const [k, v] of Object.entries(p.prices)) if (Number.isFinite(Number(v))) q[T(k, 160)] = Number(v); p.prices = q; }
+  if (p.cme) p.cme = cmeClean(p.cme);   // computo metrico estimativo (shared/cme.js)
   if (p.share && typeof p.share === "object") p.share = ID_OK.test(p.share.id || "") ? {id:p.share.id, expires_at:T(p.share.expires_at, 40), mode:p.share.mode === "edit" ? "edit" : "view"} : undefined;
-  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
+  if (p.fascicolo) p.fascicolo = fascPulisci(p.fascicolo) || undefined; if (!p.fascicolo) delete p.fascicolo; if (p.rti) p.rti = rtiPulisci(p.rti); if (!p.rti) delete p.rti;
+  if (p.avviso && typeof p.avviso === "object") p.avviso = {on:!!p.avviso.on, testo:T(p.avviso.testo, 300)}; else delete p.avviso;
+  if (p.tav && typeof p.tav === "object"){ const t = p.tav; p.tav = {paper:["A4", "A3", "A2", "A1"].includes(t.paper) ? t.paper : "A3", scale:[50, 100, 200].includes(+t.scale) ? +t.scale : 100, color:!!t.color, chains:t.chains !== false, furniture:t.furniture !== false, comp:t.comp !== false, cmp:t.cmp !== false, cmpShow:!!t.cmpShow, muri:["strati", "pieni"].includes(t.muri) ? t.muri : "auto", sec:{axis:t.sec?.axis === "z" ? "z" : "x", pos:N(t.sec?.pos, 5), dir:N(t.sec?.dir, 1) < 0 ? -1 : 1}, ...(Array.isArray(t.more) && t.more.length ? {more:t.more.filter(s => s && typeof s === "object").slice(0, 5).map(s => ({axis:s.axis === "z" ? "z" : "x", pos:N(s.pos, 5), dir:N(s.dir, 1) < 0 ? -1 : 1}))} : {}), ...(t.info && typeof t.info === "object" ? {info:{studio:T(t.info.studio, 80), committente:T(t.info.committente, 80), luogo:T(t.info.luogo, 80)}} : {})}; }
+  // stato di fatto per la comparativa (057-comparativa.js): solo geometria di muri, aperture e piani
+  if (p.sdf && typeof p.sdf === "object"){ const s = p.sdf, A = k => Array.isArray(s[k]) ? s[k].filter(x => x && typeof x === "object" && !Array.isArray(x)).slice(0, 20000) : [];
+    p.sdf = {date:/^\d{4}-\d{2}-\d{2}$/.test(s.date || "") ? s.date : "", levels:A("levels").map(L => ({id:fix(L.id), name:T(L.name, 80), elev:N(L.elev), height:clamp(N(L.height, 2.7) || 2.7, .5, 30)})),
+      walls:A("walls").map(w => ({id:fix(w.id), level:fix(w.level), a:pt(w.a), b:pt(w.b), thick:clamp(N(w.thick, .3) || .3, .01, 3), ...(N(w.height, 0) > 0 ? {height:clamp(N(w.height), .05, 30)} : {})})).filter(w => Math.hypot(w.b[0]-w.a[0], w.b[1]-w.a[1]) >= .01),
+      openings:A("openings").map(o => ({wall:fix(o.wall), t:N(o.t), w:clamp(N(o.w), 0, 50), type:o.type === "door" ? "door" : "window", ...(o.sill != null ? {sill:clamp(N(o.sill), 0, 30)} : {}), ...(o.h != null ? {h:clamp(N(o.h), 0, 30)} : {})}))}; }
+  else delete p.sdf;
   if (p.lightsMode != null && !["auto", "on", "off"].includes(p.lightsMode)) p.lightsMode = "auto";
   return p;
 }
@@ -100,7 +109,8 @@ function migrate(p){
   sanitizeProject(p);
   p.materials = p.materials || {}; p.dims = p.dims || []; p.cameras = p.cameras || []; p.sky = p.sky || {kind:"asset", id:"giorno"}; p.sun = p.sun || {az:245, el:36};
   for (const L of p.levels){ L.roof = L.roof || {type:"none", pitch:30, overhang:.5, mat:"tegole"}; L.slab = L.slab ?? .25; }
-  for (const o of p.objects || []) if (o.kind === "lib") o.ref = libRef(o.ref);
+  for (const o of p.objects || []){ if (o.kind === "lib") o.ref = libRef(o.ref);
+    if (o.mats && typeof o.mats === "object"){ const m = {}; for (const [k, v] of Object.entries(o.mats)) if (MATS[k] && MATS[v]) m[k] = v; if (Object.keys(m).length) o.mats = m; else delete o.mats; } else delete o.mats; }
   if (!p.pid) p.pid = uid();
   p.version = SCHEMA_VERSION; return p;
 }
@@ -141,7 +151,7 @@ function init(){
   new MutationObserver(() => { readCanvasColors(); applySky(); }).observe(document.documentElement, {attributes:true, attributeFilter:["data-theme"]});
   if (document.fonts?.ready) document.fonts.ready.then(draw2D);
   capReady.then(() => { if (S.tab === "export") renderExport(); });
-  loadPersonalIndex();
+  loadPersonalIndex(); loadPhIndex();
   const shareId = new URLSearchParams(location.search).get("condividi");
   const editKey = (location.hash.match(/(?:^#|&)modifica=([a-f0-9]{48})/) || [])[1];
   if (shareId && editKey) enterGuest(shareId, editKey); else if (shareId) enterViewer(shareId);
