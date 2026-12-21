@@ -16,6 +16,27 @@ async function graph(query, variables = {}) {
   const j = await r.json(); if (!r.ok || j.errors?.length) throw Error("Expo: " + JSON.stringify(j.errors || r.status).slice(0, 400)); return j.data;
 }
 mask(process.env.EXPO_TOKEN);
+
+// [Claude] progetto Expo (serve sia a iOS sia ad Android)
+async function expoProject(){
+  let projectId = "";
+  try { const p = await graph("query($n:String!){app{byFullName(fullName:$n){id}}}", { n: `@${ACCOUNT}/pianta-libera` }); projectId = p.app.byFullName.id; } catch {}
+  if (!projectId) {
+    await rename("app.config.js", process.env.RUNNER_TEMP + "/app.config.js");
+    execSync("npx -y eas-cli@24.8.0 init --non-interactive --force", { stdio: "inherit" });
+    projectId = JSON.parse(await readFile("app.json", "utf8")).expo.extra?.eas?.projectId || "";
+    await rename(process.env.RUNNER_TEMP + "/app.config.js", "app.config.js");
+  }
+  return projectId;
+}
+// [Claude] solo Android: la chiave App Store Connect non serve, quindi la sua assenza non blocca la build Android
+if (process.env.STORE_PLATFORM === "android"){
+  const projectId = await expoProject();
+  console.log("Progetto Expo:", projectId, "· solo Android: passo Apple saltato");
+  await appendFile(OUT, `ios_local=false\nproject_id=${projectId}\nasc_app_id=\n`);
+  await summary(`### Pianta Libera — store (solo Android)\n\n- Progetto Expo: \`${projectId}\``);
+  process.exit(0);
+}
 // 1. chiave App Store Connect salvata in Expo per il team (la stessa usata da Fungo Italia)
 // la chiave può stare nell'account personale o nel team Expo: si cercano tutti gli account del token
 const me = await graph("query{meActor{accounts{name}}}");
@@ -73,14 +94,7 @@ try {
 } catch (e) { console.log("firma iOS locale non preparata: " + String(e.message || e).slice(0, 300)); }
 console.log("App Store Connect:", ascAppId ? `app ${ascAppId}` : "app non presente (va creata dal sito App Store Connect)");
 // 3. progetto Expo
-let projectId = "";
-try { const p = await graph("query($n:String!){app{byFullName(fullName:$n){id}}}", { n: `@${ACCOUNT}/pianta-libera` }); projectId = p.app.byFullName.id; } catch {}
-if (!projectId) {
-  await rename("app.config.js", process.env.RUNNER_TEMP + "/app.config.js");
-  execSync("npx -y eas-cli@24.8.0 init --non-interactive --force", { stdio: "inherit" });
-  projectId = JSON.parse(await readFile("app.json", "utf8")).expo.extra?.eas?.projectId || "";
-  await rename(process.env.RUNNER_TEMP + "/app.config.js", "app.config.js");
-}
+let projectId = await expoProject();
 console.log("Progetto Expo:", projectId);
 // 4. credenziali per l'invio nel solo checkout temporaneo
 const eas = JSON.parse(await readFile("eas.json", "utf8"));
