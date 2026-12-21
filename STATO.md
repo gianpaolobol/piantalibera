@@ -12,6 +12,7 @@ beta pubblica (da confermare)
 [pagina di download](https://pianta-libera.gianpaolo-franceschini.workers.dev/scarica.html)
 
 ## Prossimi passi
+Piano di sviluppo: [docs/piano-sviluppo.md](docs/piano-sviluppo.md) (PL-01…PL-15).
 1. Homestyler (`docs/obiettivo-homestyler.md`): misurare H-01, H-13, H-14 su GPU vere e iPhone; poi H-02 e H-03
 2. Plan7Architect (`docs/obiettivo-plan7.md`): P7-01 e P7-03 fatti, avanti con gli altri punti
 3. PL-15 render a livelli (`docs/render-a-livelli.md`) e CAD Touch da CT-02 (`docs/obiettivo-cadtouch.md`)
